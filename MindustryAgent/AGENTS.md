@@ -106,5 +106,5 @@
 
 - **教学阶段（`teaching_practice`）**：允许接受人类指导，并将有效指导转化为 `candidate` 技能。
 - **独立测试阶段（`independent_repro` / `novel_env` / `cross_session`）**：不得主动请求战术提示或建设方案（除非工具故障、权限不足或游戏环境异常）。
-- **工具轨道透明度**：评估记录必须如实标注 `toolProfile`（`atomic` / `hybrid` / `macro`）。
+- **工具轨道透明度**：评估记录必须如实标注 `toolProfile`（`atomic` / `computed` / `macro`）。
 - **存档纪律**：关键波前、占领后及退出前调用 `save_game` 并正常关闭客户端，确保 `sector-*.msav` 与 `settings.bin` 同步落盘。
