@@ -29,3 +29,10 @@
 1. 首次调用 `delegate_task` 前调用 `orchestrator_capabilities` 核验当前真实可用供应商、模型和参数。
 2. 选号优先读取本机忽略文件 `.local/agent-model-policy.md`（若不存在则先按公开示例 `schemas/docs/agent-model-policy.example.json` 配置），严禁擅自降低推理强度或切出授权号池。
 3. 派发与取消均遵守宿主规范：不轮询 `task_status`；终止不再需要的子任务使用 `task_cancel`。
+
+## 四、任务会话标准收尾流程
+
+每个已完成的任务会话收尾时，主控必须依次执行：
+1. 核对并提交该任务产生的全部 diff（确认已干净合入 `main`、工作树无未提交改动）；
+2. 定向清除其独占临时产物、临时 worktree 目录及已合入的 `t3/*` 临时分支指针（严禁触碰共享 `runtime/`、`.local/`、`schematics-library/`）；
+3. 调用 `t3_thread_organize(action="settle")` 将该任务会话标记收尾（避免侧栏堆积已完成会话）。

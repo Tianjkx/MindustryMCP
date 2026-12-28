@@ -61,4 +61,4 @@ Act 1（AQ 守 SRS 需求边界 → BQ 锁 SDS 设计与写集 → 目标草案�
 
 - 提交格式见 [docs/protocols/tooling-git-commit-convention.md](docs/protocols/tooling-git-commit-convention.md)（`type(scope): 简短标题`）。
 - 在项目所有者明确确认远端仓库地址、公开/私有状态、LICENSE 及最终隐私与第三方依赖审计前，**严禁创建公开仓库、擅自配置 remote、执行 `git push` 或发布 Release**。
-- 实施收尾仅定向清理本会话独占的临时文件与临时 worktree，严禁触碰共享 `runtime/`、`.local/`、`schematics-library/` 或并行任务改动。
+- 实施收尾固定流程：每个任务会话在收尾前必须确认**全部 diff 已本地提交并合入主分支**、**定向清理其独占临时产物/worktree 与已合入的 `t3/*` 临时分支**（严禁触碰共享 `runtime/`、`.local/`、`schematics-library/` 或并行任务改动），然后调用 **`t3_thread_organize(action="settle")`** 将该任务会话收尾。
