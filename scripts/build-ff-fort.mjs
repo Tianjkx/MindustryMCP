@@ -143,7 +143,7 @@ async function main() {
     const duos = await client.call("get_buildings", { x: 109, y: 105, radius: 8 });
     console.log("DUO_AMMO:", duos.buildings.filter((b) => b.block === "duo").map((b) => `${b.x},${b.y}:${b.totalAmmo ?? 0}`).join(" "));
 
-    await client.call("save_game", { name: "ff-fort-ready" }).catch(() => {});
+    await client.call("save_game", { slot: "ff-fort-ready" }).catch((e) => console.warn(`[WARN] save_game 失败: ${e?.message ?? e} (slot=ff-fort-ready)`));
     await client.call("camera_look_at", { x: 109, y: 109 });
     await sleep(800);
     await client.call("capture_viewport", { outputPath: `${SHOT_DIR}/ff-fort.png` });

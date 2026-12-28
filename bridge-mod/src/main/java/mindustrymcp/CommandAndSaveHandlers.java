@@ -1,6 +1,5 @@
 package mindustrymcp;
 
-import arc.Events;
 import arc.files.Fi;
 import arc.math.geom.Vec2;
 import arc.struct.Seq;
@@ -8,7 +7,7 @@ import arc.util.serialization.Jval;
 import mindustry.Vars;
 import mindustry.ai.UnitCommand;
 import mindustry.ai.types.CommandAI;
-import mindustry.game.EventType;
+import mindustry.core.GameState;
 import mindustry.game.Schematic;
 import mindustry.game.Schematics;
 import mindustry.game.Team;
@@ -18,6 +17,8 @@ import mindustry.gen.Call;
 import mindustry.gen.Groups;
 import mindustry.gen.Unit;
 import mindustry.io.SaveIO;
+import mindustry.io.SaveMeta;
+import mindustry.type.Sector;
 import mindustry.type.ItemStack;
 import mindustry.world.Build;
 import mindustry.world.Tile;
@@ -335,29 +336,71 @@ public final class CommandAndSaveHandlers {
             throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "缺少存档槽位名 slot");
         }
         Fi file = Vars.saveDirectory.child(slot + "." + Vars.saveExtension);
-        if (!SaveIO.isSaveValid(file)) {
+        Fi backup = SaveIO.backupFileFor(file);
+        SaveMeta primaryMeta = readSaveMetaExact(file);
+        SaveMeta backupMeta = readSaveMetaExact(backup);
+        if (primaryMeta == null && backupMeta == null) {
             throw new BridgeDispatcher.BridgeException("SAVE_NOT_FOUND", "未找到有效存档: " + slot);
         }
 
+        boolean force = JsonUtil.getBool(params, "force", false);
+        Sector currentSector = Vars.state.rules == null ? null : Vars.state.rules.sector;
+        int currentWave = Vars.state.wave;
+        SaveMeta selectedMeta = primaryMeta == null ? backupMeta : primaryMeta;
+        String sourceFile = primaryMeta == null ? "backup" : "primary";
+        assertNoSectorConflict(slot, selectedMeta, currentSector, currentWave, force);
+
+        boolean fallbackUsed = "backup".equals(sourceFile);
+        String fallbackReason = fallbackUsed ? "主存档元数据无效或不存在" : "";
         try {
-            if (Vars.headless && Vars.net != null && Vars.net.server()) {
-                Vars.logic.reset();
+            if (primaryMeta != null) {
+                try {
+                    loadExactSave(file);
+                } catch (Throwable primaryError) {
+                    if (backupMeta == null) {
+                        throw new BridgeDispatcher.BridgeException("LOAD_SAVE_FAILED", "读档失败（主文件）: " + errorText(primaryError));
+                    }
+                    assertNoSectorConflict(slot, backupMeta, currentSector, currentWave, force);
+                    try {
+                        loadExactSave(backup);
+                        sourceFile = "backup";
+                        fallbackUsed = true;
+                        fallbackReason = "主文件读取失败: " + errorText(primaryError);
+                    } catch (BridgeDispatcher.BridgeException conflict) {
+                        throw conflict;
+                    } catch (Throwable backupError) {
+                        throw new BridgeDispatcher.BridgeException("LOAD_SAVE_FAILED", "主文件读取失败: " + errorText(primaryError)
+                            + "；备份读取失败: " + errorText(backupError));
+                    }
+                }
+            } else {
+                loadExactSave(backup);
             }
-            SaveIO.load(file);
-            Events.fire(new EventType.RulesLoadEvent(Vars.state.rules, true));
-            Vars.logic.play();
+
+            // 只切换运行状态，避免 Logic.play() 覆盖读回的计时、统计与核心库存。
+            Vars.state.set(GameState.State.playing);
             if (Vars.headless && Vars.net != null && !Vars.net.server()) {
                 Vars.netServer.openServer();
             }
+        } catch (BridgeDispatcher.BridgeException e) {
+            throw e;
         } catch (Throwable t) {
-            throw new BridgeDispatcher.BridgeException("LOAD_SAVE_FAILED", "读档失败: " + t.getMessage());
+            throw new BridgeDispatcher.BridgeException("LOAD_SAVE_FAILED", "读档失败: " + errorText(t));
         }
 
         Jval res = JsonUtil.obj();
         res.put("loaded", true);
         res.put("slot", slot);
+        res.put("sourceFile", sourceFile);
+        res.put("backupExists", backup.exists());
+        res.put("backupValid", backupMeta != null);
+        res.put("fallbackUsed", fallbackUsed);
+        if (fallbackUsed) res.put("fallbackReason", fallbackReason);
         res.put("wave", Vars.state.wave);
         res.put("mapName", Vars.state.map == null ? "" : Vars.state.map.plainName());
+        SaveMeta loadedMeta = "backup".equals(sourceFile) ? backupMeta : primaryMeta;
+        String loadedSector = describeSector(sectorFor(loadedMeta));
+        if (!loadedSector.isEmpty()) res.put("sector", loadedSector);
         return res;
     }
 
@@ -366,11 +409,28 @@ public final class CommandAndSaveHandlers {
         if (Vars.saveDirectory != null && Vars.saveDirectory.exists()) {
             for (Fi f : Vars.saveDirectory.list()) {
                 if (!Vars.saveExtension.equalsIgnoreCase(f.extension())) continue;
+                Fi primary = f;
+                if (isBackupFile(f)) {
+                    primary = primaryFileForBackup(f);
+                    if (primary.exists()) continue;
+                }
+                Fi backup = SaveIO.backupFileFor(primary);
+                SaveMeta primaryMeta = readSaveMetaExact(primary);
+                SaveMeta backupMeta = readSaveMetaExact(backup);
+                SaveMeta visibleMeta = primaryMeta == null ? backupMeta : primaryMeta;
                 Jval row = JsonUtil.obj();
-                row.put("slot", f.nameWithoutExtension());
-                row.put("sizeBytes", f.length());
-                row.put("valid", SaveIO.isSaveValid(f));
-                row.put("lastModifiedMs", f.lastModified());
+                row.put("slot", primary.nameWithoutExtension());
+                row.put("sizeBytes", primary.exists() ? primary.length() : backup.length());
+                row.put("valid", visibleMeta != null);
+                row.put("sourceFile", primaryMeta != null ? "primary" : backupMeta != null ? "backup" : "unknown");
+                row.put("backupExists", backup.exists());
+                row.put("backupValid", backupMeta != null);
+                row.put("lastModifiedMs", primary.exists() ? primary.lastModified() : backup.lastModified());
+                if (visibleMeta != null) {
+                    row.put("wave", visibleMeta.wave);
+                    String sector = describeSector(sectorFor(visibleMeta));
+                    if (!sector.isEmpty()) row.put("sector", sector);
+                }
                 arr.add(row);
             }
         }
@@ -378,6 +438,83 @@ public final class CommandAndSaveHandlers {
         res.put("count", arr.asArray().size);
         res.put("saves", arr);
         return res;
+    }
+
+    private static SaveMeta readSaveMetaExact(Fi file) {
+        if (file == null || !file.exists()) return null;
+        try {
+            // 直接读取指定文件，避免 SaveIO.getMeta(Fi) 在内部静默改读备份。
+            return SaveIO.getMeta(SaveIO.getStream(file));
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static void loadExactSave(Fi file) {
+        // 使用 SaveIO 的流式加载入口，让调用方能准确识别主文件或备份文件。
+        SaveIO.load(SaveIO.getStream(file), Vars.world.context);
+    }
+
+    private static Sector sectorFor(SaveMeta meta) {
+        return meta == null || meta.rules == null ? null : meta.rules.sector;
+    }
+
+    private static void assertNoSectorConflict(String slot, SaveMeta meta, Sector currentSector, int currentWave, boolean force) {
+        if (force || meta == null) return;
+        Sector saveSector = sectorFor(meta);
+        if (saveSector == null) return;
+
+        boolean sameAsCurrent = sameSector(saveSector, currentSector);
+        if (currentSector != null && !sameAsCurrent) {
+            throw new BridgeDispatcher.BridgeException("SAVE_SECTOR_CONFLICT",
+                "存档槽「" + slot + "」属于扇区「" + describeSector(saveSector) + "」（第 " + meta.wave + " 波），"
+                    + "当前槽「" + currentSlot(currentSector) + "」正在进行扇区「" + describeSector(currentSector) + "」（第 " + currentWave
+                    + " 波）；未显式传入 force=true，已阻止跨扇区覆盖。");
+        }
+
+        int recordedWave = saveSector.info == null ? 0 : saveSector.info.wave;
+        int progressedWave = Math.max(recordedWave, sameAsCurrent ? currentWave : 0);
+        boolean captured = (saveSector.info != null && saveSector.info.wasCaptured) || saveSector.isCaptured();
+        if (progressedWave > meta.wave || captured) {
+            String progress = captured ? "已占领" : "扇区进度已到第 " + progressedWave + " 波";
+            throw new BridgeDispatcher.BridgeException("SAVE_SECTOR_CONFLICT",
+                "存档槽「" + slot + "」属于扇区「" + describeSector(saveSector) + "」（存档第 " + meta.wave + " 波），"
+                    + "当前进度槽「" + currentSlot(sameAsCurrent ? currentSector : saveSector) + "」的该扇区「" + describeSector(saveSector)
+                    + "」" + progress + "（第 " + progressedWave + " 波）；未显式传入 force=true，已阻止回退。");
+        }
+    }
+
+    private static boolean sameSector(Sector left, Sector right) {
+        return left != null && right != null && left.planet == right.planet && left.id == right.id;
+    }
+
+    private static String currentSlot(Sector sector) {
+        if (sector == null || sector.save == null || sector.save.file == null) return "当前运行态";
+        return sector.save.file.nameWithoutExtension();
+    }
+
+    private static String describeSector(Sector sector) {
+        if (sector == null) return "";
+        String planet = sector.planet == null ? "未知星球" : sector.planet.localizedName;
+        return planet + " / " + sector.name() + " (#" + sector.id + ")";
+    }
+
+    private static boolean isBackupFile(Fi file) {
+        String suffix = "." + Vars.saveExtension;
+        String name = file.name().toLowerCase(Locale.ROOT);
+        String backupSuffix = (suffix + suffix).toLowerCase(Locale.ROOT);
+        return name.endsWith(backupSuffix);
+    }
+
+    private static Fi primaryFileForBackup(Fi backup) {
+        String suffix = "." + Vars.saveExtension;
+        String name = backup.name();
+        return backup.sibling(name.substring(0, name.length() - suffix.length()));
+    }
+
+    private static String errorText(Throwable error) {
+        String message = error.getMessage();
+        return message == null || message.isBlank() ? error.getClass().getSimpleName() : message;
     }
 
     private static Schematic findSchematic(String query) {
