@@ -132,7 +132,7 @@
     },
     {
       "pkgId": "BEN-01A",
-      "subsetId": "BEN-LOOP",
+      "subsetId": "BEN-RUNTIME",
       "planDoc": "docs/plans/draft/wave4-cmp-ben-plan.md",
       "reviewDoc": "docs/plans/wave4-cmp-ben-gate2.md",
       "goal": "agent-runner 闭环独立核心模块",
