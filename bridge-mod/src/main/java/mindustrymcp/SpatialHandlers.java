@@ -269,7 +269,25 @@ public final class SpatialHandlers {
         Jval itemsArr = JsonUtil.arr();
         int totalMatched = 0;
 
-        for (Building b : Groups.build) {
+        // 使用 TeamData.buildings 而非 Groups.build：Mindustry 会将空闲休眠的传送带等建筑移出 Groups.build。
+        Seq<Building> sourceBuildings = new Seq<>();
+        if (targetTeam != null) {
+            Teams.TeamData teamData = Vars.state.teams.get(targetTeam);
+            if (teamData != null && teamData.buildings != null) {
+                sourceBuildings.addAll(teamData.buildings);
+            }
+        } else {
+            for (Team team : Team.all) {
+                Teams.TeamData teamData = Vars.state.teams.get(team);
+                if (teamData != null && teamData.buildings != null) {
+                    sourceBuildings.addAll(teamData.buildings);
+                }
+            }
+        }
+
+        IntSet seenIds = new IntSet();
+        for (Building b : sourceBuildings) {
+            if (b == null || b.block == null || !seenIds.add(b.id)) continue;
             if (targetTeam != null && b.team != targetTeam) continue;
             if (!blockFilter.isEmpty() && !b.block.name.toLowerCase(Locale.ROOT).contains(blockFilter)) continue;
             if (!categoryFilter.isEmpty() && !b.block.category.name().equalsIgnoreCase(categoryFilter)) continue;

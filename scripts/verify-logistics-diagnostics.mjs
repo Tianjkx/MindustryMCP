@@ -594,7 +594,8 @@ async function main() {
       console.log("[INFO] 钻头尚未进入 noOutput 积压，短暂恢复时钟等待开采完成...");
       try {
         await callToolJson(client, "set_paused", { paused: false });
-        for (let step = 0; step < 8; step++) {
+        // mechanical-drill 挖满 itemCapacity=10（铅矿周期约 10.8s/4 个）需约 32s（~1950 tick），留足余量至 20*180=3600 tick
+        for (let step = 0; step < 20; step++) {
           const waited = await callToolJson(client, "wait_ticks", { ticks: 180 });
           logisticsDuringRun = await callToolJson(client, "inspect_logistics", { team, limit: 200 });
           if (hasTargetDrillNoOutput(logisticsDuringRun)) {

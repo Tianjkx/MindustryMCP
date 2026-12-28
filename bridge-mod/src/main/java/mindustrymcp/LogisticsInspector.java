@@ -211,7 +211,7 @@ public final class LogisticsInspector {
             && front != null
             && front.block instanceof Conveyor
             && ((front.rotation & 3) == ((building.rotation + 2) & 3));
-        if (!knownOutputItems && front != null && front.team == team) return;
+        if (!headOn && !knownOutputItems && front != null && front.team == team) return;
         if (acceptsOutput && !headOn) return;
 
         String code = headOn
@@ -630,6 +630,8 @@ public final class LogisticsInspector {
     ) {
         if (radius <= 0f || spawns == null || spawns.isEmpty()) return;
 
+        // Rules.dropZoneRadius 的单位是世界像素（1 tile = Vars.tilesize），必须与格坐标统一单位。
+        float radiusTiles = radius / Vars.tilesize;
         mindustry.world.Tile intersectingSpawn = null;
         float closestDistance = Float.POSITIVE_INFINITY;
         float halfSize = building.block.size / 2f;
@@ -638,7 +640,7 @@ public final class LogisticsInspector {
             float dx = Math.max(0f, Math.abs(building.tileX() - spawn.x) - halfSize);
             float dy = Math.max(0f, Math.abs(building.tileY() - spawn.y) - halfSize);
             float distanceSquared = dx * dx + dy * dy;
-            if (distanceSquared <= radius * radius && distanceSquared < closestDistance) {
+            if (distanceSquared <= radiusTiles * radiusTiles && distanceSquared < closestDistance) {
                 closestDistance = distanceSquared;
                 intersectingSpawn = spawn;
             }
@@ -659,6 +661,7 @@ public final class LogisticsInspector {
         addSource(issue, "spawnTiles", "engine-state", "mindustry.ai.WaveSpawner", "getSpawns");
         addSource(issue, "buildingFootprint", "engine-state", "mindustry.world.Block", "size");
         fact(issue, "dropZoneRadius", "dropZoneRadius", Jval.valueOf(radius), "dropZoneRule");
+        fact(issue, "dropZoneRadiusTiles", "dropZoneRadiusTiles", Jval.valueOf(radiusTiles), "dropZoneRule");
         fact(issue, "spawnCoordinate", "spawn", tileValue(intersectingSpawn), "spawnTiles");
         fact(issue, "buildingFootprintSize", "buildingSize", Jval.valueOf(building.block.size), "buildingFootprint");
         fact(
