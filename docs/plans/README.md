@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 7 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 36
+ACTIVE: 1 · WAITING_GATE2: 7 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 37
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -47,7 +47,7 @@ ACTIVE: 2 · WAITING_GATE2: 7 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | CMP | CMP-01-02 | 矿簇多方案覆盖率评估器（只返候选方案不自动建） | DONE |  |
 | CMP | CMP-01-03 | 建筑与蓝图全项合法性预检（含精确失败原因） | DONE |  |
 | CMP | CMP-02-01 | 可选物流寻路与桥道容量分析（默认仅预览不放置） | DONE |  |
-| CMP | CMP-02-02 | 复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查 | ACTIVE | t3/defense-wave-predictor |
+| CMP | CMP-02-02 | 复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查 | DONE |  |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | WAITING_GATE2 | 未过门 2 |

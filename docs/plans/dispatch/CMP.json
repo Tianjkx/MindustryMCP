@@ -139,7 +139,7 @@
         {
           "cardId": "CMP-02-02",
           "title": "复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "OBS-01-04",
@@ -152,13 +152,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:a36eade7b56cd99e549d0b5419c2f22253927df024d29026f4aad4a5fe88d29b",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-defense-wave-predict-7d902d47f1880a51",
-            "branch": "t3/defense-wave-predictor"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "f3f412a66f8af1bfa15f46d7f553365e664783f3",
+            "commits": [
+              "24de61fd3f2961270848817edd1f8ce958dd33c5",
+              "f3f412a66f8af1bfa15f46d7f553365e664783f3"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (BUILD SUCCESSFUL, tmiSelfCheck OK)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave6-cmp-ben-gate2.md",
+              "docs/plans/draft/wave6-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:24:31.519001Z",
-          "evidence": null,
           "blocker": null
         }
       ]
