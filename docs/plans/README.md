@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 45 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 0
+ACTIVE: 0 · WAITING_GATE2: 38 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 6
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -37,9 +37,9 @@ ACTIVE: 0 · WAITING_GATE2: 45 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 
 | BEN | BEN-02-02 | 隔离基线存档与 Level 1-3 工业评测任务集 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-03 | Level 4 塔防评测与冰冻森林跨会话盲测对照 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-04 | 规划科技树长期规划器、跨区运输原语与 Level 5 验收 | WAITING_GATE2 | 未过门 2 |
-| BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | WAITING_GATE2 | 未过门 2 |
-| BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | WAITING_GATE2 | 未过门 2 |
-| BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | WAITING_GATE2 | 未过门 2 |
+| BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | DONE |  |
+| BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
+| BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | WAITING_GATE2 | 未过门 2 |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | WAITING_GATE2 | 未过门 2 |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | WAITING_GATE2 | 未过门 2 |
@@ -51,10 +51,10 @@ ACTIVE: 0 · WAITING_GATE2: 45 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | WAITING_GATE2 | 未过门 2 |
-| KNW | KNW-01-01 | VanillaKnowledgeProvider 与统一配方数据契约 | WAITING_GATE2 | 未过门 2 |
-| KNW | KNW-01-02 | 基础原料/初级/进阶动态分类、最低钻头等级与用途反查 | WAITING_GATE2 | 未过门 2 |
-| KNW | KNW-01-03 | 上游生产依赖 DAG（多输入/副产物/替代配方/循环防爆） | WAITING_GATE2 | 未过门 2 |
-| KNW | KNW-01-04 | mcp-server 知识查询增强接口与 18 种核心资源交叉校验 | WAITING_GATE2 | 未过门 2 |
+| KNW | KNW-01-01 | VanillaKnowledgeProvider 与统一配方数据契约 | DONE |  |
+| KNW | KNW-01-02 | 基础原料/初级/进阶动态分类、最低钻头等级与用途反查 | DONE |  |
+| KNW | KNW-01-03 | 上游生产依赖 DAG（多输入/副产物/替代配方/循环防爆） | DONE |  |
+| KNW | KNW-01-04 | mcp-server 知识查询增强接口与 18 种核心资源交叉校验 | READY |  |
 | KNW | KNW-02-01 | 只读调研 TooManyItems v8 API 生命周期与替代配方结构 | WAITING_GATE2 | 未过门 2 |
 | KNW | KNW-02-02 | 实现 TmiKnowledgeProvider（纯运行时 API，禁 UI/OCR） | WAITING_GATE2 | 未过门 2 |
 | KNW | KNW-02-03 | 5 类 TMI 兼容性回归测试与安全降级验证 | WAITING_GATE2 | 未过门 2 |

@@ -17,49 +17,200 @@
       "pkgId": "BRG-01",
       "subsetId": "BRG-SESSION",
       "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/wave1-wave2a-gate2.md",
       "goal": "世界会话信封与陈旧任务失效",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "50940e5814686bd972f763a9459bac56f86b8458:docs/plans/wave1-wave2a-gate2.md#brg-01",
+        "approvedPlanBlob": "2c2441bf96e5e0a6d7eda884cebe2fdd6005790f",
+        "approvals": [
+          {
+            "cardId": "BRG-01-01",
+            "writeSetDigest": "7b45f1dcb4986cb32117446400abaa317698257b2f14598c0f0b9afd80a18a55"
+          },
+          {
+            "cardId": "BRG-01-02",
+            "writeSetDigest": "027523ef0df82ccc34961ef97274ebfc2fc46d3d3d5d77a8c533cccd4828472c"
+          },
+          {
+            "cardId": "BRG-01-03",
+            "writeSetDigest": "03d9ea32892b9a592369b8b6168a02c9c1b83d2d645bd790eccbe9d687066e7a"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BRG-01-01",
           "title": "Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp）",
-          "state": "OPEN",
+          "state": "DONE",
           "from": "docs/plans/draft/roadmap-task-cards.md",
           "dependsOn": [],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/JsonUtil.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeServer.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "b8ccf20b0b4d1453bdf3889bb09c45ea44f4dcf9",
+            "commits": [
+              "ebc7a69ceee23c92d2ac5451a5e7dace1bcd3290",
+              "cb5756990b737b55c4085fec633f9f06ab9ccb00",
+              "b8ccf20b0b4d1453bdf3889bb09c45ea44f4dcf9"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "node scripts/smoke-test.mjs",
+                "exitCode": 0,
+                "ref": "task-341"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave1-wave2a-gate2.md"
+            ]
+          },
           "blocker": null
         },
         {
           "cardId": "BRG-01-02",
           "title": "切图/读档/重开后自动失效旧会话异步任务与队列追踪",
-          "state": "OPEN",
+          "state": "DONE",
           "from": "docs/plans/draft/roadmap-task-cards.md",
           "dependsOn": [
             "BRG-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "b8ccf20b0b4d1453bdf3889bb09c45ea44f4dcf9",
+            "commits": [
+              "ebc7a69ceee23c92d2ac5451a5e7dace1bcd3290",
+              "cb5756990b737b55c4085fec633f9f06ab9ccb00",
+              "b8ccf20b0b4d1453bdf3889bb09c45ea44f4dcf9"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "node scripts/smoke-test.mjs",
+                "exitCode": 0,
+                "ref": "task-341"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave1-wave2a-gate2.md"
+            ]
+          },
           "blocker": null
         },
         {
           "cardId": "BRG-01-03",
           "title": "bridgeClient.ts 透传会话信封、超时错误规范与单测",
-          "state": "OPEN",
+          "state": "DONE",
           "from": "docs/plans/draft/roadmap-task-cards.md",
           "dependsOn": [
             "BRG-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/bridgeClient.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/package.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/smoke-test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/bridgeClient.test.mjs",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "036620f3d660713d14ac8d1994c73f40d295f3b4",
+            "commits": [
+              "cd8ddbaa570fe6ebd5e50509b990a5424b776413",
+              "cb5756990b737b55c4085fec633f9f06ab9ccb00",
+              "036620f3d660713d14ac8d1994c73f40d295f3b4"
+            ],
+            "checks": [
+              {
+                "command": "npm run typecheck && npm run build && npm test",
+                "exitCode": 0,
+                "ref": "main-verify-6-of-6"
+              },
+              {
+                "command": "node scripts/smoke-test.mjs",
+                "exitCode": 0,
+                "ref": "task-341"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave1-wave2a-gate2.md"
+            ]
+          },
           "blocker": null
         }
       ]

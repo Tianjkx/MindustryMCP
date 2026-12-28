@@ -22,61 +22,230 @@
       "pkgId": "KNW-01",
       "subsetId": "KNW-CORE",
       "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
-      "goal": "统一知识提供器与生产依赖 DAG",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "reviewDoc": "docs/plans/wave1-wave2a-gate2.md",
+      "goal": "统一知识提供器、动态分类与生产依赖 DAG（核心已完成）",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "50940e5814686bd972f763a9459bac56f86b8458:docs/plans/wave1-wave2a-gate2.md#knw-01",
+        "approvedPlanBlob": "2c2441bf96e5e0a6d7eda884cebe2fdd6005790f",
+        "approvals": [
+          {
+            "cardId": "KNW-01-01",
+            "writeSetDigest": "173d2dca0ad2fe2f4332621ceb70ac11a3ce2b3b1609bbef7771ee58254fcf5f"
+          },
+          {
+            "cardId": "KNW-01-02",
+            "writeSetDigest": "6e6157628b14e1dbf468732fe9e8d440b4752daeccc31c0cecd9f43eb8e25a97"
+          },
+          {
+            "cardId": "KNW-01-03",
+            "writeSetDigest": "6b0997420b50f8b309be2f79dcdfdf0a2f04fd204a95ef70b746e42a585dbf0c"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "KNW-01-01",
           "title": "VanillaKnowledgeProvider 与统一配方数据契约",
-          "state": "OPEN",
+          "state": "DONE",
           "from": "docs/plans/draft/roadmap-task-cards.md",
           "dependsOn": [],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/KnowledgeProvider.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/Recipe.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/VanillaKnowledgeProvider.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "87cd9942796d0b69c754e0e615ac03a4a88ed630",
+            "commits": [
+              "b06966795c442ab6d5f464fc6a8883e9e5314715",
+              "87cd9942796d0b69c754e0e615ac03a4a88ed630"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "java -cp ... mindustrymcp.knowledge.KnowledgeSelfCheck",
+                "exitCode": 0,
+                "ref": "18-resources-170-recipes"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave1-wave2a-gate2.md"
+            ]
+          },
           "blocker": null
         },
         {
           "cardId": "KNW-01-02",
           "title": "基础原料/初级/进阶动态分类、最低钻头等级与用途反查",
-          "state": "OPEN",
+          "state": "DONE",
           "from": "docs/plans/draft/roadmap-task-cards.md",
           "dependsOn": [
             "KNW-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/ResourceClassifier.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "87cd9942796d0b69c754e0e615ac03a4a88ed630",
+            "commits": [
+              "b06966795c442ab6d5f464fc6a8883e9e5314715",
+              "87cd9942796d0b69c754e0e615ac03a4a88ed630"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "java -cp ... mindustrymcp.knowledge.KnowledgeSelfCheck",
+                "exitCode": 0,
+                "ref": "18-resources-170-recipes"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave1-wave2a-gate2.md"
+            ]
+          },
           "blocker": null
         },
         {
           "cardId": "KNW-01-03",
           "title": "上游生产依赖 DAG（多输入/副产物/替代配方/循环防爆）",
-          "state": "OPEN",
+          "state": "DONE",
           "from": "docs/plans/draft/roadmap-task-cards.md",
           "dependsOn": [
             "KNW-01-02"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/ProductionDependencyGraph.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/KnowledgeSelfCheck.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "87cd9942796d0b69c754e0e615ac03a4a88ed630",
+            "commits": [
+              "b06966795c442ab6d5f464fc6a8883e9e5314715",
+              "87cd9942796d0b69c754e0e615ac03a4a88ed630"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "java -cp ... mindustrymcp.knowledge.KnowledgeSelfCheck",
+                "exitCode": 0,
+                "ref": "18-resources-170-recipes"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave1-wave2a-gate2.md"
+            ]
+          },
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "KNW-01B",
+      "subsetId": "KNW-CORE",
+      "planDoc": "docs/plans/draft/knw-01-04-plan.md",
+      "reviewDoc": "docs/plans/wave1-wave2a-gate2.md",
+      "goal": "mcp-server 知识查询增强接口与星球矿层分类精度修正",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "50940e5814686bd972f763a9459bac56f86b8458:docs/plans/wave1-wave2a-gate2.md#knw-01-04",
+        "approvedPlanBlob": "c7e0bc8243818a8b51a99e9a4cde3e0c8fa402ad",
+        "approvals": [
+          {
+            "cardId": "KNW-01-04",
+            "writeSetDigest": "316218ae36881a6b40572a3cea9a5be1daabe0b9d39df3ab887e9f78d2d23186"
+          }
+        ]
+      },
+      "cards": [
         {
           "cardId": "KNW-01-04",
           "title": "mcp-server 知识查询增强接口与 18 种核心资源交叉校验",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/knw-01-04-plan.md",
           "dependsOn": [
             "KNW-01-03",
             "BRG-01-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/VanillaKnowledgeProvider.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/ResourceClassifier.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/KnowledgeSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-knowledge-contract.mjs",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
