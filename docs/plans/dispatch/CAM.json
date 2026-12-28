@@ -74,7 +74,7 @@
         {
           "cardId": "CAM-01-02",
           "title": "针对已证实根因合法修复或告警隔离（禁篡改波次计数）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/cam-01-forensics.md",
           "dependsOn": [
             "CAM-01-01"
@@ -106,13 +106,36 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:357b67ba-9b9e-4866-8c12-f7054e23d484",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-349902e3-a4821d38076bc069",
-            "branch": "t3/fix-cam-save-load"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "6c871592a0868f8d4ac3d96d5096b7674830fbc3",
+            "commits": [
+              "ca3bf45cc0f14937c70f0801dbc5dba8d6a0dc07",
+              "6c871592a0868f8d4ac3d96d5096b7674830fbc3"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar (main-verify)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "node --check 4 ff scripts",
+                "exitCode": 0,
+                "ref": "syntax-ok"
+              },
+              {
+                "command": "MINDUSTRY_GAME_PORT=16567 node scripts/smoke-test.mjs",
+                "exitCode": 0,
+                "ref": "save-load-pass"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/cam-01-forensics.md",
+              "docs/plans/cam-01-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-28T09:28:33.649745Z",
-          "evidence": null,
           "blocker": null
         },
         {
