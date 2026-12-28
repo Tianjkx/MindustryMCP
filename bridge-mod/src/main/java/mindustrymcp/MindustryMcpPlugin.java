@@ -32,6 +32,8 @@ public class MindustryMcpPlugin extends Plugin {
         dispatcher = new BridgeDispatcher(initialGodMode, timeoutMs);
         GameStateHandlers.registerAll(dispatcher);
         SpatialHandlers.registerAll(dispatcher);
+        EventHistoryHandlers.registerAll(dispatcher);
+        ProductionStatsHandlers.registerAll(dispatcher);
         ContentHandlers.registerAll(dispatcher);
         // 注册只读知识查询；标准 register 会将处理器调度到 Arc 主线程。
         KnowledgeHandlers.registerAll(dispatcher);
@@ -71,6 +73,7 @@ public class MindustryMcpPlugin extends Plugin {
             }
             if (!worldLoadInProgress && !resetInvalidatedForPendingLoad) {
                 dispatcher.updateSessionSnapshot();
+                ProductionStatsHandlers.recordSample(dispatcher);
             }
         });
         Events.on(EventType.WorldLoadBeginEvent.class, e -> {
@@ -81,6 +84,7 @@ public class MindustryMcpPlugin extends Plugin {
                 && !resetAlreadyInvalidated) {
                 dispatcher.invalidateWorldSession();
             }
+            resetObservationStateForCurrentSession();
             worldLoadInProgress = true;
             lastWorldLoadBeginNanos = now;
             resetInvalidatedForPendingLoad = false;
@@ -96,6 +100,7 @@ public class MindustryMcpPlugin extends Plugin {
             resetInvalidatedForPendingLoad = false;
             suppressDuplicateWorldEventUntilNanos = now + WORLD_EVENT_DEBOUNCE_NANOS;
             dispatcher.updateSessionSnapshot();
+            resetObservationStateForCurrentSession();
         });
         Events.on(EventType.ResetEvent.class, e -> {
             long now = System.nanoTime();
@@ -104,11 +109,20 @@ public class MindustryMcpPlugin extends Plugin {
                 dispatcher.invalidateWorldSession();
                 resetInvalidatedForPendingLoad = true;
             }
+            resetObservationStateForCurrentSession();
             suppressDuplicateWorldEventUntilNanos = now + WORLD_EVENT_DEBOUNCE_NANOS;
             if (!worldLoadInProgress && !resetInvalidatedForPendingLoad) {
                 dispatcher.updateSessionSnapshot();
             }
         });
+    }
+
+    /** 在世界切换事件内同步清空旧事件与生产统计窗口。 */
+    private void resetObservationStateForCurrentSession() {
+        BridgeDispatcher.SessionSnapshot session = dispatcher.getSessionSnapshot();
+        String sessionId = session == null ? "" : session.worldSessionId();
+        EventHistoryHandlers.resetForWorldSession(sessionId);
+        ProductionStatsHandlers.resetForWorldSession(sessionId);
     }
 
     @Override

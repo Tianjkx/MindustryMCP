@@ -47,11 +47,11 @@ public final class ProductionStatsTracker {
         BridgeDispatcher.SessionSnapshot session = dispatcher.getSessionSnapshot();
         if (session == null) return false;
         onWorldSessionChanged(session.worldSessionId());
-        if (session.tick() == null || Vars.state == null || Vars.state.isMenu() || Vars.world == null) {
+        if (Vars.state == null || Vars.state.isMenu() || Vars.world == null) {
             return false;
         }
 
-        long tick = session.tick();
+        long tick = (long) Vars.state.tick;
         if (tick < 0L) return false;
         if (lastSampleTick != null && tick < lastSampleTick) clearSamples();
         if (lastSampleTick != null && tick - lastSampleTick < SAMPLE_INTERVAL_TICKS) return false;

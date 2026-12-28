@@ -27,6 +27,11 @@ public final class EventHistoryHandlers {
         dispatcher.register("get_event_history", params -> getEventHistory(dispatcher, params));
     }
 
+    /** 切换世界会话并同步清空旧事件缓冲。 */
+    public static void resetForWorldSession(String newSessionId) {
+        TRACKER.onWorldSessionChanged(newSessionId);
+    }
+
     /** 注册五类游戏事件监听；重复调用只更新当前调度器，不会重复添加监听。 */
     public static void registerListeners(BridgeDispatcher dispatcher) {
         if (dispatcher == null) {
@@ -105,11 +110,12 @@ public final class EventHistoryHandlers {
         if (session == null) {
             return;
         }
+        Long tick = Vars.state == null || Vars.state.isMenu() ? null : (long) Vars.state.tick;
 
         Tile tile = event.tile;
         String blockName = tile.block() == null ? null : tile.block().name;
         String teamName = tile.build == null || tile.build.team == null ? null : tile.build.team.name;
-        TRACKER.recordBlockDestroy(session.worldSessionId(), session.tick(), tile.x, tile.y, blockName, teamName);
+        TRACKER.recordBlockDestroy(session.worldSessionId(), tick, tile.x, tile.y, blockName, teamName);
     }
 
     private static void recordBlockBuildEnd(EventType.BlockBuildEndEvent event) {
@@ -120,6 +126,7 @@ public final class EventHistoryHandlers {
         if (session == null) {
             return;
         }
+        Long tick = Vars.state == null || Vars.state.isMenu() ? null : (long) Vars.state.tick;
 
         Tile tile = event.tile;
         String blockName = tile.block() == null ? null : tile.block().name;
@@ -128,7 +135,7 @@ public final class EventHistoryHandlers {
         String teamName = event.team == null ? null : event.team.name;
         TRACKER.recordBlockBuildEnd(
             session.worldSessionId(),
-            session.tick(),
+            tick,
             tile.x,
             tile.y,
             blockName,
@@ -146,13 +153,14 @@ public final class EventHistoryHandlers {
         if (session == null) {
             return;
         }
+        Long tick = Vars.state == null || Vars.state.isMenu() ? null : (long) Vars.state.tick;
 
         Unit unit = event.unit;
         String unitType = unit.type == null ? null : unit.type.name;
         String teamName = unit.team == null ? null : unit.team.name;
         TRACKER.recordUnitDestroy(
             session.worldSessionId(),
-            session.tick(),
+            tick,
             unit.tileX(),
             unit.tileY(),
             unit.x,
@@ -167,8 +175,9 @@ public final class EventHistoryHandlers {
         if (session == null) {
             return;
         }
+        Long tick = Vars.state == null || Vars.state.isMenu() ? null : (long) Vars.state.tick;
         Integer wave = Vars.state == null || Vars.state.isMenu() ? null : Vars.state.wave;
-        TRACKER.recordWave(session.worldSessionId(), session.tick(), wave);
+        TRACKER.recordWave(session.worldSessionId(), tick, wave);
     }
 
     private static void recordResearch(EventType.ResearchEvent event) {
@@ -179,9 +188,10 @@ public final class EventHistoryHandlers {
         if (session == null) {
             return;
         }
+        Long tick = Vars.state == null || Vars.state.isMenu() ? null : (long) Vars.state.tick;
         TRACKER.recordResearch(
             session.worldSessionId(),
-            session.tick(),
+            tick,
             event.content.name,
             event.content.localizedName
         );

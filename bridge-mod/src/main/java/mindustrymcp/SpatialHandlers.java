@@ -46,6 +46,9 @@ public final class SpatialHandlers {
         dispatcher.register("get_buildings", SpatialHandlers::getBuildings);
         dispatcher.register("get_units", SpatialHandlers::getUnits);
         dispatcher.register("get_threats", SpatialHandlers::getThreats);
+        dispatcher.register("inspect_power_network", SpatialHandlers::inspectPowerNetwork);
+        dispatcher.register("get_factories", SpatialHandlers::getFactories);
+        dispatcher.register("get_defense_status", SpatialHandlers::getDefenseStatus);
     }
 
     private record OreCluster(
@@ -330,6 +333,85 @@ public final class SpatialHandlers {
         res.put("byType", toIntMapObj(byType));
         res.put("units", unitsArr);
         return res;
+    }
+
+    private static Jval inspectPowerNetwork(Jval params) {
+        ensureInGame();
+        String teamName = JsonUtil.getString(params, "team", "").trim();
+        Team team = teamName.isEmpty() ? Vars.state.rules.defaultTeam : resolveTeam(teamName);
+        int memberLimit = JsonUtil.getInt(params, "memberLimit", PowerNetworkInspector.DEFAULT_MEMBER_LIMIT);
+        return PowerNetworkInspector.inspect(team, memberLimit);
+    }
+
+    private static Jval getFactories(Jval params) {
+        ensureInGame();
+        Jval pending = FactoryStatusReader.readPendingPlans();
+        Jval result = JsonUtil.obj();
+        result.put("factories", FactoryStatusReader.readFactories());
+        result.put("pendingPlans", pending.get("pendingPlans"));
+        result.put("pendingPlansAvailable", pending.get("available"));
+        result.put("pendingPlansReason", pending.get("reason"));
+        result.put("pendingPlanCount", pending.get("pendingPlanCount"));
+        if (pending.has("unitId")) result.put("unitId", pending.get("unitId"));
+        return result;
+    }
+
+    private static Jval getDefenseStatus(Jval params) {
+        ensureInGame();
+        String teamName = JsonUtil.getString(params, "team", "").trim();
+        Team team = teamName.isEmpty() ? Vars.state.rules.defaultTeam : resolveTeam(teamName);
+        int memberLimit = JsonUtil.getInt(params, "memberLimit", PowerNetworkInspector.DEFAULT_MEMBER_LIMIT);
+        Teams.TeamData teamData = Vars.state.teams.get(team);
+
+        int turretCount = 0;
+        int turretsWithAmmo = 0;
+        int turretsWithoutAmmo = 0;
+        int turretsAmmoStatusUnknown = 0;
+        int wallCount = 0;
+        List<Building> emptyAmmoTurrets = new ArrayList<>();
+        if (teamData != null) {
+            for (Building building : teamData.buildings) {
+                if (building.block instanceof BaseTurret) {
+                    turretCount++;
+                    if (building instanceof Turret.TurretBuild turret) {
+                        if (turret.hasAmmo()) {
+                            turretsWithAmmo++;
+                        } else {
+                            turretsWithoutAmmo++;
+                            emptyAmmoTurrets.add(building);
+                        }
+                    } else {
+                        turretsAmmoStatusUnknown++;
+                    }
+                }
+                if (building.block instanceof Wall) wallCount++;
+            }
+        }
+
+        emptyAmmoTurrets.sort(Comparator
+            .comparingInt((Building building) -> building.tileY())
+            .thenComparingInt(building -> building.tileX())
+            .thenComparing(building -> building.block.name));
+        Jval emptyAmmoTurretsJson = JsonUtil.arr();
+        for (Building building : emptyAmmoTurrets) {
+            Jval row = JsonUtil.obj();
+            row.put("block", building.block.name);
+            row.put("x", building.tileX());
+            row.put("y", building.tileY());
+            row.put("totalAmmo", ((Turret.TurretBuild) building).totalAmmo);
+            emptyAmmoTurretsJson.add(row);
+        }
+
+        Jval result = JsonUtil.obj();
+        result.put("team", team.name);
+        result.put("turrets", turretCount);
+        result.put("turretsWithAmmo", turretsWithAmmo);
+        result.put("turretsWithoutAmmo", turretsWithoutAmmo);
+        result.put("turretsAmmoStatusUnknown", turretsAmmoStatusUnknown);
+        result.put("emptyAmmoTurrets", emptyAmmoTurretsJson);
+        result.put("walls", wallCount);
+        result.put("powerNetworkSummary", PowerNetworkInspector.inspect(team, memberLimit));
+        return result;
     }
 
     private static Jval getThreats(Jval params) {
@@ -711,7 +793,7 @@ public final class SpatialHandlers {
     }
 
     private static void ensureInGame() {
-        if (Vars.state.isMenu()) {
+        if (Vars.state == null || Vars.state.isMenu()) {
             throw new BridgeDispatcher.BridgeException("NOT_IN_GAME", "当前未处于对局中，请先调用 load_map 加载地图。");
         }
     }
