@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 3 · WAITING_GATE2: 31 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 10
+ACTIVE: 2 · WAITING_GATE2: 31 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 11
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ ACTIVE: 3 · WAITING_GATE2: 31 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 
 | LOG | LOG-01-02 | 扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测 | WAITING_GATE2 | 未过门 2 |
 | LOG | LOG-01-03 | 工业诊断回归夹具与定位原因实测验证 | WAITING_GATE2 | 未过门 2 |
 | OBS | OBS-01-01 | 工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工） | ACTIVE | t3/factory-status-reader |
-| OBS | OBS-01-02 | get_event_history 游戏事件环形缓冲与查询 | ACTIVE | t3/event-history-tracker |
+| OBS | OBS-01-02 | get_event_history 游戏事件环形缓冲与查询 | DONE |  |
 | OBS | OBS-01-03 | get_production_stats 时间窗口产耗统计（四口径分离） | BLOCKED_DEP |  |
 | OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | WAITING_GATE2 | 未过门 2 |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
