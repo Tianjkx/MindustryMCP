@@ -159,7 +159,7 @@
         {
           "cardId": "LOG-01-03",
           "title": "工业诊断回归夹具与定位原因实测验证",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
           "dependsOn": [
             "LOG-01-02"
@@ -171,13 +171,31 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:a9ff9986d627c681bda9dde4ad40b5be13cccfc6016916d7ecd996c732f6fa54",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-verify-logistics-dia-d963b045eef64951",
-            "branch": "t3/verify-logistics-diagnostics"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "611593180ce76f5ed7d441c15a56df187d269f73",
+            "commits": [
+              "25ddfff4c502fc8acd0f67f4df7db7036ad409ad",
+              "611593180ce76f5ed7d441c15a56df187d269f73"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (BUILD SUCCESSFUL)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "MINDUSTRY_GAME_PORT=16568 node scripts/verify-logistics-diagnostics.mjs (4/4 core asserts PASS, belts=3==3)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave5-pwr-log-ben-gate2.md",
+              "docs/plans/draft/wave5-pwr-log-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T10:40:01.170259Z",
-          "evidence": null,
           "blocker": null
         }
       ]
