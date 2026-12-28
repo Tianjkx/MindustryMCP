@@ -1298,7 +1298,12 @@ export function verifyCheckpoint(evidence: CheckpointVerificationEvidence): Veri
     "checkpoint",
     {
       ...evidence,
-      worldSessionId: evidence.savedWorldSessionId ?? evidence.worldSessionId,
+      worldSessionId:
+        typeof evidence.savedWorldSessionId === "string"
+          ? evidence.savedWorldSessionId
+          : typeof evidence.worldSessionId === "string"
+            ? evidence.worldSessionId
+            : undefined,
     },
     reasonCodes,
     missingEvidence,
