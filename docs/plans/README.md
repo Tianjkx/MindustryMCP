@@ -21,13 +21,13 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 1 · WAITING_GATE2: 27 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 16
+ACTIVE: 0 · WAITING_GATE2: 27 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 17
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
 | ACT | ACT-01-01 | 统一操作状态机与异步操作 ID 查询（禁 QUEUED 伪报完成） | DONE |  |
-| ACT | ACT-01-02 | 实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验） | ACTIVE | t3/6162fc45 |
-| ACT | ACT-01-03 | mcp-server 注册与前台 BuildPlan 端到端测试 | BLOCKED_DEP |  |
+| ACT | ACT-01-02 | 实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验） | DONE |  |
+| ACT | ACT-01-03 | mcp-server 注册与前台 BuildPlan 端到端测试 | READY |  |
 | BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | WAITING_GATE2 | 未过门 2 |

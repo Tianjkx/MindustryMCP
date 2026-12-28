@@ -94,7 +94,7 @@
         {
           "cardId": "ACT-01-02",
           "title": "实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
             "ACT-01-01"
@@ -111,13 +111,26 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:1f0e589b-d886-4e27-8219-57a250d124be",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-6162fc45-83bcac8405f4015b",
-            "branch": "t3/6162fc45"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "d34cfcad203f81e6e46a073e1d327190614a474d",
+            "commits": [
+              "7a7c8fbc15f542274efa60218279d361cd32e6c0",
+              "d34cfcad203f81e6e46a073e1d327190614a474d"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar (main-verify)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave2b-stage2-gate2.md",
+              "docs/plans/draft/wave2b-stage2-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T08:16:43.768125Z",
-          "evidence": null,
           "blocker": null
         },
         {
