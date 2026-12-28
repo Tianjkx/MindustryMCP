@@ -235,7 +235,7 @@
         {
           "cardId": "BEN-01-04",
           "title": "emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "OBS-01-04",
@@ -253,13 +253,31 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:82c520ec1d3e91aee8b1ef86840971c3de98466b574799a8d4f4e259681dc9e6",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-emergency-guard-052f905ab52c47e9",
-            "branch": "t3/emergency-guard"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "85463fed9e08b6b7651bd2e9ae49cd9be19c72b8",
+            "commits": [
+              "29766cdfc5329c868a2ab6ed01e62498b8fb0330",
+              "85463fed9e08b6b7651bd2e9ae49cd9be19c72b8"
+            ],
+            "checks": [
+              {
+                "command": "agent-runner: npm run build && npm test (19/19 pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "git diff --check main..t3/emergency-guard",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave4-cmp-ben-gate2.md",
+              "docs/plans/draft/wave4-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T10:25:30.312297Z",
-          "evidence": null,
           "blocker": null
         }
       ]
