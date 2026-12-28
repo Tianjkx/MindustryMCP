@@ -47,7 +47,7 @@
         {
           "cardId": "BEN-02-02",
           "title": "隔离基线存档与 Level 1-3 工业评测任务集",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "BEN-02-01",
@@ -70,8 +70,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:a2b6a2800023653661d492aadea3a253d6f2ca6a481409cab851e4da10b964de",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-eval-suite-level1-3-a3fb7e96cca8610e",
+            "branch": "t3/eval-suite-level1-3"
+          },
+          "startedAt": "2026-12-28T11:51:13.650732Z",
           "evidence": null,
           "blocker": null
         },
