@@ -30,8 +30,8 @@
 |---|---|---|---|---|---|
 | **TooManyItems (TMI)** | https://github.com/EB-wilson/TooManyItems | `GPL-3.0` | 已核（`3e24ed55eed48821a55b6ccc5d9e3271c66762e5`，tag `3.3`） | 运行时配方、替代配方与多 Mod 配方兼容 | **仅客户端 `mods/`** 反射读取（headless 会因 `uiIcon == null` 硬崩） |
 | **MindustryToolMod** | https://github.com/MindustryTool/MindustryToolMod | `MIT` | 已核（`096632b854e9458ed21e9a63242de661bc4c9dd1`） | Smart Drills、Smart Upgrade（整链升级）、寻路可视化、HUD 统计 | **可直接复用无 UI 算法/模块**（剔除 UI、社交与云服务；保留 MIT 版权声明） |
-| **MaxRateCalculator** | https://github.com/L0615T1C5-216AC-9437/MaxRateCalculator | `GPL-3.0` *(初筛)* | 待核实固定 SHA 与许可全文 | 框选区理论上限速率（Max Rate）vs 实际运行速率（Real Rate）、瓶颈与增压计算 | **核清许可后可复用计算核心**（不装进游戏；服务 `CMP-01` 与 `LOG-01`） |
-| **AutoDrill-Reworked-** | https://github.com/Daniil15DDD/AutoDrill-Reworked- | `GPL-3.0` *(初筛)* | 待核实固定 SHA 与许可全文 | 矿脉自动排钻头、水泵、电塔、桥传送带（已适配 v8） | **核清许可后可借鉴/复用几何布局模块**（放 `computed` 规划建议，不混入 `atomic` 模式） |
+| **MaxRateCalculator** | https://github.com/L0615T1C5-216AC-9437/MaxRateCalculator | **待核（缺 LICENSE，禁复用源码）** | 已核 SHA `909b731f020b59dd0216c5d22015b44fdb3a04c6`，但固定树无 `LICENSE` | 框选区理论上限速率（Max Rate）vs 实际运行速率（Real Rate）、瓶颈与增压计算 | **许可未核清，严禁复制任何源码**（此前“GPL-3.0 初筛”已证伪） |
+| **AutoDrill-Reworked-** | https://github.com/Daniil15DDD/AutoDrill-Reworked- | **`GPL-3.0-only`**（已核完整 LICENSE，作者 `Pointifix, Daniil15DDD`） | 已核（`a01950b4140d22b5ea5f4e4baf68502e62191e00`） | 矿脉自动排钻头、水泵、电塔、桥传送带（已适配 v8） | **兼容，可直接复用无 UI 搜索/几何段**（剥离 UI/放置调用，保留 GPL 与署名，放 `computed` 规划工具） |
 | **MindustryX** | https://github.com/TinyLake/MindustryX | `GPL-3.0` | 已核（`84fbcfa1fbfad8233bd8a5545ca6ff6bba6f4fd1`） | 增强客户端/服务端与扩展 API | 当前仅作横向对照；隔离客户端已装非必需 |
 | **LogicSugar** | https://github.com/LogicSugar/LogicSugar | 待核实 | 待核实 | 游戏内高级逻辑处理器编辑器 | 偏人类玩家交互，优先级低 |
 
@@ -44,7 +44,7 @@
 | 仓库 | URL | 许可证 | SHA 核验状态 | 核心能力与对 AI 的价值 | 建议吸收方式 |
 |---|---|---|---|---|---|
 | **mindcode** | https://github.com/cardillan/mindcode | `MIT` | 已核（`8e34d55c4d2c8143602150941b1d41f501144c49`） | 高级语言 → 原版 `mlog` 逻辑汇编编译器 | 按需作为外部工具/适配器接入（降低 AI 手搓 `mlog` 跳行错误） |
-| **mlogjs** | https://github.com/mlogjs/mlogjs | `MIT` *(初筛)* | 待核实固定 SHA 与许可全文 | JS 风格语法 → 原版 `mlog` 编译器 | 核清后可与 `mindcode` 择一接入（JS 语法对大模型更友好） |
+| **mlogjs** | https://github.com/mlogjs/mlogjs | **`MIT`**（已核根/compiler LICENSE） | 已核（`7811bb746e79be49ce6b009f8c9593f7652c6f7d`） | JS 风格语法 → 原版 `mlog` 编译器 | 兼容但 `compiler` 要求 Node `>=22`（本项目 `>=20`），接入前须对齐运行时与传递依赖审计 |
 | **Mindustry-Logic-Compiler** | https://github.com/Pasu4/Mindustry-Logic-Compiler | 待核实 | 待核实 | HLmlog → 原版 `mlog` 编译器 | 备选调研 |
 | **vektah/mindustry-calc** | https://github.com/vektah/mindustry-calc | 待核实 | 待核实 | 外部纯数学产线配比平衡计算器 | 核清后可作 `CMP-01` 公式交叉验证或算法参考 |
 
@@ -71,7 +71,7 @@
 
 ## 六、后续讨论清单（待决定优先吸收项）
 
-1. **`CMP-01` 确定性计算**：优先核实 `MaxRateCalculator`（`GPL-3.0`）的固定 SHA 与许可全文，评估是否直接移植其速率与瓶颈计算核心。
-2. **`auto_mine_vein` 升级**：优先核实 `AutoDrill-Reworked-`（`GPL-3.0`）与 `MindustryToolMod`（`MIT`）Smart Drills / Smart Upgrade 的无 UI 模块，评估放进 `computed` 规划工具。
+1. **`CMP-01` 确定性计算**：`MaxRateCalculator` 经固定 SHA 核查无 `LICENSE`，**不得复用源码**；基于自有 `capacityPlanner.ts` 与 `KNW` 配方图增量实现。
+2. **`auto_mine_vein` / `CMP-01-02` 矿区规划**：`AutoDrill-Reworked-`（`GPL-3.0-only`）已核实兼容，可抽取 `OptimizationDrill.java` / `Util.java` / `BridgeDrill.java` 的无 UI 搜索与几何段（剔除放置调用并保留署名）；`MindustryToolMod`（`MIT`）可按需评估。
 3. **`mlog` 高级编写能力**：比较 `mindcode`（`MIT`）与 `mlogjs`（`MIT`），决定是否封装一个外部编译辅助工具。
 4. **`BEN` 评测回放**：评估是否吸收 `mindustry-ai`（`GPL-3.0`）的静态回放格式或播放器思路。
