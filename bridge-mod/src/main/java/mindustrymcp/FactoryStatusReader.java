@@ -1,10 +1,12 @@
 package mindustrymcp;
 
+import arc.struct.IntSet;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
 import mindustry.entities.units.BuildPlan;
+import mindustry.game.Team;
+import mindustry.game.Teams;
 import mindustry.gen.Building;
-import mindustry.gen.Groups;
 import mindustry.gen.Player;
 import mindustry.gen.Unit;
 import mindustry.type.Item;
@@ -34,8 +36,17 @@ public final class FactoryStatusReader {
         if (Vars.world == null) return result;
 
         List<Building> factories = new ArrayList<>();
-        for (Building building : Groups.build) {
-            if (isFactory(building)) factories.add(building);
+        if (Vars.state != null && Vars.state.teams != null) {
+            // 使用 TeamData.buildings 而非 Groups.build：避免空闲休眠建筑从 Groups.build 移除导致漏计。
+            IntSet seenIds = new IntSet();
+            for (Team team : Team.all) {
+                Teams.TeamData teamData = Vars.state.teams.get(team);
+                if (teamData == null || teamData.buildings == null) continue;
+                for (Building building : teamData.buildings) {
+                    if (building == null || !seenIds.add(building.id)) continue;
+                    if (isFactory(building)) factories.add(building);
+                }
+            }
         }
         factories.sort(
             Comparator.comparingInt((Building building) -> building.tileY())

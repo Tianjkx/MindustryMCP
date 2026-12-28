@@ -1,9 +1,11 @@
 package mindustrymcp;
 
+import arc.struct.IntSet;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
+import mindustry.game.Team;
+import mindustry.game.Teams;
 import mindustry.gen.Building;
-import mindustry.gen.Groups;
 import mindustry.type.Item;
 import mindustry.world.blocks.storage.CoreBlock;
 
@@ -146,12 +148,21 @@ public final class ProductionStatsTracker {
     private Snapshot capture(long tick) {
         Map<String, Long> coreItems = new TreeMap<>();
         int coreCount = 0;
-        for (Building building : Groups.build) {
-            if (!(building instanceof CoreBlock.CoreBuild core) || core.items == null) continue;
-            coreCount++;
-            core.items.each((Item item, int amount) -> {
-                if (item != null && amount != 0) coreItems.merge(item.name, (long) amount, Long::sum);
-            });
+        if (Vars.state != null && Vars.state.teams != null) {
+            // 使用 TeamData.buildings 而非 Groups.build，并保持全阵营核心汇总语义不变。
+            IntSet seenIds = new IntSet();
+            for (Team team : Team.all) {
+                Teams.TeamData teamData = Vars.state.teams.get(team);
+                if (teamData == null || teamData.buildings == null) continue;
+                for (Building building : teamData.buildings) {
+                    if (building == null || !seenIds.add(building.id)) continue;
+                    if (!(building instanceof CoreBlock.CoreBuild core) || core.items == null) continue;
+                    coreCount++;
+                    core.items.each((Item item, int amount) -> {
+                        if (item != null && amount != 0) coreItems.merge(item.name, (long) amount, Long::sum);
+                    });
+                }
+            }
         }
 
         Map<ResourceKey, Double> theoretical = new TreeMap<>();
