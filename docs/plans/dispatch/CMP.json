@@ -157,7 +157,7 @@
         {
           "cardId": "CMP-01-02",
           "title": "矿簇多方案覆盖率评估器（只返候选方案不自动建）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "KNW-01-04"
@@ -174,13 +174,32 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:96d945ca29eabb213421a492304dc75147bf929ce87c7c50fefd534d9b439bc5",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-drill-layout-evaluat-3a8ae8d93fd8f031",
-            "branch": "t3/drill-layout-evaluator"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "0edc5d7bc070304deedae508d9ed7a1dac63535a",
+            "commits": [
+              "dd5f0efaba090194f5510476f85f4be16299ea19",
+              "0edc5d7bc070304deedae508d9ed7a1dac63535a"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (BUILD SUCCESSFUL, tmiSelfCheck OK)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "git diff --check fb528dd..t3/drill-layout-evaluator",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "THIRD_PARTY_NOTICES.md",
+              "docs/plans/wave4-cmp-ben-gate2.md",
+              "docs/plans/draft/wave4-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T10:25:29.269387Z",
-          "evidence": null,
           "blocker": null
         }
       ]
