@@ -144,7 +144,7 @@
         {
           "cardId": "BEN-02-04",
           "title": "规划科技树长期规划器、跨区运输原语与 Level 5 验收",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "BEN-02-03"
@@ -161,13 +161,36 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:dc44c552ab83fa6195877333451ba67163e1651b3dd51d2115e51c1393fb15f2",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-phase4-strategic-spe-00034fc26502bfe8",
-            "branch": "t3/phase4-strategic-spec"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "docs": [
+              "docs/plans/phase4-strategic-planner-spec.md",
+              "evaluation/tasks/level5-strategic-checklist.json"
+            ],
+            "integrationCommit": "6d627e4d931539f45fb259be7e15237a91cbdd05",
+            "commits": [
+              "0db6a911ed52fdb60c73dea0943e391e5d714b3a",
+              "6d627e4d931539f45fb259be7e15237a91cbdd05"
+            ],
+            "checks": [
+              {
+                "ref": "6d627e4d931539f45fb259be7e15237a91cbdd05",
+                "exitCode": 0,
+                "command": "git diff --check bea84c4..t3/phase4-strategic-spec"
+              },
+              {
+                "ref": "6d627e4d931539f45fb259be7e15237a91cbdd05",
+                "exitCode": 0,
+                "command": "privacy-scan(docs/plans/phase4-strategic-planner-spec.md, evaluation/tasks/level5-strategic-checklist.json)"
+              },
+              {
+                "ref": "6d627e4d931539f45fb259be7e15237a91cbdd05",
+                "exitCode": 0,
+                "command": "ConvertFrom-Json evaluation/tasks/level5-strategic-checklist.json"
+              }
+            ]
           },
-          "startedAt": "2026-12-28T11:59:38.151327Z",
-          "evidence": null,
           "blocker": null
         }
       ]
