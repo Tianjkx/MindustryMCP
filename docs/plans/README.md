@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 4 · WAITING_GATE2: 14 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 24
+ACTIVE: 3 · WAITING_GATE2: 14 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 25
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -62,7 +62,7 @@ ACTIVE: 4 · WAITING_GATE2: 14 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 
 | LIC | LIC-01-02 | 补齐 9 个社区参考仓固定 commit SHA 与许可证原文核查记录 | DONE |  |
 | LIC | LIC-01-03 | 核查 schematics-library 来源并制定合法获取或本地重建指南 | DONE |  |
 | LOG | LOG-01-01 | 定义标准异常诊断信封（已确认 vs 推测原因分离） | DONE |  |
-| LOG | LOG-01-02 | 扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测 | ACTIVE | t3/logistics-inspector-diagnostics |
+| LOG | LOG-01-02 | 扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测 | DONE |  |
 | LOG | LOG-01-03 | 工业诊断回归夹具与定位原因实测验证 | WAITING_GATE2 | 未过门 2 |
 | OBS | OBS-01-01 | 工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工） | DONE |  |
 | OBS | OBS-01-02 | get_event_history 游戏事件环形缓冲与查询 | DONE |  |

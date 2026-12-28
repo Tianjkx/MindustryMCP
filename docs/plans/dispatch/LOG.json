@@ -105,7 +105,7 @@
         {
           "cardId": "LOG-01-02",
           "title": "扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave3-phase2-plan.md",
           "dependsOn": [
             "LOG-01-01",
@@ -123,13 +123,31 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:9a6eadf4-228b-4f9d-8b1c-f33c0b2d9908",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-4482a7d7-45409ce00f500ec2",
-            "branch": "t3/logistics-inspector-diagnostics"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "5c4bcb037cce8d952f4d6d5a1b8bf37038e241a5",
+            "commits": [
+              "9ca4a91106974c0c16ebc4e945c600f1332a71cf",
+              "5c4bcb037cce8d952f4d6d5a1b8bf37038e241a5"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar",
+                "exitCode": 0,
+                "ref": "tmi-selfcheck-pass"
+              },
+              {
+                "command": "MINDUSTRY_GAME_PORT=16567 node scripts/smoke-test.mjs",
+                "exitCode": 0,
+                "ref": "78-tools-pass"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave3-phase2-gate2.md",
+              "docs/plans/draft/wave3-phase2-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T09:55:13.324162Z",
-          "evidence": null,
           "blocker": null
         }
       ]
