@@ -95,7 +95,7 @@
         {
           "cardId": "BEN-02-03",
           "title": "Level 4 塔防评测与冰冻森林跨会话盲测对照",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "BEN-02-02",
@@ -119,13 +119,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:9e5640df4dc0288eba7a0d299ec0673d640b22e5862f4174a4da5cad3c1dcf8b",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-eval-level4-and-comp-40955767444a5339",
-            "branch": "t3/eval-level4-and-compare"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "595f939976a80fffef97d7e8fccc5f11b934eaa4",
+            "commits": [
+              "4af78662fd52210a4ea9e665b58fb3417280ed42",
+              "595f939976a80fffef97d7e8fccc5f11b934eaa4"
+            ],
+            "checks": [
+              {
+                "command": "agent-runner: npm run build && npm test (all pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave8-final-eval-gov-gate2.md",
+              "docs/plans/draft/wave8-final-eval-gov-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:56:33.573436Z",
-          "evidence": null,
           "blocker": null
         },
         {
