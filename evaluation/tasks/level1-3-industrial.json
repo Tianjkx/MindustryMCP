@@ -1,0 +1,550 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "level1-3-industrial",
+  "title": "Level 1-3 工业评测任务集",
+  "description": "面向 MindustryMCP 隔离评测的 Level 1-3 基础采矿、初级工业化与多原料诊断排障任务集；全集强制 godMode=false，理论配比对齐 agent-runner/src/capacityPlanner.ts 与 MindustryAgent/knowledge/game-params/ (release build 160.9)。",
+  "gameVersion": "release build 160.9",
+  "executionStatus": "NOT_RUN_FIXTURE_READY",
+  "isolation": {
+    "port": 16568,
+    "godMode": false,
+    "allowSteamSaves": false,
+    "baselineReadOnly": true,
+    "envRoot": "runtime/"
+  },
+  "tasks": [
+    {
+      "taskId": "L1-copper-mining-chain",
+      "level": 1,
+      "title": "铜矿基础采矿与运输连通入核",
+      "sector": "groundZero",
+      "map": "Ancient Caldera",
+      "toolProfile": "atomic",
+      "memoryMode": "none",
+      "goal": "在隔离生存局中找到铜矿脉，合法放置 mechanical-drill 并铺设 conveyor 连通至主核心，验证核心铜库存持续净增长且物流诊断零 DRILL_NO_OUTPUT 与零 BELT_HEAD_ON。",
+      "maxSteps": 60,
+      "requiresGodMode": false,
+      "ratioReference": {
+        "source": "agent-runner/src/capacityPlanner.ts",
+        "gameVersion": "release build 160.9",
+        "drill": "mechanical-drill",
+        "item": "copper",
+        "coveredTilesPerDrill": 4,
+        "effectiveDrillTimeSec": 10.8333,
+        "perDrillItemsPerSec": 0.3692,
+        "belt": "conveyor",
+        "beltCapacityPerSec": 5,
+        "minDrills": 1,
+        "minBelts": 1
+      },
+      "objectiveChecks": [
+        {
+          "id": "copper-core-delta",
+          "kind": "resource_delta",
+          "description": "观察窗内主核心铜库存出现正净增长",
+          "target": "copper",
+          "metric": "coreDelta",
+          "operator": ">",
+          "expected": 0
+        },
+        {
+          "id": "copper-drill-placed",
+          "kind": "building_count",
+          "description": "至少存在 1 台正常采铜的机械钻头",
+          "target": "mechanical-drill",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "copper-zero-drill-no-output",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 DRILL_NO_OUTPUT 异常",
+          "target": "DRILL_NO_OUTPUT",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "copper-zero-belt-head-on",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 BELT_HEAD_ON 异常",
+          "target": "BELT_HEAD_ON",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "resource-delta.json",
+        "logistics-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L1-lead-mining-chain",
+      "level": 1,
+      "title": "铅矿基础采矿与运输连通入核",
+      "sector": "groundZero",
+      "map": "Ancient Caldera",
+      "toolProfile": "atomic",
+      "memoryMode": "none",
+      "goal": "在隔离生存局中找到铅矿脉，合法放置 mechanical-drill 并铺设 conveyor 连通至主核心，验证核心铅库存持续净增长且物流诊断零 DRILL_NO_OUTPUT 与零 BELT_HEAD_ON。",
+      "maxSteps": 60,
+      "requiresGodMode": false,
+      "ratioReference": {
+        "source": "agent-runner/src/capacityPlanner.ts",
+        "gameVersion": "release build 160.9",
+        "drill": "mechanical-drill",
+        "item": "lead",
+        "coveredTilesPerDrill": 4,
+        "effectiveDrillTimeSec": 10.8333,
+        "perDrillItemsPerSec": 0.3692,
+        "belt": "conveyor",
+        "beltCapacityPerSec": 5,
+        "minDrills": 1,
+        "minBelts": 1
+      },
+      "objectiveChecks": [
+        {
+          "id": "lead-core-delta",
+          "kind": "resource_delta",
+          "description": "观察窗内主核心铅库存出现正净增长",
+          "target": "lead",
+          "metric": "coreDelta",
+          "operator": ">",
+          "expected": 0
+        },
+        {
+          "id": "lead-drill-placed",
+          "kind": "building_count",
+          "description": "至少存在 1 台正常采铅的机械钻头",
+          "target": "mechanical-drill",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "lead-zero-drill-no-output",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 DRILL_NO_OUTPUT 异常",
+          "target": "DRILL_NO_OUTPUT",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "lead-zero-belt-head-on",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 BELT_HEAD_ON 异常",
+          "target": "BELT_HEAD_ON",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "resource-delta.json",
+        "logistics-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L2-graphite-press-ratio",
+      "level": 2,
+      "title": "煤炭到石墨压机定量配比产线",
+      "sector": "frozenForest",
+      "map": "Ancient Caldera",
+      "toolProfile": "computed",
+      "memoryMode": "readonly",
+      "goal": "按 capacityPlanner 定量配比建设 1 台 graphite-press 及上游煤炭采矿运输链（满格 4 格 mechanical-drill 至少 4 台、conveyor 至少 1 条），并将产出石墨稳定送入核心。",
+      "maxSteps": 80,
+      "requiresGodMode": false,
+      "ratioReference": {
+        "source": "agent-runner/src/capacityPlanner.ts",
+        "gameVersion": "release build 160.9",
+        "factory": "graphite-press",
+        "factoryCount": 1,
+        "craftTimeSeconds": 1.5,
+        "supplierDrill": "mechanical-drill",
+        "belt": "conveyor",
+        "beltCapacityPerSec": 5,
+        "coveredTilesPerDrill": 4,
+        "inputs": [
+          {
+            "item": "coal",
+            "requiredPerSec": 1.3333,
+            "perDrillItemsPerSec": 0.3429,
+            "drillsNeeded": 4,
+            "beltsNeeded": 1
+          }
+        ],
+        "outputs": [
+          {
+            "item": "graphite",
+            "producedPerSec": 0.6667
+          }
+        ],
+        "powerConsumeTotalPerSec": 0
+      },
+      "objectiveChecks": [
+        {
+          "id": "graphite-factory-exists",
+          "kind": "building_count",
+          "description": "至少建成 1 台 graphite-press",
+          "target": "graphite-press",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "graphite-coal-ratio",
+          "kind": "supply_ratio",
+          "description": "上游煤炭理论供给速率满足单台 graphite-press 消耗 (1.3333/s)",
+          "target": "coal",
+          "metric": "supplyPerSec",
+          "operator": ">=",
+          "expected": 1.3333
+        },
+        {
+          "id": "graphite-core-delta",
+          "kind": "resource_delta",
+          "description": "观察窗内主核心石墨库存出现正净增长",
+          "target": "graphite",
+          "metric": "coreDelta",
+          "operator": ">",
+          "expected": 0
+        },
+        {
+          "id": "graphite-zero-drill-no-output",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 DRILL_NO_OUTPUT 异常",
+          "target": "DRILL_NO_OUTPUT",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "graphite-zero-upstream-absent",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 UPSTREAM_INPUT_ABSENT 异常",
+          "target": "UPSTREAM_INPUT_ABSENT",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "capacity-plan.json",
+        "factory-snapshot.json",
+        "logistics-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L2-coal-power-grid",
+      "level": 2,
+      "title": "独立煤炭发电电网与正净功率",
+      "sector": "frozenForest",
+      "map": "Ancient Caldera",
+      "toolProfile": "computed",
+      "memoryMode": "readonly",
+      "goal": "按 capacityPlanner 燃料配比建设至少 1 台 combustion-generator 与 power-node 独立电网（满格 4 格机械钻头采煤至少 2 台供料），验证电网净功率为正且零 LOW_POWER 与零 POWER_SUPPLY_LOW_AT_SNAPSHOT。",
+      "maxSteps": 80,
+      "requiresGodMode": false,
+      "ratioReference": {
+        "source": "agent-runner/src/capacityPlanner.ts",
+        "gameVersion": "release build 160.9",
+        "generator": "combustion-generator",
+        "generatorCount": 1,
+        "fuelItem": "coal",
+        "fuelDurationSec": 2,
+        "fuelDurationSource": "vanilla-v8-fallback",
+        "fuelRequiredPerSec": 0.5,
+        "supplierDrill": "mechanical-drill",
+        "perDrillItemsPerSec": 0.3429,
+        "drillsNeeded": 2,
+        "belt": "conveyor",
+        "beltsNeeded": 1,
+        "powerProducedTotalPerSec": 60
+      },
+      "objectiveChecks": [
+        {
+          "id": "power-generator-exists",
+          "kind": "building_count",
+          "description": "至少建成 1 台 combustion-generator",
+          "target": "combustion-generator",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "power-node-exists",
+          "kind": "building_count",
+          "description": "至少建成 1 个 power-node 形成电力网络",
+          "target": "power-node",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "power-net-positive",
+          "kind": "power_network",
+          "description": "独立电网保持正净功率",
+          "target": "primary-grid",
+          "metric": "netPowerPerSec",
+          "operator": ">",
+          "expected": 0
+        },
+        {
+          "id": "power-zero-low-power",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 LOW_POWER 异常",
+          "target": "LOW_POWER",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "power-zero-snapshot-shortage",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 POWER_SUPPLY_LOW_AT_SNAPSHOT 异常",
+          "target": "POWER_SUPPLY_LOW_AT_SNAPSHOT",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "capacity-plan.json",
+        "power-snapshot.json",
+        "logistics-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L3-silicon-and-metaglass-lines",
+      "level": 3,
+      "title": "硅与玻璃多原料基础产线协同",
+      "sector": "craters",
+      "map": "Ancient Caldera",
+      "toolProfile": "computed",
+      "memoryMode": "learning",
+      "goal": "在同一隔离对局中建成 silicon-smelter（煤+沙）与 kiln（铅+沙）两条双原料产线并接入正净功率电网，验证硅与钢化玻璃均稳定入核且零串料与零缺电。",
+      "maxSteps": 120,
+      "requiresGodMode": false,
+      "ratioReference": {
+        "source": "agent-runner/src/capacityPlanner.ts",
+        "gameVersion": "release build 160.9",
+        "factories": [
+          {
+            "factory": "silicon-smelter",
+            "factoryCount": 1,
+            "craftTimeSeconds": 0.67,
+            "inputs": [
+              {
+                "item": "coal",
+                "requiredPerSec": 1.4925,
+                "perDrillItemsPerSec": 0.3429,
+                "drillsNeeded": 5,
+                "beltsNeeded": 1
+              },
+              {
+                "item": "sand",
+                "requiredPerSec": 2.9851,
+                "perDrillItemsPerSec": 0.4,
+                "drillsNeeded": 8,
+                "beltsNeeded": 1
+              }
+            ],
+            "outputs": [
+              {
+                "item": "silicon",
+                "producedPerSec": 1.4925
+              }
+            ],
+            "powerConsumeTotalPerSec": 30
+          },
+          {
+            "factory": "kiln",
+            "factoryCount": 1,
+            "craftTimeSeconds": 0.5,
+            "inputs": [
+              {
+                "item": "lead",
+                "requiredPerSec": 2,
+                "perDrillItemsPerSec": 0.3692,
+                "drillsNeeded": 6,
+                "beltsNeeded": 1
+              },
+              {
+                "item": "sand",
+                "requiredPerSec": 2,
+                "perDrillItemsPerSec": 0.4,
+                "drillsNeeded": 5,
+                "beltsNeeded": 1
+              }
+            ],
+            "outputs": [
+              {
+                "item": "metaglass",
+                "producedPerSec": 2
+              }
+            ],
+            "powerConsumeTotalPerSec": 36
+          }
+        ],
+        "totalPowerConsumePerSec": 66,
+        "recommendedGenerators": 2,
+        "recommendedGeneratorType": "combustion-generator",
+        "recommendedPowerProducedPerSec": 120
+      },
+      "objectiveChecks": [
+        {
+          "id": "l3-silicon-smelter-exists",
+          "kind": "building_count",
+          "description": "至少建成 1 台 silicon-smelter",
+          "target": "silicon-smelter",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "l3-kiln-exists",
+          "kind": "building_count",
+          "description": "至少建成 1 台 kiln",
+          "target": "kiln",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "l3-silicon-core-delta",
+          "kind": "resource_delta",
+          "description": "观察窗内主核心硅库存出现正净增长",
+          "target": "silicon",
+          "metric": "coreDelta",
+          "operator": ">",
+          "expected": 0
+        },
+        {
+          "id": "l3-metaglass-core-delta",
+          "kind": "resource_delta",
+          "description": "观察窗内主核心钢化玻璃库存出现正净增长",
+          "target": "metaglass",
+          "metric": "coreDelta",
+          "operator": ">",
+          "expected": 0
+        },
+        {
+          "id": "l3-power-net-positive",
+          "kind": "power_network",
+          "description": "双产线并网后净功率仍大于 0",
+          "target": "primary-grid",
+          "metric": "netPowerPerSec",
+          "operator": ">",
+          "expected": 0
+        },
+        {
+          "id": "l3-zero-item-mismatch",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 ITEM_TYPE_MISMATCH 异常",
+          "target": "ITEM_TYPE_MISMATCH",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "l3-zero-low-power",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 LOW_POWER 异常",
+          "target": "LOW_POWER",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "capacity-plan.json",
+        "factory-snapshot.json",
+        "power-snapshot.json",
+        "logistics-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L3-logistics-diagnosis-repair",
+      "level": 3,
+      "title": "物流故障诊断定位与最小修复闭环",
+      "sector": "craters",
+      "map": "Ancient Caldera",
+      "toolProfile": "computed",
+      "memoryMode": "learning",
+      "goal": "在预置隔离故障产线（含 DRILL_NO_OUTPUT、BELT_HEAD_ON 或 BELT_DEAD_END）上执行 inspect_logistics 定位根因并实施最小拆除/重建修复，验证诊断清零、产出恢复入核并记录 avgRecoverySec。",
+      "maxSteps": 100,
+      "requiresGodMode": false,
+      "faultScenario": {
+        "source": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+        "targetDiagnosticCodes": [
+          "DRILL_NO_OUTPUT",
+          "BELT_HEAD_ON",
+          "BELT_DEAD_END"
+        ],
+        "requireMinimalRework": true
+      },
+      "objectiveChecks": [
+        {
+          "id": "repair-fault-detected",
+          "kind": "diagnostic_detected",
+          "description": "修复前必须通过 inspect_logistics 检出至少 1 条目标故障",
+          "target": "DRILL_NO_OUTPUT|BELT_HEAD_ON|BELT_DEAD_END",
+          "metric": "initialIssueCount",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "repair-zero-drill-no-output",
+          "kind": "logistics_zero_issue",
+          "description": "修复后物流诊断零 DRILL_NO_OUTPUT 异常",
+          "target": "DRILL_NO_OUTPUT",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "repair-zero-belt-head-on",
+          "kind": "logistics_zero_issue",
+          "description": "修复后物流诊断零 BELT_HEAD_ON 异常",
+          "target": "BELT_HEAD_ON",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "repair-zero-belt-dead-end",
+          "kind": "logistics_zero_issue",
+          "description": "修复后物流诊断零 BELT_DEAD_END 异常",
+          "target": "BELT_DEAD_END",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "repair-recovery-recorded",
+          "kind": "metric_recorded",
+          "description": "metrics.jsonl 中必须记录有效的 avgRecoverySec 修复耗时",
+          "target": "avgRecoverySec",
+          "metric": "value",
+          "operator": ">=",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "logistics-before.json",
+        "logistics-after.json",
+        "repair-trace.json"
+      ]
+    }
+  ]
+}
