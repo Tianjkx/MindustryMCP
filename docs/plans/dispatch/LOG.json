@@ -16,21 +16,36 @@
     {
       "pkgId": "LOG-01",
       "subsetId": "LOG-DIAG",
-      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/wave3-log-knw-plan.md",
+      "reviewDoc": "docs/plans/wave3-log-knw-gate2.md",
       "goal": "扩展 inspect_logistics 与标准异常模型",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "b1b8b62a45bad25f5865da673250f883042f09c9:docs/plans/wave3-log-knw-gate2.md#log-01",
+        "approvedPlanBlob": "4ee0abe620ea9cc2c4b142c02aee62a3df961148",
+        "approvals": [
+          {
+            "cardId": "LOG-01-01",
+            "writeSetDigest": "43d6228a20b597774ea543e08f3570219c2e72189df2addf5354b8e6158c2ae5"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "LOG-01-01",
           "title": "定义标准异常诊断信封（已确认 vs 推测原因分离）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave3-log-knw-plan.md",
           "dependsOn": [
             "BRG-01-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/DiagnosticEnvelope.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

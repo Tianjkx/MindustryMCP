@@ -288,36 +288,82 @@
     {
       "pkgId": "KNW-02",
       "subsetId": "KNW-TMI",
-      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/wave3-log-knw-plan.md",
+      "reviewDoc": "docs/plans/wave3-log-knw-gate2.md",
       "goal": "TooManyItems 可选适配器与安全降级",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "b1b8b62a45bad25f5865da673250f883042f09c9:docs/plans/wave3-log-knw-gate2.md#knw-02",
+        "approvedPlanBlob": "4ee0abe620ea9cc2c4b142c02aee62a3df961148",
+        "approvals": [
+          {
+            "cardId": "KNW-02-01",
+            "writeSetDigest": "93ec7e3df5c6365ec4fd8bd5cb8502e8066c9cd11bfaf22895fa4eadefb540c4"
+          },
+          {
+            "cardId": "KNW-02-02",
+            "writeSetDigest": "a985099c653eaa361c246e3ab22a8650b521affbbc23dfda768b78bb510aa3b5"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "KNW-02-01",
           "title": "只读调研 TooManyItems v8 API 生命周期与替代配方结构",
-          "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "state": "DONE",
+          "from": "docs/plans/draft/wave3-log-knw-plan.md",
           "dependsOn": [
             "KNW-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "docs/plans/draft/wave3-log-knw-plan.md",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "43464d2214afe8cdbb1b17e32793ecc09c8285ec",
+            "commits": [
+              "43464d2214afe8cdbb1b17e32793ecc09c8285ec"
+            ],
+            "checks": [
+              {
+                "command": "javap -p -s TooManyItems-3.3.jar (readonly)",
+                "exitCode": 0,
+                "ref": "tmi-3.3-verified"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/wave3-log-knw-plan.md",
+              "docs/plans/wave3-log-knw-gate2.md"
+            ]
+          },
           "blocker": null
         },
         {
           "cardId": "KNW-02-02",
           "title": "实现 TmiKnowledgeProvider（纯运行时 API，禁 UI/OCR）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave3-log-knw-plan.md",
           "dependsOn": [
             "KNW-02-01",
             "KNW-01-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/TmiKnowledgeProvider.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
