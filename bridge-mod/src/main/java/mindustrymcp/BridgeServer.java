@@ -171,21 +171,37 @@ public final class BridgeServer {
     }
 
     private Jval processLine(String line) {
+        // 解析、请求结构与 Token 鉴权的早期失败也返回最近主线程发布的会话快照。
         Jval req;
         try {
             req = JsonUtil.parse(line);
         } catch (Throwable t) {
-            return JsonUtil.errResponse(Jval.NULL, "PARSE_ERROR", "JSON 解析失败: " + t.getMessage());
+            return JsonUtil.errResponse(
+                Jval.NULL,
+                "PARSE_ERROR",
+                "JSON 解析失败: " + t.getMessage(),
+                dispatcher.getSessionSnapshot()
+            );
         }
 
         if (req == null || !req.isObject()) {
-            return JsonUtil.errResponse(Jval.NULL, "INVALID_REQUEST", "请求必须为 JSON 对象");
+            return JsonUtil.errResponse(
+                Jval.NULL,
+                "INVALID_REQUEST",
+                "请求必须为 JSON 对象",
+                dispatcher.getSessionSnapshot()
+            );
         }
 
         Jval id = req.has("id") ? req.get("id") : Jval.NULL;
         String providedToken = JsonUtil.getString(req, "token", "");
         if (!verifyToken(providedToken)) {
-            return JsonUtil.errResponse(id, "UNAUTHORIZED", "Bridge Token 无效或缺失");
+            return JsonUtil.errResponse(
+                id,
+                "UNAUTHORIZED",
+                "Bridge Token 无效或缺失",
+                dispatcher.getSessionSnapshot()
+            );
         }
 
         String method = JsonUtil.getString(req, "method", "");

@@ -39,14 +39,30 @@ public final class ClientPlayerHandlers {
 
     private ClientPlayerHandlers() {}
 
-    /** 注册每帧自动驾驶驱动与断线/切图清理。 */
+    /** 注册每帧自动驾驶驱动；世界切换清理由插件的会话失效钩子集中执行。 */
     public static synchronized void attachEventListeners() {
         if (listenersAttached) return;
         listenersAttached = true;
 
         Events.run(EventType.Trigger.update, ClientPlayerHandlers::tickAutopilot);
-        Events.on(EventType.WorldLoadEvent.class, e -> clearAutopilotState());
-        Events.on(EventType.ResetEvent.class, e -> clearAutopilotState());
+    }
+
+    /** 世界会话失效时停止自动驾驶并清空本机玩家的全部建造计划。 */
+    public static synchronized void onWorldSessionInvalidated() {
+        clearAutopilotState();
+        if (Vars.player == null) return;
+        try {
+            Vars.player.shooting(false);
+            Unit unit = Vars.player.unit();
+            if (unit == null) return;
+            unit.mineTile(null);
+            unit.clearBuilding();
+            if (unit.plans != null) {
+                unit.plans.clear();
+            }
+        } catch (Throwable ignored) {
+            // 世界卸载期间玩家机体可能短暂不可用，状态已先行重置。
+        }
     }
 
     public static void registerAll(BridgeDispatcher dispatcher) {
