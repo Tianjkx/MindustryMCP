@@ -49,17 +49,18 @@ public final class JsonUtil {
         return (v == null || v.isNull()) ? fallback : v.asBool();
     }
 
-    /** 构造成功响应对象。 */
-    public static Jval okResponse(Jval id, Jval result) {
+    /** 构造带世界会话信封的成功响应对象。 */
+    public static Jval okResponse(Jval id, Jval result, BridgeDispatcher.SessionSnapshot session) {
         Jval resp = obj();
         resp.put("id", id == null ? Jval.NULL : id);
         resp.put("ok", true);
         resp.put("result", result == null ? Jval.NULL : result);
+        resp.put("session", sessionValue(session));
         return resp;
     }
 
-    /** 构造错误响应对象。 */
-    public static Jval errResponse(Jval id, String code, String message) {
+    /** 构造带世界会话信封的错误响应对象。 */
+    public static Jval errResponse(Jval id, String code, String message, BridgeDispatcher.SessionSnapshot session) {
         Jval err = obj();
         err.put("code", code);
         err.put("message", message == null ? "" : message);
@@ -68,6 +69,17 @@ public final class JsonUtil {
         resp.put("id", id == null ? Jval.NULL : id);
         resp.put("ok", false);
         resp.put("error", err);
+        resp.put("session", sessionValue(session));
         return resp;
+    }
+
+    /** 序列化不可变会话快照；无对局时 tick 与 sectorId 显式返回 null。 */
+    public static Jval sessionValue(BridgeDispatcher.SessionSnapshot session) {
+        Jval value = obj();
+        value.put("worldSessionId", session.worldSessionId());
+        value.put("tick", session.tick() == null ? Jval.NULL : Jval.valueOf(session.tick()));
+        value.put("sectorId", session.sectorId() == null ? Jval.NULL : Jval.valueOf(session.sectorId()));
+        value.put("timestamp", session.timestamp());
+        return value;
     }
 }

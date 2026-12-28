@@ -13,9 +13,15 @@ import mindustry.mod.Plugin;
  * 并且默认标记为 hidden，不强制连入观战的玩家客户端安装本插件。
  */
 public class MindustryMcpPlugin extends Plugin {
+    private static final long WORLD_EVENT_DEBOUNCE_NANOS = 1_500_000_000L;
+
     private BridgeDispatcher dispatcher;
     private BridgeServer server;
     private boolean initialized = false;
+    private boolean worldLoadInProgress = false;
+    private boolean resetInvalidatedForPendingLoad = false;
+    private long lastWorldLoadBeginNanos = 0L;
+    private long suppressDuplicateWorldEventUntilNanos = 0L;
 
     @Override
     public void init() {
@@ -37,6 +43,7 @@ public class MindustryMcpPlugin extends Plugin {
         ClientPlayerHandlers.attachEventListeners();
         TechHandlers.registerAll(dispatcher);
         SmartPlannerHandlers.registerAll(dispatcher);
+        attachWorldSessionListeners();
 
         server = new BridgeServer(dispatcher);
 
@@ -50,6 +57,56 @@ public class MindustryMcpPlugin extends Plugin {
         Runtime.getRuntime().addShutdownHook(new Thread(this::stopBridge, "mindustry-mcp-shutdown"));
 
         Log.info("[MindustryMCP] 插件已初始化（等待游戏加载完成后启动本地 Bridge）。");
+    }
+
+    /** 在 Arc 主线程集中更新会话快照，并合并一次加载期间的重复生命周期事件。 */
+    private void attachWorldSessionListeners() {
+        Events.run(EventType.Trigger.update, () -> {
+            long now = System.nanoTime();
+            if (resetInvalidatedForPendingLoad && !worldLoadInProgress
+                && now > suppressDuplicateWorldEventUntilNanos) {
+                resetInvalidatedForPendingLoad = false;
+            }
+            if (!worldLoadInProgress && !resetInvalidatedForPendingLoad) {
+                dispatcher.updateSessionSnapshot();
+            }
+        });
+        Events.on(EventType.WorldLoadBeginEvent.class, e -> {
+            long now = System.nanoTime();
+            boolean resetAlreadyInvalidated = resetInvalidatedForPendingLoad
+                && now <= suppressDuplicateWorldEventUntilNanos;
+            if ((!worldLoadInProgress || now - lastWorldLoadBeginNanos > WORLD_EVENT_DEBOUNCE_NANOS)
+                && !resetAlreadyInvalidated) {
+                dispatcher.invalidateWorldSession();
+            }
+            worldLoadInProgress = true;
+            lastWorldLoadBeginNanos = now;
+            resetInvalidatedForPendingLoad = false;
+            suppressDuplicateWorldEventUntilNanos = now + WORLD_EVENT_DEBOUNCE_NANOS;
+        });
+        Events.on(EventType.WorldLoadEvent.class, e -> {
+            long now = System.nanoTime();
+            // WorldLoadBeginEvent 已创建新会话；缺少 begin 的加载则在此补做一次失效。
+            if (!worldLoadInProgress && now > suppressDuplicateWorldEventUntilNanos) {
+                dispatcher.invalidateWorldSession();
+            }
+            worldLoadInProgress = false;
+            resetInvalidatedForPendingLoad = false;
+            suppressDuplicateWorldEventUntilNanos = now + WORLD_EVENT_DEBOUNCE_NANOS;
+            dispatcher.updateSessionSnapshot();
+        });
+        Events.on(EventType.ResetEvent.class, e -> {
+            long now = System.nanoTime();
+            boolean sameLoad = worldLoadInProgress || now <= suppressDuplicateWorldEventUntilNanos;
+            if (!sameLoad) {
+                dispatcher.invalidateWorldSession();
+                resetInvalidatedForPendingLoad = true;
+            }
+            suppressDuplicateWorldEventUntilNanos = now + WORLD_EVENT_DEBOUNCE_NANOS;
+            if (!worldLoadInProgress && !resetInvalidatedForPendingLoad) {
+                dispatcher.updateSessionSnapshot();
+            }
+        });
     }
 
     @Override

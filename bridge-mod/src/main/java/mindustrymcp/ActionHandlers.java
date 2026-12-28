@@ -84,7 +84,7 @@ public final class ActionHandlers {
         dispatcher.register("link_logic", ActionHandlers::linkLogic);
         dispatcher.register("send_chat", ActionHandlers::sendChat);
         dispatcher.registerAsync("get_chat_history", ActionHandlers::getChatHistory);
-        dispatcher.registerAsync("wait_ticks", ActionHandlers::waitTicks);
+        dispatcher.registerAsyncWithSession("wait_ticks", (params, session) -> waitTicks(dispatcher, params, session));
 
         // godMode 专属调试工具
         dispatcher.registerGod("god_spawn_unit", ActionHandlers::godSpawnUnit);
@@ -582,13 +582,25 @@ public final class ActionHandlers {
         return res;
     }
 
-    private static Jval waitTicks(Jval params) throws Exception {
+    /** 按请求开始时捕获的会话身份等待 tick，切图后立即结束旧等待。 */
+    private static Jval waitTicks(
+        BridgeDispatcher dispatcher,
+        Jval params,
+        BridgeDispatcher.SessionContext session
+    ) throws Exception {
         int ticks = Math.max(1, Math.min(MAX_WAIT_TICKS, JsonUtil.getInt(params, "ticks", 60)));
 
         // 在主线程读取起始状态并检查是否暂停
         CompletableFuture<double[]> startFut = new CompletableFuture<>();
         Core.app.post(() -> {
-            if (Vars.state.isMenu()) {
+            if (!dispatcher.isSessionCurrent(session)) {
+                startFut.completeExceptionally(new BridgeDispatcher.BridgeException(
+                    "WORLD_SESSION_CHANGED",
+                    "wait_ticks 开始前世界会话已切换"
+                ));
+                return;
+            }
+            if (Vars.state == null || Vars.state.isMenu()) {
                 startFut.completeExceptionally(new BridgeDispatcher.BridgeException("NOT_IN_GAME", "当前未处于对局中。"));
                 return;
             }
@@ -598,21 +610,36 @@ public final class ActionHandlers {
             }
             startFut.complete(new double[]{Vars.state.tick});
         });
-        double startTick = startFut.get(5, TimeUnit.SECONDS)[0];
+        double startTick = awaitWaitSnapshot(startFut)[0];
         double targetTick = startTick + ticks;
         long deadlineMs = System.currentTimeMillis() + (long) (ticks * 25.0) + 5000L;
 
         while (System.currentTimeMillis() < deadlineMs) {
+            if (!dispatcher.isSessionCurrent(session)) {
+                throw new BridgeDispatcher.BridgeException("WORLD_SESSION_CHANGED", "wait_ticks 等待期间世界会话已切换");
+            }
             Thread.sleep(100);
             CompletableFuture<double[]> pollFut = new CompletableFuture<>();
             Core.app.post(() -> {
-                if (Vars.state.isMenu() || Vars.state.isPaused()) {
+                if (!dispatcher.isSessionCurrent(session)) {
+                    pollFut.completeExceptionally(new BridgeDispatcher.BridgeException(
+                        "WORLD_SESSION_CHANGED",
+                        "wait_ticks 轮询期间世界会话已切换"
+                    ));
+                    return;
+                }
+                if (Vars.state == null) {
+                    pollFut.complete(new double[]{-1, 0, 0, 0, 0});
+                } else if (Vars.state.isMenu() || Vars.state.isPaused()) {
                     pollFut.complete(new double[]{-1, Vars.state.tick, Vars.state.wave, Vars.state.wavetime, Vars.state.enemies});
                 } else {
                     pollFut.complete(new double[]{1, Vars.state.tick, Vars.state.wave, Vars.state.wavetime, Vars.state.enemies});
                 }
             });
-            double[] snap = pollFut.get(5, TimeUnit.SECONDS);
+            double[] snap = awaitWaitSnapshot(pollFut);
+            if (!dispatcher.isSessionCurrent(session)) {
+                throw new BridgeDispatcher.BridgeException("WORLD_SESSION_CHANGED", "wait_ticks 读取状态后世界会话已切换");
+            }
             if (snap[0] < 0 || snap[1] >= targetTick) {
                 Jval res = JsonUtil.obj();
                 res.put("waitedTicks", round2((float) (snap[1] - startTick)));
@@ -625,6 +652,19 @@ public final class ActionHandlers {
             }
         }
         throw new BridgeDispatcher.BridgeException("WAIT_TIMEOUT", "等待 ticks 超时");
+    }
+
+    /** 解包主线程轮询异常，保留 WORLD_SESSION_CHANGED 等明确业务错误码。 */
+    private static double[] awaitWaitSnapshot(CompletableFuture<double[]> future) throws Exception {
+        try {
+            return future.get(5, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException ee) {
+            Throwable cause = ee.getCause();
+            if (cause instanceof Exception ex) {
+                throw ex;
+            }
+            throw new RuntimeException(cause);
+        }
     }
 
     private static Jval godSpawnUnit(Jval params) {
