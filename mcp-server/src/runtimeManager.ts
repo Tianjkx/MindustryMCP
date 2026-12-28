@@ -48,6 +48,7 @@ export class RuntimeManager {
   private serverProc: ChildProcess | null = null;
   private clientProc: ChildProcess | null = null;
   private logTail: Record<RuntimeKind, string[]> = { server: [], client: [] };
+  private overriddenGamePort = false;
 
   constructor(public readonly paths: RuntimePaths) {}
 
@@ -103,6 +104,17 @@ export class RuntimeManager {
       child,
       options.timeoutMs ?? 25_000,
     );
+
+    // 若指定了 MINDUSTRY_GAME_PORT，则切换服务端托管端口以避免与本机 6567（如 Steam 客户端）冲突。
+    const customPortRaw = process.env.MINDUSTRY_GAME_PORT?.trim();
+    if (customPortRaw) {
+      const customPort = Number.parseInt(customPortRaw, 10);
+      if (Number.isInteger(customPort) && customPort >= 1 && customPort <= 65535 && child.stdin && !child.stdin.destroyed) {
+        child.stdin.write(`config port ${customPort}\n`);
+        this.overriddenGamePort = customPort !== 6567;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    }
 
     return {
       alreadyRunning: false,
@@ -169,6 +181,14 @@ export class RuntimeManager {
   async stop(kind: RuntimeKind | "all" = "all") {
     const stopped: string[] = [];
     if ((kind === "server" || kind === "all") && this.serverProc) {
+      if (this.overriddenGamePort && this.serverProc.stdin && !this.serverProc.stdin.destroyed) {
+        try {
+          this.serverProc.stdin.write("config port 6567\n");
+        } catch {
+          // 忽略写入失败
+        }
+        this.overriddenGamePort = false;
+      }
       await this.terminateProcess(this.serverProc, "server");
       this.serverProc = null;
       stopped.push("server");

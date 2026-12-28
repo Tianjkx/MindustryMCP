@@ -79,9 +79,11 @@ function delay(ms) {
 }
 
 async function main() {
+  const smokeGamePort = process.env.MINDUSTRY_GAME_PORT ?? "16567";
   const transport = new StdioClientTransport({
     command: "node",
     args: [serverEntry],
+    env: { ...process.env, MINDUSTRY_GAME_PORT: smokeGamePort },
     stderr: "pipe",
   });
 
