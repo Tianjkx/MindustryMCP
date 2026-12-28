@@ -17,6 +17,11 @@ function parseToolJson(res) {
   return JSON.parse(text);
 }
 
+function assertBridgeSession(data, toolName, expectedWorldSessionId) {
+  assert.equal(typeof data.bridgeSession?.worldSessionId, "string", `${toolName} 缺少 bridgeSession.worldSessionId`);
+  assert.equal(data.bridgeSession.worldSessionId, expectedWorldSessionId, `${toolName} 返回了错误的 worldSessionId`);
+}
+
 /** 用独立 TCP 连接发送单个 Bridge 请求，供并发切图断言使用。 */
 async function openBridgeRequest(bridgeInfo, method, params = {}, responseTimeoutMs = 15_000) {
   const socket = net.createConnection({ host: bridgeInfo.host, port: bridgeInfo.port });
@@ -96,6 +101,19 @@ async function main() {
     const tools = await client.listTools();
     console.log(`[PASS] MCP 工具总数: ${tools.tools.length}`);
     assert.ok(tools.tools.length >= 10, "工具数量过少");
+    const registeredNames = new Set(tools.tools.map((tool) => tool.name));
+    for (const name of [
+      "inspect_power_network",
+      "get_factories",
+      "get_defense_status",
+      "get_event_history",
+      "get_production_stats",
+      "get_operation",
+      "list_operations",
+      "batch_actions",
+    ]) {
+      assert.ok(registeredNames.has(name), `MCP 未注册新工具 ${name}`);
+    }
 
     // 1. 启动纯净隔离的无头服务端（默认拟真模式）
     const launchRes = await client.callTool({ name: "launch_server", arguments: { godMode: false } });
@@ -140,6 +158,37 @@ async function main() {
     let activeWorldSessionId = loaded.bridgeSession.worldSessionId;
     console.log(`[PASS] load_map ${loaded.mapName} (${loaded.mode}) ${loaded.width}x${loaded.height}`);
 
+    // 在第一次切图前制造一条可核对的旧会话建造事件。
+    const stateBeforeSwitch = parseToolJson(await client.callTool({ name: "get_game_state", arguments: {} }));
+    const oldSessionBuild = parseToolJson(
+      await client.callTool({
+        name: "place_block",
+        arguments: {
+          block: "conveyor",
+          x: stateBeforeSwitch.primaryCore.x + 4,
+          y: stateBeforeSwitch.primaryCore.y + 2,
+        },
+      }),
+    );
+    assert.equal(oldSessionBuild.status, "COMPLETED");
+    assert.equal(oldSessionBuild.verified, true);
+    assert.equal(oldSessionBuild.acceptedCount, 1);
+    assert.equal(oldSessionBuild.completedCount, 1);
+    assert.equal(oldSessionBuild.failedCount, 0);
+    assert.equal(typeof oldSessionBuild.operationId, "string");
+    const oldSessionEvents = parseToolJson(
+      await client.callTool({ name: "get_event_history", arguments: { limit: 200 } }),
+    );
+    assertBridgeSession(oldSessionEvents, "get_event_history", activeWorldSessionId);
+    assert.ok(
+      oldSessionEvents.events.some(
+        (event) => event.worldSessionId === activeWorldSessionId
+          && event.eventType === "block_build_end"
+          && event.payload?.blockName === "conveyor",
+      ),
+      `第一次切图前未记录 conveyor 建造事件: ${JSON.stringify(oldSessionEvents.events)}`,
+    );
+
     // 用连接 A 等待旧世界 tick，再从连接 B 切图，验证 A 不会继续等待新世界。
     const oldWaitRequest = await openBridgeRequest(launchData.bridgeInfo, "wait_ticks", { ticks: 1800 }, 60_000);
     let oldWaitCompleted = false;
@@ -164,6 +213,20 @@ async function main() {
       assert.equal(staleWait.ok, false);
       assert.equal(staleWait.error.code, "WORLD_SESSION_CHANGED");
       activeWorldSessionId = switched.session.worldSessionId;
+      const eventHistoryAfterSwitch = parseToolJson(
+        await client.callTool({ name: "get_event_history", arguments: { limit: 200 } }),
+      );
+      assertBridgeSession(eventHistoryAfterSwitch, "get_event_history", activeWorldSessionId);
+      assert.equal(eventHistoryAfterSwitch.worldSessionId, activeWorldSessionId);
+      assert.ok(
+        eventHistoryAfterSwitch.events.every((event) => event.worldSessionId === activeWorldSessionId),
+        `切图后事件历史混入旧会话记录: ${JSON.stringify(eventHistoryAfterSwitch.events)}`,
+      );
+      assert.equal(
+        eventHistoryAfterSwitch.events.some((event) => event.worldSessionId === loaded.bridgeSession.worldSessionId),
+        false,
+        "切图后不得返回旧 worldSessionId 的事件",
+      );
       console.log("[PASS] 独立 TCP 连接切图后旧 wait_ticks 返回 WORLD_SESSION_CHANGED");
     } finally {
       oldWaitRequest.socket.destroy();
@@ -237,6 +300,29 @@ async function main() {
       `[PASS] get_threats enemies=${threats.activeEnemyCount} upcomingHasFlying=${threats.upcomingHasFlying} defense=${JSON.stringify(threats.allyDefenseSummary)}`,
     );
 
+    const powerNetwork = parseToolJson(
+      await client.callTool({ name: "inspect_power_network", arguments: { memberLimit: 50 } }),
+    );
+    assertBridgeSession(powerNetwork, "inspect_power_network", activeWorldSessionId);
+    const factories = parseToolJson(await client.callTool({ name: "get_factories", arguments: {} }));
+    assertBridgeSession(factories, "get_factories", activeWorldSessionId);
+    assert.ok(Array.isArray(factories.factories), "get_factories 未返回 factories 数组");
+    const defense = parseToolJson(
+      await client.callTool({ name: "get_defense_status", arguments: { memberLimit: 50 } }),
+    );
+    assertBridgeSession(defense, "get_defense_status", activeWorldSessionId);
+    const currentEvents = parseToolJson(
+      await client.callTool({ name: "get_event_history", arguments: { limit: 20 } }),
+    );
+    assertBridgeSession(currentEvents, "get_event_history", activeWorldSessionId);
+    assert.equal(currentEvents.worldSessionId, activeWorldSessionId);
+    const productionStats = parseToolJson(
+      await client.callTool({ name: "get_production_stats", arguments: { windowTicks: 600 } }),
+    );
+    assertBridgeSession(productionStats, "get_production_stats", activeWorldSessionId);
+    assert.equal(productionStats.measuredOutput.available, false, "不得伪造精确逐次产出数据");
+    console.log("[PASS] 电网、工厂、防线、事件与产耗查询均回传当前 bridgeSession；精确产出诚实标记 unavailable");
+
     const duoInfo = parseToolJson(
       await client.callTool({ name: "get_content_info", arguments: { kind: "block", name: "duo" } }),
     );
@@ -278,11 +364,62 @@ async function main() {
     );
     assert.equal(checkRes.canPlace, true, `预期 (${placeX},${placeY}) 可放 duo，实际: ${JSON.stringify(checkRes)}`);
 
+    const beforeOversizedBatch = parseToolJson(
+      await client.callTool({ name: "query_area", arguments: { x: placeX, y: placeY, width: 1, height: 1 } }),
+    );
+    const oversizedBatch = await client.callTool({
+      name: "batch_actions",
+      arguments: {
+        actions: Array.from({ length: 101 }, () => ({
+          type: "place_block",
+          block: "duo",
+          x: placeX,
+          y: placeY,
+        })),
+      },
+    });
+    assert.equal(oversizedBatch.isError, true, "101 项 batch_actions 必须被整批拒止");
+    assert.ok(oversizedBatch.content[0].text.includes("BATCH_LIMIT_EXCEEDED"), oversizedBatch.content[0].text);
+    const afterOversizedBatch = parseToolJson(
+      await client.callTool({ name: "query_area", arguments: { x: placeX, y: placeY, width: 1, height: 1 } }),
+    );
+    assert.deepEqual(afterOversizedBatch.asciiGrid, beforeOversizedBatch.asciiGrid, "超限批次改变了地图格子");
+    assert.deepEqual(
+      afterOversizedBatch.buildings.map((building) => ({ block: building.block, x: building.x, y: building.y })),
+      beforeOversizedBatch.buildings.map((building) => ({ block: building.block, x: building.x, y: building.y })),
+      "超限批次改变了地图建筑",
+    );
+    console.log("[PASS] batch_actions 101 项以 BATCH_LIMIT_EXCEEDED 整批拒止，目标地图格零变化");
+
     const placedDuo = parseToolJson(
       await client.callTool({ name: "place_block", arguments: { block: "duo", x: placeX, y: placeY } }),
     );
     assert.equal(placedDuo.placed, true);
     assert.equal(placedDuo.paidFromCore, true);
+    assert.equal(placedDuo.queued, false);
+    assert.equal(placedDuo.status, "COMPLETED");
+    assert.equal(placedDuo.acceptedCount, 1);
+    assert.equal(placedDuo.queuedCount, 0);
+    assert.equal(placedDuo.completedCount, 1);
+    assert.equal(placedDuo.failedCount, 0);
+    assert.equal(placedDuo.verified, true);
+    assert.equal(typeof placedDuo.operationId, "string");
+
+    const operation = parseToolJson(
+      await client.callTool({ name: "get_operation", arguments: { operationId: placedDuo.operationId } }),
+    );
+    assertBridgeSession(operation, "get_operation", activeWorldSessionId);
+    assert.equal(operation.found, true);
+    assert.equal(operation.operation.status, "COMPLETED");
+    assert.equal(operation.operation.verified, true);
+    const operations = parseToolJson(
+      await client.callTool({
+        name: "list_operations",
+        arguments: { limit: 20, worldSessionId: activeWorldSessionId, status: "COMPLETED" },
+      }),
+    );
+    assertBridgeSession(operations, "list_operations", activeWorldSessionId);
+    assert.ok(operations.operations.some((entry) => entry.operationId === placedDuo.operationId));
 
     const resAfterPlace = parseToolJson(await client.callTool({ name: "get_resources", arguments: {} }));
     assert.equal(resAfterPlace.items.copper, copperBefore - 35, "拟真建造应精确扣除 35 铜");
@@ -303,6 +440,13 @@ async function main() {
       }),
     );
     assert.ok(lineRes.placedCount >= 4, `预期成功铺设传送带，实际: ${JSON.stringify(lineRes)}`);
+    assert.equal(lineRes.status, "COMPLETED");
+    assert.equal(lineRes.acceptedCount, lineRes.placedCount);
+    assert.equal(lineRes.queuedCount, 0);
+    assert.equal(lineRes.completedCount, lineRes.placedCount);
+    assert.equal(lineRes.failedCount, 0);
+    assert.equal(lineRes.verified, true);
+    assert.equal(typeof lineRes.operationId, "string");
     console.log(`[PASS] place_line 自动 L 型布线成功: placed=${lineRes.placedCount}/${lineRes.totalPoints}`);
 
     // 拆除 duo 验证 50% 返还
@@ -313,7 +457,48 @@ async function main() {
       }),
     );
     assert.equal(deconRes.removedCount, 1);
+    assert.equal(deconRes.status, "COMPLETED");
+    assert.equal(deconRes.acceptedCount, 1);
+    assert.equal(deconRes.queuedCount, 0);
+    assert.equal(deconRes.completedCount, 1);
+    assert.equal(deconRes.failedCount, 0);
+    assert.equal(deconRes.verified, true);
+    assert.equal(typeof deconRes.operationId, "string");
     console.log(`[PASS] deconstruct_area 拆除返还验证通过: removed=${deconRes.removedCount}`);
+
+    const batchX = state.primaryCore.x + 7;
+    const batchY = state.primaryCore.y + 2;
+    for (const x of [batchX, batchX + 1]) {
+      const batchCheck = parseToolJson(
+        await client.callTool({ name: "can_place", arguments: { block: "conveyor", x, y: batchY } }),
+      );
+      assert.equal(batchCheck.canPlace, true, `混合批次预检失败 (${x},${batchY}): ${JSON.stringify(batchCheck)}`);
+    }
+    const mixedBatch = parseToolJson(
+      await client.callTool({
+        name: "batch_actions",
+        arguments: {
+          stopOnError: false,
+          actions: [
+            { type: "place_block", block: "conveyor", x: batchX, y: batchY },
+            { type: "place_block", block: "conveyor", x: batchX + 1, y: batchY },
+            { type: "deconstruct", x: -1, y: -1 },
+          ],
+        },
+      }),
+    );
+    assert.equal(mixedBatch.status, "FAILED");
+    assert.equal(mixedBatch.acceptedCount, 2);
+    assert.equal(mixedBatch.queuedCount, 0);
+    assert.equal(mixedBatch.completedCount, 2);
+    assert.equal(mixedBatch.failedCount, 1);
+    assert.equal(mixedBatch.placedCount, 2);
+    assert.equal(mixedBatch.actions.length, 3);
+    assert.deepEqual(mixedBatch.actions.map((action) => action.status), ["COMPLETED", "COMPLETED", "FAILED"]);
+    assert.equal(mixedBatch.actions[2].errorCode, "OUT_OF_BOUNDS");
+    assert.ok(mixedBatch.actions.every((action) => typeof action.operationId === "string"));
+    assert.equal(typeof mixedBatch.operationId, "string");
+    console.log("[PASS] batch_actions 混合批次逐项返回两项已完成与一项 OUT_OF_BOUNDS 失败");
 
     // 逻辑处理器写入/链接/读取（开启 godMode 放一个 micro-processor，因为开局未必有硅）
     await client.callTool({ name: "set_god_mode", arguments: { enabled: true } });
