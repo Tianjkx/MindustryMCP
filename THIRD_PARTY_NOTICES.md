@@ -19,6 +19,8 @@
 | `typescript` / `@types/node` | npm `devDependencies` | `^5.8.3` / `^22.15.0` | `Apache-2.0` / `MIT`（已核实） | 仅开发构建期使用 | 与 `GPL-3.0-only` 兼容 |
 
 > **npm 传递依赖审计实测统计（2026-12-28）**：`mcp-server` 与 `agent-runner` 的 `package-lock.json` + `node_modules` 各包含 **95 个 runtime 包**（`MIT`: 85、`ISC`: 7、`BSD-3-Clause`: 2、`BSD-2-Clause`: 1）与 **3 个 dev 包**（`MIT`: 2、`Apache-2.0`: 1），**零缺漏许可、零不兼容许可**。Phase 5 正式开源发布前仍须复核发布构建产物中的第三方声明汇总。
+>
+> **Gradle / Java 依赖审计实测（2026-12-28）**：`gradle -p bridge-mod --offline dependencies --configuration compileClasspath` 与 `runtimeClasspath` 均返回 **`No dependencies`**（零外部 Maven 传递依赖，仅使用 Gradle 内置 `java` 插件与本地 `compileOnly(files(mindustryJar))`）。本地官方 `runtime/jars/server-release.jar` 实测元信息：`version.properties` 为 `number=8 / build=160.9 / modifier=release / type=official`，SHA-256 为 `426719062D280A3C5CEF02A203EA37D708B829873EA8055877932E10A651839D`。该 JAR 内部包含 Mindustry 上游自带的 `lz4-java`、`jline` 等库（`META-INF/maven/`），**本项目不分发 `server-release.jar`**，由用户在本地按需放入隔离 `runtime/jars/`。
 
 ---
 
