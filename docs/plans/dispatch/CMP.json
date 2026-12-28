@@ -294,6 +294,76 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-03",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
+      "reviewDoc": "docs/plans/wave7-wiring-ben02-gov-gate2.md",
+      "goal": "5 个只读 computed 计算/预检模块统一 MCP 接线（78->83 工具）",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "abff1354cedc515e414563d695903ccbfe3fb3c6:docs/plans/wave7-wiring-ben02-gov-gate2.md#cmp-03-01",
+        "approvedPlanBlob": "b1d2f42266c2692cc71a2611d5422f5dbc378666",
+        "approvals": [
+          {
+            "cardId": "CMP-03-01",
+            "writeSetDigest": "b4df06caddd00a8d04d6558045398b84446033212fde62c4e122de8bbd16377d"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "CMP-03-01",
+          "title": "统一注册 5 个只读 computed 工具并同步 tool-profiles 与 smoke-test",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
+          "dependsOn": [
+            "CMP-01-01",
+            "CMP-01-02",
+            "CMP-01-03",
+            "CMP-02-01",
+            "CMP-02-02",
+            "BEN-01-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ComputedHandlers.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "schemas/tool-profiles.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/tests/toolProfiles.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/smoke-test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
