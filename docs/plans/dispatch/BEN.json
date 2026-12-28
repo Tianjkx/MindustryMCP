@@ -193,7 +193,7 @@
         {
           "cardId": "BEN-01-03",
           "title": "projectStateMachine.ts 与 7 类工程客观验收",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "OBS-01-03",
@@ -213,13 +213,31 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:099740ccfbe54f7d0af33db3014485b1eca58ff0f6f79c1d844b54a724de9df5",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-project-state-machin-3df80e09fbad41df",
-            "branch": "t3/project-state-machine"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "1f5a818213d6918b14f94dd8bbef99848034ebce",
+            "commits": [
+              "7717c33c8196be01c532ed15b9f0b4a3246d9877",
+              "1f5a818213d6918b14f94dd8bbef99848034ebce"
+            ],
+            "checks": [
+              {
+                "command": "agent-runner: npm run build && npm test (36/36 pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "git diff --check 5c25a80..t3/project-state-machine",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave4-cmp-ben-gate2.md",
+              "docs/plans/draft/wave4-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T10:49:09.688523Z",
-          "evidence": null,
           "blocker": null
         },
         {
