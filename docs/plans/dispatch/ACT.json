@@ -136,7 +136,7 @@
         {
           "cardId": "ACT-01-03",
           "title": "mcp-server 注册与前台 BuildPlan 端到端测试",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
             "ACT-01-02",
@@ -164,13 +164,36 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:6ff7c720-aa51-4a5a-9992-b673d349660e",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-32fe0374-c5bc2dcba84d1627",
-            "branch": "t3/32fe0374"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "449d3bfb73ed41853c2f88f93f4adefd035ca324",
+            "commits": [
+              "68c25291547df48ee6ff35a68c926f9d0749d736",
+              "449d3bfb73ed41853c2f88f93f4adefd035ca324"
+            ],
+            "checks": [
+              {
+                "command": "cd mcp-server && npm run typecheck && npm run build && npm test",
+                "exitCode": 0,
+                "ref": "6-of-6-pass"
+              },
+              {
+                "command": "MINDUSTRY_GAME_PORT=16567 node scripts/smoke-test.mjs",
+                "exitCode": 0,
+                "ref": "78-tools-all-pass"
+              },
+              {
+                "command": "MINDUSTRY_GAME_PORT=16567 node scripts/verify-knowledge-contract.mjs",
+                "exitCode": 0,
+                "ref": "regression-pass"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave2b-stage2-gate2.md",
+              "docs/plans/draft/wave2b-stage2-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T08:49:07.914769Z",
-          "evidence": null,
           "blocker": null
         }
       ]
