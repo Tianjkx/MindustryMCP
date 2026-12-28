@@ -74,7 +74,7 @@
         {
           "cardId": "CAM-01-02",
           "title": "针对已证实根因合法修复或告警隔离（禁篡改波次计数）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/cam-01-forensics.md",
           "dependsOn": [
             "CAM-01-01"
@@ -106,8 +106,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:357b67ba-9b9e-4866-8c12-f7054e23d484",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-349902e3-a4821d38076bc069",
+            "branch": "t3/fix-cam-save-load"
+          },
+          "startedAt": "2026-12-28T09:28:33.649745Z",
           "evidence": null,
           "blocker": null
         },

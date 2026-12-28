@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 22 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 20
+ACTIVE: 3 · WAITING_GATE2: 22 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 20
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ ACTIVE: 2 · WAITING_GATE2: 22 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 
 | BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
-| CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | READY |  |
+| CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | ACTIVE | t3/fix-cam-save-load |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-01-01 | 确定性生产需求计算器（对接 KNW 配方图，只算不建） | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-01-02 | 矿簇多方案覆盖率评估器（只返候选方案不自动建） | WAITING_GATE2 | 未过门 2 |
