@@ -19,6 +19,7 @@ dependencies {
         )
     }
     compileOnly(files(mindustryJar))
+    testCompileOnly(files(mindustryJar))
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -32,4 +33,20 @@ tasks.jar {
     from(projectDir) {
         include("plugin.hjson")
     }
+}
+
+val tmiSelfCheck = tasks.register<JavaExec>("tmiSelfCheck") {
+    group = "verification"
+    description = "运行 TMI 兼容性回归自检，不加载外部 TMI JAR。"
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.named("test").get().runtimeClasspath + files(mindustryJar)
+    mainClass.set("mindustrymcp.knowledge.TmiKnowledgeProviderSelfCheck")
+}
+
+tasks.test {
+    failOnNoDiscoveredTests = false
+}
+
+tasks.named("check") {
+    dependsOn(tmiSelfCheck)
 }
