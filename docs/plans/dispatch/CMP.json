@@ -39,7 +39,7 @@
         {
           "cardId": "CMP-01-03",
           "title": "建筑与蓝图全项合法性预检（含精确失败原因）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "CMP-01-01",
@@ -53,8 +53,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:ab02d1df6a6573d87a9b13b712fa4c9ef4de457c017794c97e9dff4c7ec48e8b",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-blueprint-preflight-8d8fdf4d8b7a51e1",
+            "branch": "t3/blueprint-preflight"
+          },
+          "startedAt": "2026-12-28T11:24:29.487657Z",
           "evidence": null,
           "blocker": null
         }
@@ -85,7 +89,7 @@
         {
           "cardId": "CMP-02-01",
           "title": "可选物流寻路与桥道容量分析（默认仅预览不放置）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "LOG-01-02"
@@ -97,15 +101,19 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:a3187c2463a465fc4c2d5773e2722753e8f4510e004d4a9c25d9ed6b41b6bb5d",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-logistics-route-anal-ec8a522f4da0c22e",
+            "branch": "t3/logistics-route-analyzer"
+          },
+          "startedAt": "2026-12-28T11:24:30.600029Z",
           "evidence": null,
           "blocker": null
         },
         {
           "cardId": "CMP-02-02",
           "title": "复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "OBS-01-04",
@@ -118,8 +126,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:a36eade7b56cd99e549d0b5419c2f22253927df024d29026f4aad4a5fe88d29b",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-defense-wave-predict-7d902d47f1880a51",
+            "branch": "t3/defense-wave-predictor"
+          },
+          "startedAt": "2026-12-28T11:24:31.519001Z",
           "evidence": null,
           "blocker": null
         }

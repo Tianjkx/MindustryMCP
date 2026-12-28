@@ -371,7 +371,7 @@
         {
           "cardId": "BEN-01-05",
           "title": "episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "BEN-01-03",
@@ -395,8 +395,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:03174f84cb139a6d89cad86ef1564c7bda5f0e6f5d1275cce355edf1538c181a",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-episode-and-skill-li-927a16d63311f787",
+            "branch": "t3/episode-and-skill-lifecycle"
+          },
+          "startedAt": "2026-12-28T11:24:28.153356Z",
           "evidence": null,
           "blocker": null
         }

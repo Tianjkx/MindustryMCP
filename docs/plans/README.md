@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 1 · WAITING_GATE2: 7 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 4 · DONE: 33
+ACTIVE: 5 · WAITING_GATE2: 7 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 33
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ ACTIVE: 1 · WAITING_GATE2: 7 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 4
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | DONE |  |
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | DONE |  |
 | BEN | BEN-01-04 | emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复） | DONE |  |
-| BEN | BEN-01-05 | episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁） | READY |  |
+| BEN | BEN-01-05 | episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁） | ACTIVE | t3/episode-and-skill-lifecycle |
 | BEN | BEN-02-01 | metricsLogger.ts 与 eval-report.mjs（7 维评分报告） | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-02 | 隔离基线存档与 Level 1-3 工业评测任务集 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-03 | Level 4 塔防评测与冰冻森林跨会话盲测对照 | WAITING_GATE2 | 未过门 2 |
@@ -45,9 +45,9 @@ ACTIVE: 1 · WAITING_GATE2: 7 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 4
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | ACTIVE | t3/campaign-save-regression |
 | CMP | CMP-01-01 | 确定性生产需求计算器（对接 KNW 配方图，只算不建） | DONE |  |
 | CMP | CMP-01-02 | 矿簇多方案覆盖率评估器（只返候选方案不自动建） | DONE |  |
-| CMP | CMP-01-03 | 建筑与蓝图全项合法性预检（含精确失败原因） | READY |  |
-| CMP | CMP-02-01 | 可选物流寻路与桥道容量分析（默认仅预览不放置） | READY |  |
-| CMP | CMP-02-02 | 复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查 | READY |  |
+| CMP | CMP-01-03 | 建筑与蓝图全项合法性预检（含精确失败原因） | ACTIVE | t3/blueprint-preflight |
+| CMP | CMP-02-01 | 可选物流寻路与桥道容量分析（默认仅预览不放置） | ACTIVE | t3/logistics-route-analyzer |
+| CMP | CMP-02-02 | 复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查 | ACTIVE | t3/defense-wave-predictor |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | WAITING_GATE2 | 未过门 2 |
