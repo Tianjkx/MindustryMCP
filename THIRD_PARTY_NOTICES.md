@@ -14,11 +14,11 @@
 | 组件 | 仓库 / 来源 | 声明版本 | 许可证 / SPDX | 使用方式 | 分发说明 |
 |---|---|---|---|---|---|
 | Mindustry (`server-release.jar` / `Mindustry.jar`) | https://github.com/Anuken/Mindustry | `v8 (Build 160.9)` | `GPL-3.0` | `bridge-mod` `compileOnly` 依赖及本地隔离运行时 | 不提交游戏 jar 入库；注意官方美术/音频/品牌资产单独受限，本项目不搬运 |
-| `@modelcontextprotocol/sdk` | npm (`mcp-server/package.json`, `agent-runner/package.json`) | `^1.12.1` | 待 Phase 5 传递依赖树自动审计核实 | 依赖调用 | Phase 5 发布前须导出完整锁定版本及传递依赖许可清单 |
-| `zod` | npm (`mcp-server/package.json`) | `^3.25.0` | 待 Phase 5 传递依赖树自动审计核实 | 依赖调用 | 同上 |
-| `typescript` / `@types/node` | npm `devDependencies` | `^5.8.3` / `^22.15.0` | 待 Phase 5 传递依赖树自动审计核实 | 仅开发构建期使用 | 同上 |
+| `@modelcontextprotocol/sdk` | npm (`mcp-server/package.json`, `agent-runner/package.json`) | `^1.12.1` | `MIT`（已核实 `package-lock.json` 与 `node_modules`） | 依赖调用 | 两个包全量传递依赖（各 95 个 runtime + 3 个 dev）均为宽松许可，零缺失、零与 `GPL-3.0-only` 冲突 |
+| `zod` | npm (`mcp-server/package.json`) | `^3.25.0` | `MIT`（已核实） | 依赖调用 | 与 `GPL-3.0-only` 兼容 |
+| `typescript` / `@types/node` | npm `devDependencies` | `^5.8.3` / `^22.15.0` | `Apache-2.0` / `MIT`（已核实） | 仅开发构建期使用 | 与 `GPL-3.0-only` 兼容 |
 
-> **开源发布门槛**：本文目前仅覆盖直接声明依赖。`npm` / `gradle` 全量传递依赖许可证树审计与实际分发物声明材料，须在 Phase 5 正式开源发布前完成。
+> **npm 传递依赖审计实测统计（2026-12-28）**：`mcp-server` 与 `agent-runner` 的 `package-lock.json` + `node_modules` 各包含 **95 个 runtime 包**（`MIT`: 85、`ISC`: 7、`BSD-3-Clause`: 2、`BSD-2-Clause`: 1）与 **3 个 dev 包**（`MIT`: 2、`Apache-2.0`: 1），**零缺漏许可、零不兼容许可**。Phase 5 正式开源发布前仍须复核发布构建产物中的第三方声明汇总。
 
 ---
 
@@ -34,7 +34,7 @@
 
 | 项目 | 仓库 URL | 核查到的许可证 / SPDX | 核查日期 | 固定提交 SHA | 复用方式 | 备注与合规边界 |
 |---|---|---|---|---|---|---|
-| TooManyItems（TMI） | https://github.com/EB-wilson/TooManyItems | `GPL-3.0` | 2026-12-28 | 待直连核查补齐 | 计划 Phase 1 作为可选 Java API / 运行时对象提供器 | 未安装/未就绪/不兼容时安全降级；禁止 UI/OCR 读取 |
+| TooManyItems（TMI） | https://github.com/EB-wilson/TooManyItems | `GPL-3.0` | 2026-12-28 | `3e24ed55eed48821a55b6ccc5d9e3271c66762e5`（tag `3.3`） | 计划 Phase 1 作为可选 Java API / 运行时对象提供器 | **已实测**：v3.3 在 headless 服务端因 `uiIcon == null` 硬崩（`EXIT=1`），仅限 `!Vars.headless` 客户端 `ClientLoadEvent` 后反射读取；严禁放入服务端 mods，禁止 UI/OCR 读取；`RecipeItemStack.amount` 为 per-tick 量纲 |
 | MindustryToolMod | https://github.com/MindustryTool/MindustryToolMod | `MIT` | 2026-12-28 | 待直连核查补齐 | 计划 Phase 2–3 按需参考/局部复用 | 剔除 UI/社交/云服务；若直接复用须保留原作者版权与 MIT 声明 |
 | mindcode | https://github.com/cardillan/mindcode | `MIT` | 2026-12-28 | 待直连核查补齐 | P2 暂缓按需评估（外部工具/适配器） | 未经明确需求不全面集成 |
 | mindustry-ai | https://github.com/yamakajump/mindustry-ai | `GPL-3.0` | 2026-12-28 | 待直连核查补齐 | P2 仅参考 Headless 评测与回放设计 | 不将本项目改造成 RL 框架 |
@@ -49,7 +49,10 @@
 ## 四、已从 Git 历史排除的外部资产（干净检出缺口声明）
 
 - **`schematics-library/`（722 个文件，清单记录 `totalValid=721`）**：本地清单标注来源包含 `550w`（22）、`cmdpack`（641）、`pixecoz`（58）三个外部蓝图包。因授权来源尚未逐一核清，已自首次基线提交起通过 `.gitignore` **完全排除出 Git 历史**（本地文件保留）。
-- **干净检出影响**：[mcp-server/src/index.ts](mcp-server/src/index.ts) 中的 `search_schematic_library` 与 `place_library_schematic` 运行时直接读取 `schematics-library/`；干净检出仓库时缺少该目录，相关工具将无法直接返回蓝图库数据。
+- **干净检出影响**（已逐行核实）：
+  - `mcp-server/src/index.ts`：`search_schematic_library`（L285、L300）、`place_library_schematic`（L381、L390、L401）直接读取 `schematics-library/`，Prompt 参考（L1005）；
+  - `scripts/verify-smart-and-library.mjs`（L81–126）依赖上述两个工具，干净检出下会失败；
+  - `scripts/smoke-test.mjs` 零引用，**不受影响**。
 - **后续事项**：正式开源发布前，须核清这三个蓝图包的原始授权，或提供合法的外部获取与使用 `scripts/SchematicIndexer.java` 本地重建说明。
 
 ---
