@@ -203,7 +203,7 @@
         {
           "cardId": "KNW-01-04",
           "title": "mcp-server 知识查询增强接口与 18 种核心资源交叉校验",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/knw-01-04-plan.md",
           "dependsOn": [
             "KNW-01-03",
@@ -246,13 +246,41 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-delegated:c14b5186-d416-4b33-8e77-221f85afb2f2",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-264dab09-b8174ef29ba20e28",
-            "branch": "t3/knowledge-bridge-chain"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "73b2bb05d52ab9a92a02962ab25fd9994567f554",
+            "commits": [
+              "cd2fca4deabd787d6c06711941fa25ff8d6a8088",
+              "73b2bb05d52ab9a92a02962ab25fd9994567f554"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "java -cp ... mindustrymcp.knowledge.KnowledgeSelfCheck",
+                "exitCode": 0,
+                "ref": "18-resources-152-recipes-planet-scope"
+              },
+              {
+                "command": "cd mcp-server && npm run typecheck && npm run build && npm test",
+                "exitCode": 0,
+                "ref": "6-of-6-pass"
+              },
+              {
+                "command": "MINDUSTRY_GAME_PORT=16567 node scripts/verify-knowledge-contract.mjs",
+                "exitCode": 0,
+                "ref": "serpulo18-erekirWallOre-truncated"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave1-wave2a-gate2.md",
+              "docs/plans/draft/knw-01-04-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T07:18:13.702063Z",
-          "evidence": null,
           "blocker": null
         }
       ]
