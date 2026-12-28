@@ -159,7 +159,7 @@ async function main() {
     const log = await client.call("inspect_logistics");
     console.log("  LOG_SUMMARY:", JSON.stringify(log.summary));
     console.log("  POWER_STARVED:", JSON.stringify(log.powerStarvedBuildings));
-    await client.call("save_game", { name: "ff-safe-spawncamp-ready" }).catch(() => {});
+    await client.call("save_game", { slot: "ff-safe-spawncamp-ready" }).catch((e) => console.warn(`[WARN] save_game 失败: ${e?.message ?? e} (slot=ff-safe-spawncamp-ready)`));
     await client.call("camera_look_at", { x: 112, y: 134 });
     await sleep(800);
     await client.call("capture_viewport", { outputPath: `${SHOT_DIR}/ff-safe-fort.png` });
@@ -173,9 +173,14 @@ async function main() {
       if (cur.gameOver) throw new Error(`第 ${cur.wave} 波核心失守！`);
       const secs = await client.call("list_sectors", { planet: "serpulo" });
       const ff = secs.sectors.find((s) => s.name === "frozenForest");
-      if (ff?.isCaptured || (cur.wave >= 15 && cur.enemies === 0)) {
+      if (ff?.isCaptured === true) {
         console.log(`=== FROZEN FOREST CAPTURED/CLEARED wave=${cur.wave} isCaptured=${ff?.isCaptured} ===`);
         break;
+      }
+      if (cur.wave >= 15 && cur.enemies === 0) {
+        console.log(`[WAIT] 第 ${cur.wave} 波已清除，等待引擎确认冰冻森林占领...`);
+        await sleep(1000);
+        continue;
       }
       if (cur.enemies > 0) {
         await waitEnemiesZero(client, spawn.x, spawn.y, dropR, 180);
@@ -183,7 +188,7 @@ async function main() {
         continue;
       }
       if (cur.wave === 7 || cur.wave === 11 || cur.wave === 14) {
-        await client.call("save_game", { name: `ff-pre-w${cur.wave + 1}` }).catch(() => {});
+        await client.call("save_game", { slot: `ff-pre-w${cur.wave + 1}` }).catch((e) => console.warn(`[WARN] save_game 失败: ${e?.message ?? e} (slot=ff-pre-w${cur.wave + 1})`));
       }
       const skip = await client.call("skip_wave");
       console.log(`  [WAVE -> ${skip.wave}] 敌人来袭...`);
@@ -201,7 +206,7 @@ async function main() {
 
     await client.call("player_shoot_at", { enabled: false }).catch(() => {});
     await sleep(2500);
-    await client.call("save_game", { name: "ff-victory" }).catch(() => {});
+    await client.call("save_game", { slot: "ff-victory" }).catch((e) => console.warn(`[WARN] save_game 失败: ${e?.message ?? e} (slot=ff-victory)`));
     const stEnd = await client.call("get_status");
     const rEnd = await client.call("get_resources");
     const secEnd = await client.call("list_sectors", { planet: "serpulo" });

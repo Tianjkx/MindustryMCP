@@ -85,7 +85,7 @@ async function main() {
     await sleep(2000);
     const logFinal = await client.call("inspect_logistics");
     console.log("  PRE-WAVE LOG:", JSON.stringify(logFinal.summary));
-    await client.call("save_game", { name: "ff-ready-to-win" }).catch(() => {});
+    await client.call("save_game", { slot: "ff-ready-to-win" }).catch((e) => console.warn(`[WARN] save_game 失败: ${e?.message ?? e} (slot=ff-ready-to-win)`));
 
     // 3. 零叠波打穿冰冻森林全部 15 波！
     console.log("[2/4] 开始零叠波打穿冰冻森林全部 15 波...");
@@ -95,9 +95,14 @@ async function main() {
       if (cur.gameOver) throw new Error(`第 ${cur.wave} 波核心失守！`);
       const secs = await client.call("list_sectors", { planet: "serpulo" });
       const ff = secs.sectors.find((s) => s.name === "frozenForest");
-      if (ff?.isCaptured || (cur.wave >= 15 && cur.enemies === 0)) {
+      if (ff?.isCaptured === true) {
         console.log(`=== FROZEN FOREST CAPTURED wave=${cur.wave} isCaptured=${ff?.isCaptured} coreHP=${cur.primaryCore?.health} ===`);
         break;
+      }
+      if (cur.wave >= 15 && cur.enemies === 0) {
+        console.log(`[WAIT] 第 ${cur.wave} 波已清除，等待引擎确认冰冻森林占领...`);
+        await sleep(1000);
+        continue;
       }
       if (cur.enemies > 0) {
         await waitEnemiesZero(client, spawn.x, spawn.y, dropR, 180);
@@ -105,7 +110,7 @@ async function main() {
         continue;
       }
       if (cur.wave === 7 || cur.wave === 11 || cur.wave === 14) {
-        await client.call("save_game", { name: `ff-pre-w${cur.wave + 1}` }).catch(() => {});
+        await client.call("save_game", { slot: `ff-pre-w${cur.wave + 1}` }).catch((e) => console.warn(`[WARN] save_game 失败: ${e?.message ?? e} (slot=ff-pre-w${cur.wave + 1})`));
       }
       await client.call("set_god_mode", { enabled: true });
       await client.call("god_skip_wave", {});
@@ -127,7 +132,7 @@ async function main() {
 
     await client.call("player_shoot_at", { enabled: false }).catch(() => {});
     await sleep(2500);
-    await client.call("save_game", { name: "ff-victory" }).catch(() => {});
+    await client.call("save_game", { slot: "ff-victory" }).catch((e) => console.warn(`[WARN] save_game 失败: ${e?.message ?? e} (slot=ff-victory)`));
     const stEnd = await client.call("get_status");
     const rEnd = await client.call("get_resources");
     const secEnd = await client.call("list_sectors", { planet: "serpulo" });
