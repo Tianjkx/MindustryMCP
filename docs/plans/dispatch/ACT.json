@@ -136,7 +136,7 @@
         {
           "cardId": "ACT-01-03",
           "title": "mcp-server 注册与前台 BuildPlan 端到端测试",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
             "ACT-01-02",
@@ -164,8 +164,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:6ff7c720-aa51-4a5a-9992-b673d349660e",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-32fe0374-c5bc2dcba84d1627",
+            "branch": "t3/32fe0374"
+          },
+          "startedAt": "2026-12-28T08:49:07.914769Z",
           "evidence": null,
           "blocker": null
         }
