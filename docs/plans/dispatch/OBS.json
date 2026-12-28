@@ -16,21 +16,44 @@
     {
       "pkgId": "OBS-01",
       "subsetId": "OBS-RUNTIME",
-      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
+      "reviewDoc": "docs/plans/wave2b-lic01-gate2.md",
       "goal": "工厂状态、事件缓冲、产耗统计与防御聚合",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "4378a73ef321b676e37ca1eb27d3ecc9ece2b21a:docs/plans/wave2b-lic01-gate2.md#obs-01",
+        "approvedPlanBlob": "ce4351e7f88251ec86066f1f46afea54e9a99c72",
+        "approvals": [
+          {
+            "cardId": "OBS-01-01",
+            "writeSetDigest": "e7e3dbd961278cc4429769492d39f88ef6527c1e9af9d15368ac0ff9a6874e39"
+          },
+          {
+            "cardId": "OBS-01-02",
+            "writeSetDigest": "5768c6437466f14214ea5a54fde2b75693cc0350f9174f1ecd18ec9ce5b19d0b"
+          },
+          {
+            "cardId": "OBS-01-03",
+            "writeSetDigest": "23b5a2e8cfd1ae3c3c04dd2035fd972aa68a2c23b2b497857a92d69295ca67b1"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "OBS-01-01",
           "title": "工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
@@ -40,11 +63,22 @@
           "cardId": "OBS-01-02",
           "title": "get_event_history 游戏事件环形缓冲与查询",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryTracker.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
@@ -54,12 +88,23 @@
           "cardId": "OBS-01-03",
           "title": "get_production_stats 时间窗口产耗统计（四口径分离）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-02",
             "OBS-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsTracker.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsHandlers.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

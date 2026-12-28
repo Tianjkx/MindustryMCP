@@ -16,21 +16,36 @@
     {
       "pkgId": "ACT-01",
       "subsetId": "ACT-EXEC",
-      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
+      "reviewDoc": "docs/plans/wave2b-lic01-gate2.md",
       "goal": "原子批处理与操作状态机",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "4378a73ef321b676e37ca1eb27d3ecc9ece2b21a:docs/plans/wave2b-lic01-gate2.md#act-01",
+        "approvedPlanBlob": "ce4351e7f88251ec86066f1f46afea54e9a99c72",
+        "approvals": [
+          {
+            "cardId": "ACT-01-01",
+            "writeSetDigest": "cc8ff834b394964279c48116af0e04cc771655dd8c46605a39083c766e30aa24"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "ACT-01-01",
           "title": "统一操作状态机与异步操作 ID 查询（禁 QUEUED 伪报完成）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-02"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
