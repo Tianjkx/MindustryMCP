@@ -19,33 +19,6 @@
   ],
   "packages": [
     {
-      "pkgId": "BEN-01",
-      "subsetId": "BEN-RUNTIME",
-      "planDoc": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
-      "reviewDoc": null,
-      "goal": "工程状态机、记忆持久化、模式隔离与反思门禁",
-      "gateStatus": "DRAFT",
-      "gate2": null,
-      "cards": [
-        {
-          "cardId": "BEN-01-05",
-          "title": "episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁）",
-          "state": "OPEN",
-          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
-          "dependsOn": [
-            "BEN-01-03",
-            "BEN-01-04",
-            "OBS-01-02"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        }
-      ]
-    },
-    {
       "pkgId": "BEN-02",
       "subsetId": "BEN-EVAL",
       "planDoc": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
@@ -373,6 +346,58 @@
               "docs/plans/draft/wave5-pwr-log-ben-plan.md"
             ]
           },
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-01C",
+      "subsetId": "BEN-RUNTIME",
+      "planDoc": "docs/plans/draft/wave6-cmp-ben-plan.md",
+      "reviewDoc": "docs/plans/wave6-cmp-ben-gate2.md",
+      "goal": "episodeManager 与 skillLifecycle（反思节流与技能升格门禁）",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "65492cd72e2417b75dc21e2daa0acf1fc7d7bb15:docs/plans/wave6-cmp-ben-gate2.md#ben-01-05",
+        "approvedPlanBlob": "b181d634ba7c215afdd2b9ff69d66f5e5cab3fea",
+        "approvals": [
+          {
+            "cardId": "BEN-01-05",
+            "writeSetDigest": "72e04c0c829e05249167333a094237f2bbf04fbeee3cc65c85699a678773a8ac"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-01-05",
+          "title": "episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
+          "dependsOn": [
+            "BEN-01-03",
+            "BEN-01-04",
+            "OBS-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/episodeManager.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/skillLifecycle.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/episodeAndSkill.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
           "blocker": null
         }
       ]

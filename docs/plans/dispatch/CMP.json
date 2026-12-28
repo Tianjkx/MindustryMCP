@@ -21,23 +21,38 @@
     {
       "pkgId": "CMP-01",
       "subsetId": "CMP-CALC",
-      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/wave6-cmp-ben-plan.md",
+      "reviewDoc": "docs/plans/wave6-cmp-ben-gate2.md",
       "goal": "生产配比、矿簇评估与蓝图合法性预检",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "65492cd72e2417b75dc21e2daa0acf1fc7d7bb15:docs/plans/wave6-cmp-ben-gate2.md#cmp-01-03",
+        "approvedPlanBlob": "b181d634ba7c215afdd2b9ff69d66f5e5cab3fea",
+        "approvals": [
+          {
+            "cardId": "CMP-01-03",
+            "writeSetDigest": "a2ff2ce2477cc01a6a08c35ee21b88d9324a7dec40f100d72b3555bd072859f8"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "CMP-01-03",
           "title": "建筑与蓝图全项合法性预检（含精确失败原因）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "CMP-01-01",
             "LOG-01-01",
             "PWR-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
@@ -48,21 +63,40 @@
     {
       "pkgId": "CMP-02",
       "subsetId": "CMP-ROUTE",
-      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/wave6-cmp-ben-plan.md",
+      "reviewDoc": "docs/plans/wave6-cmp-ben-gate2.md",
       "goal": "路径规划与防御覆盖预测",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "65492cd72e2417b75dc21e2daa0acf1fc7d7bb15:docs/plans/wave6-cmp-ben-gate2.md#cmp-02-01",
+        "approvedPlanBlob": "b181d634ba7c215afdd2b9ff69d66f5e5cab3fea",
+        "approvals": [
+          {
+            "cardId": "CMP-02-01",
+            "writeSetDigest": "fc877399f9751eec05e372a9c94f446fb3936e5970a10289aa0a234a6c4fe7f3"
+          },
+          {
+            "cardId": "CMP-02-02",
+            "writeSetDigest": "4f745e9cf15c2dced2cbf19b0d6c7ebebd63719c2eb98962f533e64057ee4ef9"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "CMP-02-01",
           "title": "可选物流寻路与桥道容量分析（默认仅预览不放置）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "LOG-01-02"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsRouteAnalyzer.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
@@ -72,12 +106,18 @@
           "cardId": "CMP-02-02",
           "title": "复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "OBS-01-04",
             "PWR-01-02"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/DefenseWavePredictor.java",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
