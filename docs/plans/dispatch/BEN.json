@@ -289,7 +289,7 @@
         {
           "cardId": "BEN-01-01",
           "title": "toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
           "dependsOn": [
             "ACT-01-03"
@@ -326,8 +326,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:02c211eba5ae406f3bb43e2c14c2e8724554a1d276c1e1080fa7603bbb16721b",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-tool-profile-hardeni-82249f348394e392",
+            "branch": "t3/tool-profile-hardening"
+          },
+          "startedAt": "2026-12-28T10:40:02.201799Z",
           "evidence": null,
           "blocker": null
         }

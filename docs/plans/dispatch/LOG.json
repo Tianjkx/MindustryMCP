@@ -159,7 +159,7 @@
         {
           "cardId": "LOG-01-03",
           "title": "工业诊断回归夹具与定位原因实测验证",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
           "dependsOn": [
             "LOG-01-02"
@@ -171,8 +171,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:a9ff9986d627c681bda9dde4ad40b5be13cccfc6016916d7ecd996c732f6fa54",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-verify-logistics-dia-d963b045eef64951",
+            "branch": "t3/verify-logistics-diagnostics"
+          },
+          "startedAt": "2026-12-28T10:40:01.170259Z",
           "evidence": null,
           "blocker": null
         }
