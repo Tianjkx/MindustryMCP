@@ -19,7 +19,7 @@
       "category": "01-mining",
       "status": "candidate",
       "path": "skills/01-mining/MINING-001-comb-corridor.md",
-      "tags": ["mining", "drill", "comb", "corridor", "ore-coverage", "belt", "bridge-conveyor"]
+      "tags": ["mining", "drill", "comb", "corridor", "ore-coverage", "belt", "bridge-conveyor", "local-vein", "target-proximity"]
     },
     {
       "id": "LOGI-001",
@@ -27,7 +27,7 @@
       "category": "02-logistics",
       "status": "candidate",
       "path": "skills/02-logistics/LOGI-001-belt-routing-and-separation.md",
-      "tags": ["logistics", "conveyor", "router", "junction", "backflow", "throughput", "separation"]
+      "tags": ["logistics", "conveyor", "router", "junction", "backflow", "throughput", "separation", "belt-orientation", "flow-verification"]
     },
     {
       "id": "IND-001",
@@ -59,7 +59,7 @@
       "category": "06-defense",
       "status": "candidate",
       "path": "skills/06-defense/DEF-002-anti-air-and-repair.md",
-      "tags": ["defense", "anti-air", "scatter", "flare", "ammo", "repair", "mender", "wave-check"]
+      "tags": ["defense", "anti-air", "scatter", "flare", "ammo", "repair", "mender", "wave-check", "coverage", "wave-state", "event-history"]
     },
     {
       "id": "CAMP-001",
@@ -67,7 +67,7 @@
       "category": "08-campaign",
       "status": "candidate",
       "path": "skills/08-campaign/CAMP-001-tech-tree-timing.md",
-      "tags": ["campaign", "opening", "tech-tree", "research", "hints", "limitMapArea", "save"]
+      "tags": ["campaign", "opening", "tech-tree", "research", "hints", "limitMapArea", "save", "capture-verification", "sector-state"]
     }
   ]
 }

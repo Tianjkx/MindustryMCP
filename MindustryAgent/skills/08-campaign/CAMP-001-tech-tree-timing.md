@@ -18,7 +18,7 @@ verification:
   cross_session_pass: 0
   failure_count: 0
 related_failures: []
-updated_at: "2026-12-27"
+updated_at: "2026-12-28"
 ---
 
 # 开局检查、科技树节奏与安全落盘
@@ -41,11 +41,13 @@ updated_at: "2026-12-27"
    - 早期推荐顺序：`conveyor → mechanical-drill → duo → copper-wall / copper-wall-large → junction → router → scatter`。
    - **前线防抽干原则**：科研会优先消耗当前地图核心库存。尽量在**安全已占领基地**统一爬科技、并在**开新图前**把能解锁的科技尽量点完；避免在交战/开荒前线点研究，除非本局急需使用该图解锁的新资源（如冰冻森林解锁 `graphite`）。
 5. **关键节点安全落盘**：关键波次前、占领扇区后及准备退出时调用 `save_game(slot)`，并走正常退出流程确保 `sector-*.msav` 与 `settings.bin` 同步落盘，禁止无故强杀进程。
+6. **战役占领硬验收**：到达 `list_sectors` 给出的 `captureWave` 或完成该扇区目标后，再按 `sectorId`/名称复查目标行的 `isCaptured == true`，并核对游戏内占领提示。波数已到、敌人数暂时为零或 `gameOver == false` 都不能单独判定占领结果。
 
 ## 验收标准
 
 - 游戏成功进入 `playing` 状态且无教学弹窗阻塞。
 - 关键科技按前置与资源预算合规解锁，未造成前线断材。
+- 目标扇区已通过 `isCaptured == true` 或游戏内占领提示确认。
 - 关键波与占领后存档文件有效且可回读。
 
 ## 常见错误
@@ -53,9 +55,11 @@ updated_at: "2026-12-27"
 - 核心着陆动画未完成就调用 `player_mine` 导致失败。
 - 忽略 `rules.limitMapArea`，反复尝试在空气墙外建造。
 - 激烈交战中乱点科技抽干铜铅，无法补墙与造炮。
+- 只看波数到达目标或 `gameOver` 状态判定占领，未复查对应扇区的捕获标记。
 - 强杀客户端进程导致 `SectorInfo` / 科技解锁丢失。
 
 ## 验证记录
 
 - 零号地区 / 冰冻森林：已实践基础流程。
+- 零号地区（2026-12-28）：人类指导实战占领验收见 `EXP-SUCC-002`；独立复现仍待验证。
 - 全新战役多扇区衔接独立复现：待验证。
