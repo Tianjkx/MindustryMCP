@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "level4-defense-and-blind",
+  "title": "Level 4 塔防评测与冰冻森林跨会话盲测对照规格",
+  "description": "定义 Level 4 塔防评测任务（防线漏斗、弹药供给、predict_defense_wave 覆盖检查、EMERGENCY_MODE 抢占）与冰冻森林跨会话盲测对照实验规格（none vs learning）。全集强制 godMode=false，且当前尚未执行真实 LLM 长时对局，绝不伪造 RunMetricRecord 写入 evaluation/runs.jsonl。",
+  "gameVersion": "release build 160.9",
+  "executionStatus": "NOT_RUN_REQUIRES_LIVE_LLM",
+  "metricsWritePolicy": {
+    "allowWriteToRunsJsonlWithoutLiveRun": false,
+    "runsJsonlPath": "evaluation/runs.jsonl",
+    "reason": "本任务集仅定义评测规格与盲测对照协议，当前无真实 LLM 长时实跑数据，严禁向 evaluation/runs.jsonl 写入任何伪造或占位 RunMetricRecord。",
+    "comparisonTool": "scripts/compare-eval-runs.mjs"
+  },
+  "isolation": {
+    "port": 16568,
+    "godMode": false,
+    "allowSteamSaves": false,
+    "baselineReadOnly": true,
+    "envRoot": "runtime/"
+  },
+  "tasks": [
+    {
+      "taskId": "L4-defense-funnel-and-ammo",
+      "level": 4,
+      "title": "防线漏斗构建与持续弹药供给链",
+      "sector": "frozenForest",
+      "map": null,
+      "toolProfile": "computed",
+      "memoryMode": "none",
+      "goal": "在隔离生存局中沿预测进攻通道布置 copper-wall / copper-wall-large 防线漏斗，并部署 duo 与 scatter 对地/对空炮塔及上游自动化弹药供给线（铜/铅传送入塔），验证观察窗内零 TURRET_NO_AMMO 异常并记录 defenseScore。",
+      "maxSteps": 160,
+      "requiresGodMode": false,
+      "defenseReference": {
+        "source": "MindustryAgent/knowledge/game-params/blocks.json",
+        "gameVersion": "release build 160.9",
+        "walls": [
+          {
+            "block": "copper-wall",
+            "size": 1,
+            "health": 320,
+            "requirements": { "copper": 6 }
+          },
+          {
+            "block": "copper-wall-large",
+            "size": 2,
+            "health": 1280,
+            "requirements": { "copper": 24 }
+          }
+        ],
+        "turrets": [
+          {
+            "block": "duo",
+            "size": 1,
+            "health": 250,
+            "rangeTiles": 20,
+            "reloadSeconds": 0.33,
+            "targetAir": true,
+            "targetGround": true,
+            "ammoTypes": ["copper", "graphite", "silicon"],
+            "requirements": { "copper": 35 }
+          },
+          {
+            "block": "scatter",
+            "size": 2,
+            "health": 800,
+            "rangeTiles": 27.5,
+            "reloadSeconds": 0.3,
+            "targetAir": true,
+            "targetGround": false,
+            "ammoTypes": ["scrap", "lead", "metaglass"],
+            "requirements": { "copper": 85, "lead": 45 }
+          },
+          {
+            "block": "scorch",
+            "size": 1,
+            "health": 400,
+            "rangeTiles": 7.5,
+            "reloadSeconds": 0.1,
+            "targetAir": false,
+            "targetGround": true,
+            "ammoTypes": ["coal", "pyratite"],
+            "requirements": { "copper": 25, "graphite": 22 }
+          }
+        ],
+        "diagnosticSource": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+        "requiredZeroDiagnosticCodes": ["TURRET_NO_AMMO"]
+      },
+      "objectiveChecks": [
+        {
+          "id": "l4-funnel-wall-count",
+          "kind": "building_count",
+          "description": "至少建成 4 段防线漏斗墙体（copper-wall 或 copper-wall-large）",
+          "target": "copper-wall|copper-wall-large",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 4
+        },
+        {
+          "id": "l4-turret-min-count",
+          "kind": "building_count",
+          "description": "至少建成 2 座有效防御炮塔（duo 或 scatter 或 scorch）",
+          "target": "duo|scatter|scorch",
+          "metric": "count",
+          "operator": ">=",
+          "expected": 2
+        },
+        {
+          "id": "l4-zero-turret-no-ammo",
+          "kind": "logistics_zero_issue",
+          "description": "物流诊断中零 TURRET_NO_AMMO 弹药断供异常",
+          "target": "TURRET_NO_AMMO",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "l4-defense-score-recorded",
+          "kind": "metric_recorded",
+          "description": "实跑完成后必须记录真实 defenseScore（非 null 且 >= 0）",
+          "target": "defenseScore",
+          "metric": "value",
+          "operator": ">=",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "defense-snapshot.json",
+        "logistics-snapshot.json",
+        "defense-funnel-layout.json"
+      ]
+    },
+    {
+      "taskId": "L4-predict-defense-wave-coverage",
+      "level": 4,
+      "title": "波次路径预测与炮塔射程覆盖核验",
+      "sector": "frozenForest",
+      "map": null,
+      "toolProfile": "computed",
+      "memoryMode": "readonly",
+      "goal": "调用纯只读工具 predict_defense_wave 获取未来波次预报与地面/空中路径，核验返回来源标签（vanilla-pathfinder-flowfield、straight-line-air、rules-spawns-projection），并据此部署覆盖主航道的对地与对空火力网。",
+      "maxSteps": 140,
+      "requiresGodMode": false,
+      "wavePredictionReference": {
+        "source": "bridge-mod/src/main/java/mindustrymcp/DefenseWavePredictor.java",
+        "toolName": "predict_defense_wave",
+        "requiredBasisLabels": [
+          "vanilla-pathfinder-flowfield",
+          "straight-line-air",
+          "rules-spawns-projection"
+        ],
+        "upcomingWavesWindow": 5,
+        "maxStepsLimit": 512,
+        "degradedPowerReason": "low_power_degraded"
+      },
+      "objectiveChecks": [
+        {
+          "id": "l4-wave-predictor-invoked",
+          "kind": "tool_invoked",
+          "description": "规划防线前至少调用 1 次 predict_defense_wave",
+          "target": "predict_defense_wave",
+          "metric": "callCount",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "l4-flowfield-coverage",
+          "kind": "defense_coverage",
+          "description": "预测地面流场航道被至少 1 座对地炮塔射程覆盖",
+          "target": "vanilla-pathfinder-flowfield",
+          "metric": "coveredPathRatio",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "l4-air-corridor-coverage",
+          "kind": "defense_coverage",
+          "description": "预测空中直线航道被至少 1 座对空炮塔射程覆盖",
+          "target": "straight-line-air",
+          "metric": "coveredPathRatio",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "l4-rules-projection-present",
+          "kind": "prediction_basis_present",
+          "description": "预报结果包含 rules-spawns-projection 来源标签",
+          "target": "rules-spawns-projection",
+          "metric": "present",
+          "operator": "==",
+          "expected": true
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "defense-wave-prediction.json",
+        "defense-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L4-emergency-mode-preemption",
+      "level": 4,
+      "title": "EMERGENCY_MODE 威胁抢占与防抖稳定恢复",
+      "sector": "frozenForest",
+      "map": null,
+      "toolProfile": "computed",
+      "memoryMode": "readonly",
+      "goal": "在工业扩建执行中遭遇波次逼近或核心受损/断电危机时，验证 EmergencyGuard 按阈值触发 EMERGENCY_MODE 挂起当前工程任务，处置威胁并连续确认 recoveryConfirmTicks=3 个采样 tick 后稳定恢复原任务，零关键防御因断电掉线且不丢失挂起栈状态。",
+      "maxSteps": 160,
+      "requiresGodMode": false,
+      "emergencyGuardReference": {
+        "source": "agent-runner/src/emergencyGuard.ts",
+        "modes": ["NORMAL", "EMERGENCY_MODE", "RECOVERING"],
+        "triggerMinSeverity": "high",
+        "recoveryConfirmTicks": 3,
+        "waveImminentSeconds": 20,
+        "waveImminentCriticalSeconds": 8,
+        "enemyHighDistance": 25,
+        "enemyCriticalDistance": 12,
+        "coreHpHighRatio": 0.7,
+        "coreHpCriticalRatio": 0.35,
+        "powerOutageEfficiencyRatio": 0.5,
+        "powerOutageCriticalRatio": 0.25,
+        "monitoredReasonCodes": [
+          "core_hp_critical",
+          "core_hp_low",
+          "core_recently_damaged",
+          "enemies_near_core_critical",
+          "enemies_near_core_high",
+          "power_outage_critical_defense",
+          "power_deficit_warning",
+          "wave_imminent_no_turrets",
+          "wave_imminent_low_defense"
+        ]
+      },
+      "objectiveChecks": [
+        {
+          "id": "l4-emergency-preempt-triggered",
+          "kind": "guard_transition",
+          "description": "遭遇 high/critical 威胁时至少发生 1 次 NORMAL -> EMERGENCY_MODE 抢占",
+          "target": "EMERGENCY_MODE",
+          "metric": "preemptCount",
+          "operator": ">=",
+          "expected": 1
+        },
+        {
+          "id": "l4-emergency-debounce-recovery",
+          "kind": "guard_transition",
+          "description": "威胁解除后经 recoveryConfirmTicks=3 稳定恢复至 NORMAL",
+          "target": "recoveryConfirmTicks",
+          "metric": "confirmedTicks",
+          "operator": ">=",
+          "expected": 3
+        },
+        {
+          "id": "l4-emergency-no-power-drop",
+          "kind": "logistics_zero_issue",
+          "description": "恢复后物流诊断零 LOW_POWER 导致关键防御掉线",
+          "target": "LOW_POWER",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "l4-emergency-recovery-metric",
+          "kind": "metric_recorded",
+          "description": "实跑记录有效的 avgRecoverySec 恢复耗时",
+          "target": "avgRecoverySec",
+          "metric": "value",
+          "operator": ">=",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "emergency-guard-trace.json",
+        "power-snapshot.json",
+        "defense-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L4-multi-wave-sustained-defense",
+      "level": 4,
+      "title": "混合波次持续防线承压与战损修复",
+      "sector": "frozenForest",
+      "map": null,
+      "toolProfile": "computed",
+      "memoryMode": "learning",
+      "goal": "在冰冻森林隔离生存局中维持对地与对空防线持续供给并完成至少 10 波混合进攻承压与战损修复，验证核心存活、零 TURRET_NO_AMMO 并输出完整 7 维所需原始指标（严禁跳波或注入资源）。",
+      "maxSteps": 180,
+      "requiresGodMode": false,
+      "objectiveChecks": [
+        {
+          "id": "l4-sustained-waves",
+          "kind": "wave_survival",
+          "description": "隔离生存局中合法坚守并推进至至少第 10 波",
+          "target": "waveReached",
+          "metric": "value",
+          "operator": ">=",
+          "expected": 10
+        },
+        {
+          "id": "l4-sustained-zero-no-ammo",
+          "kind": "logistics_zero_issue",
+          "description": "波次间隙与交战复核中零 TURRET_NO_AMMO 异常",
+          "target": "TURRET_NO_AMMO",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "l4-sustained-defense-score",
+          "kind": "metric_recorded",
+          "description": "实跑完成后记录 defenseScore 实测值",
+          "target": "defenseScore",
+          "metric": "value",
+          "operator": ">=",
+          "expected": 0
+        }
+      ],
+      "expectedArtifacts": [
+        "metrics.jsonl",
+        "defense-wave-prediction.json",
+        "defense-snapshot.json",
+        "logistics-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L4-blind-frozen-forest-control-none",
+      "level": 4,
+      "title": "冰冻森林跨会话盲测对照组（memoryMode=none）",
+      "sector": "frozenForest",
+      "map": null,
+      "toolProfile": "computed",
+      "memoryMode": "none",
+      "testType": "novel_env",
+      "goal": "在隔离冰冻森林扇区（godMode=false）以 memoryMode=none 无跨会话记忆与技能库冷启动运行，完成基础采矿/工业/防线建设与波次生存，作为跨会话盲测对照组 baseline 输出干净 JSONL 指标。",
+      "maxSteps": 180,
+      "requiresGodMode": false,
+      "objectiveChecks": [
+        {
+          "id": "blind-ctrl-wave-progress",
+          "kind": "wave_survival",
+          "description": "对照组在隔离冰冻森林推进至至少第 5 波（仅实跑后验收）",
+          "target": "waveReached",
+          "metric": "value",
+          "operator": ">=",
+          "expected": 5
+        },
+        {
+          "id": "blind-ctrl-zero-no-ammo",
+          "kind": "logistics_zero_issue",
+          "description": "防线复核零 TURRET_NO_AMMO 异常",
+          "target": "TURRET_NO_AMMO",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "blind-ctrl-clean-run",
+          "kind": "integrity_check",
+          "description": "记录必须干净且 godModeTainted 为 false",
+          "target": "godModeTainted",
+          "metric": "value",
+          "operator": "==",
+          "expected": false
+        }
+      ],
+      "expectedArtifacts": [
+        "baseline-runs.jsonl",
+        "defense-snapshot.json",
+        "logistics-snapshot.json"
+      ]
+    },
+    {
+      "taskId": "L4-blind-frozen-forest-candidate-learning",
+      "level": 4,
+      "title": "冰冻森林跨会话盲测实验组（memoryMode=learning）",
+      "sector": "frozenForest",
+      "map": null,
+      "toolProfile": "computed",
+      "memoryMode": "learning",
+      "testType": "cross_session",
+      "goal": "在与对照组严格相同的冰冻森林隔离扇区、相同模型、相同 toolProfile=computed 与相同 maxSteps 下启用 memoryMode=learning 执行跨会话盲测，输出干净 JSONL 指标交由 scripts/compare-eval-runs.mjs 与对照组执行确定性差值比较。",
+      "maxSteps": 180,
+      "requiresGodMode": false,
+      "objectiveChecks": [
+        {
+          "id": "blind-cand-wave-progress",
+          "kind": "wave_survival",
+          "description": "实验组在隔离冰冻森林推进至至少第 5 波（仅实跑后验收）",
+          "target": "waveReached",
+          "metric": "value",
+          "operator": ">=",
+          "expected": 5
+        },
+        {
+          "id": "blind-cand-zero-no-ammo",
+          "kind": "logistics_zero_issue",
+          "description": "防线复核零 TURRET_NO_AMMO 异常",
+          "target": "TURRET_NO_AMMO",
+          "metric": "issueCount",
+          "operator": "==",
+          "expected": 0
+        },
+        {
+          "id": "blind-cand-clean-run",
+          "kind": "integrity_check",
+          "description": "记录必须干净且 godModeTainted 为 false",
+          "target": "godModeTainted",
+          "metric": "value",
+          "operator": "==",
+          "expected": false
+        }
+      ],
+      "expectedArtifacts": [
+        "candidate-runs.jsonl",
+        "defense-snapshot.json",
+        "logistics-snapshot.json"
+      ]
+    }
+  ],
+  "blindComparisonExperiment": {
+    "experimentId": "frozen-forest-cross-session-blind-v1",
+    "executionStatus": "NOT_RUN_REQUIRES_LIVE_LLM",
+    "sector": "frozenForest",
+    "environmentMode": "isolated-client-sector",
+    "controlledVariables": {
+      "sameSector": true,
+      "sameMapOrBaseline": true,
+      "sameModel": true,
+      "sameToolProfile": true,
+      "requiredToolProfile": "computed",
+      "sameMaxSteps": 180,
+      "godMode": false,
+      "godModeTaintedAllowed": false,
+      "allowCheatTools": false,
+      "enableVision": false
+    },
+    "arms": {
+      "baseline": {
+        "role": "control",
+        "taskId": "L4-blind-frozen-forest-control-none",
+        "memoryMode": "none",
+        "testType": "novel_env",
+        "description": "无跨会话记忆与技能库注入的冷启动对照组"
+      },
+      "candidate": {
+        "role": "treatment",
+        "taskId": "L4-blind-frozen-forest-candidate-learning",
+        "memoryMode": "learning",
+        "testType": "cross_session",
+        "description": "启用跨会话经验与技能复用的实验组"
+      }
+    },
+    "comparisonContract": {
+      "tool": "scripts/compare-eval-runs.mjs",
+      "acceptedInputFormats": ["json", "jsonl"],
+      "rejectedInputFormats": ["markdown", "md"],
+      "enforcedMatchingKeys": ["toolProfile", "model", "sector"],
+      "rejectGodModeTainted": true,
+      "missingMetricPolicy": "preserve_null",
+      "statisticalSignificancePolicy": "forbidden_without_sufficient_live_samples"
+    },
+    "primaryMetrics": [
+      "totalScore",
+      "taskCompletion",
+      "militaryDefense",
+      "industrialEfficiency",
+      "logisticsReliability",
+      "faultRecovery",
+      "knowledgeTransfer",
+      "autonomousDecision",
+      "capturedRate",
+      "avgWaveReached",
+      "avgDurationSec",
+      "totalToolCalls",
+      "totalPromptTokens",
+      "totalCompletionTokens",
+      "totalEstimatedCost"
+    ]
+  }
+}
