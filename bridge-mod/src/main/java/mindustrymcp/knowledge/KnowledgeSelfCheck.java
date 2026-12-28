@@ -94,7 +94,7 @@ public final class KnowledgeSelfCheck implements ApplicationListener {
         List<Recipe> allRecipes = provider.allRecipes();
         check(!allRecipes.isEmpty(), "原版配方列表为空");
         checkProducerFamilies(allRecipes);
-        checkCoreResources(provider, classifier);
+        checkCoreResources(provider);
         checkSeparatorWeights(allRecipes);
         checkUsageRoles(provider, classifier);
         checkUnknownFields(provider);
@@ -133,17 +133,18 @@ public final class KnowledgeSelfCheck implements ApplicationListener {
             + " instantiatedFamilies=" + present.size() + " noBaseContentInstance=" + uninstantiated);
     }
 
-    /** 逐项断言 18 种核心资源有生产来源并符合约定工艺分类。 */
-    private void checkCoreResources(VanillaKnowledgeProvider provider, ResourceClassifier classifier) {
+    /** 逐项断言 Serpulo 下 18 种核心资源分类，并核验 Erekir 墙矿视角。 */
+    private void checkCoreResources(VanillaKnowledgeProvider provider) {
+        ResourceClassifier classifier = new ResourceClassifier(provider, "serpulo");
         for (Map.Entry<String, ResourceClassifier.Category> entry : CORE_RESOURCES.entrySet()) {
             String name = entry.getKey();
             Recipe.ResourceType type = name.equals("water") || name.equals("oil")
                 || name.equals("cryofluid") ? Recipe.ResourceType.LIQUID : Recipe.ResourceType.ITEM;
             String id = VanillaKnowledgeProvider.resourceId(type, name);
             check(provider.resourceDetails(id).isPresent(), "缺少核心资源详情 " + name);
-            List<Recipe> producers = provider.recipesByOutput(id);
-            check(!producers.isEmpty(), "核心资源没有生产者或采集来源 " + name);
             ResourceClassifier.Classification classification = classifier.classify(id);
+            List<Recipe> producers = classification.producers();
+            check(!producers.isEmpty(), "核心资源没有生产者或采集来源 " + name);
             check(classification.category() == entry.getValue(), name + " 分类错误：期望 " + entry.getValue()
                 + "，实得 " + classification.category());
             if (entry.getValue() == ResourceClassifier.Category.RAW_MATERIAL) {
@@ -159,10 +160,51 @@ public final class KnowledgeSelfCheck implements ApplicationListener {
             String producersText = producers.stream().map(Recipe::producer).distinct().limit(4)
                 .reduce((left, right) -> left + "," + right).orElse("none");
             System.out.println("KNOWLEDGE_RESOURCE name=" + name + " type=" + type.name().toLowerCase(java.util.Locale.ROOT)
+            + " planetScope=serpulo"
             + " category=" + classification.category().name().toLowerCase(java.util.Locale.ROOT)
                 + " directSource=" + classification.directSource()
                 + " producerCount=" + producers.size() + " producers=" + producersText);
         }
+
+        ResourceClassifier.Classification serpuloGraphite = classifier.classify("item:graphite");
+        check(serpuloGraphite.category() == ResourceClassifier.Category.PRIMARY_PRODUCT,
+            "Serpulo graphite 应分类为 primary_product");
+        check(!serpuloGraphite.directSource(), "Serpulo graphite 不应被误判为直接矿层来源");
+        check(serpuloGraphite.producers().stream().anyMatch(recipe -> "graphite-press".equals(recipe.producer()))
+                && serpuloGraphite.producers().stream().anyMatch(recipe -> "multi-press".equals(recipe.producer())),
+            "Serpulo graphite 缺少 graphite-press / multi-press 最短生产路线");
+        check(serpuloGraphite.producers().stream().noneMatch(KnowledgeSelfCheck::isDirectSource),
+            "Serpulo graphite 不应关联任何矿层直接采集配方");
+        for (String name : List.of("copper", "lead")) {
+            check(classifier.classify("item:" + name).producers().stream()
+                    .filter(KnowledgeSelfCheck::isDirectSource)
+                    .allMatch(recipe -> includesPlanetScope(recipe, "serpulo")),
+                "Serpulo " + name + " 混入了其他行星的钻头来源");
+        }
+
+        ResourceClassifier.Classification serpuloSilicon = classifier.classify("item:silicon");
+        check(serpuloSilicon.category() == ResourceClassifier.Category.PRIMARY_PRODUCT,
+            "Serpulo silicon 应按最短原料路线分类为 primary_product");
+        check(serpuloSilicon.producers().stream().anyMatch(recipe -> "silicon-smelter".equals(recipe.producer())
+                && recipe.inputs().stream().anyMatch(input -> "item:coal".equals(input.resourceId()))
+                && recipe.inputs().stream().anyMatch(input -> "item:sand".equals(input.resourceId()))),
+            "Serpulo silicon 缺少 coal + sand 的 silicon-smelter 路线");
+
+        ResourceClassifier erekirClassifier = new ResourceClassifier(provider, "erekir");
+        ResourceClassifier.Classification erekirGraphite = erekirClassifier.classify("item:graphite");
+        check(erekirGraphite.category() == ResourceClassifier.Category.RAW_MATERIAL,
+            "Erekir graphite 墙矿应分类为 raw_material");
+        check(erekirGraphite.directSource(), "Erekir graphite 缺少墙矿直接来源");
+        check(erekirGraphite.producers().stream().anyMatch(recipe -> "beamDrill".equals(recipe.metadata().get("source"))),
+            "Erekir graphite 缺少 BeamDrill 墙矿路线");
+        check(erekirGraphite.producers().stream()
+                .filter(recipe -> "beamDrill".equals(recipe.metadata().get("source")))
+                .allMatch(recipe -> includesPlanetScope(recipe, "erekir")),
+            "Erekir graphite 墙矿路线的星球范围不正确");
+        check(erekirClassifier.representativeDrill("item:graphite").isPresent(),
+            "Erekir graphite 没有代表墙矿钻头");
+        System.out.println("KNOWLEDGE_PLANET_SCOPE_OK serpuloGraphite=primary_product"
+            + " serpuloSilicon=primary_product erekirGraphite=raw_material wallOre=true");
     }
 
     /** 确认 Separator 权重按 ItemStack.amount 保留且互斥概率归一。 */
@@ -282,6 +324,13 @@ public final class KnowledgeSelfCheck implements ApplicationListener {
             || "solidPump".equals(source) || "fracker".equals(source);
     }
 
+    /** 核对配方元数据声明了目标行星。 */
+    private static boolean includesPlanetScope(Recipe recipe, String planet) {
+        String declaredScope = recipe.metadata().get("planetScope");
+        if (declaredScope == null) return false;
+        return List.of(declaredScope.split(",")).contains(planet);
+    }
+
     private static boolean classExists(String family) {
         String className;
         if (family.equals("HeatProducer")) {
@@ -303,7 +352,7 @@ public final class KnowledgeSelfCheck implements ApplicationListener {
     }
 
     private static boolean isDrillableCore(String name) {
-        return List.of("copper", "lead", "sand", "coal", "titanium", "thorium", "graphite").contains(name);
+        return List.of("copper", "lead", "sand", "coal", "titanium", "thorium").contains(name);
     }
 
     private static Set<String> producerFamilies(Block block) {
@@ -330,15 +379,17 @@ public final class KnowledgeSelfCheck implements ApplicationListener {
         return result;
     }
 
+    /** Serpulo 核心分类矩阵；graphite 与 silicon 按可核实的最短原料路线归类。 */
     private static Map<String, ResourceClassifier.Category> coreResources() {
         Map<String, ResourceClassifier.Category> result = new LinkedHashMap<>();
-        for (String name : List.of("copper", "lead", "sand", "coal", "titanium", "thorium", "graphite", "water", "oil")) {
+        for (String name : List.of("copper", "lead", "sand", "coal", "titanium", "thorium", "water", "oil")) {
             result.put(name, ResourceClassifier.Category.RAW_MATERIAL);
         }
-        for (String name : List.of("metaglass", "spore-pod", "pyratite", "plastanium", "cryofluid")) {
+        for (String name : List.of("graphite", "silicon", "metaglass", "spore-pod", "pyratite", "plastanium",
+                "cryofluid", "phase-fabric")) {
             result.put(name, ResourceClassifier.Category.PRIMARY_PRODUCT);
         }
-        for (String name : List.of("silicon", "blast-compound", "phase-fabric", "surge-alloy")) {
+        for (String name : List.of("blast-compound", "surge-alloy")) {
             result.put(name, ResourceClassifier.Category.ADVANCED_PRODUCT);
         }
         return Collections.unmodifiableMap(result);

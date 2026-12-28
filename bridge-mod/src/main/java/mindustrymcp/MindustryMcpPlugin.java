@@ -33,6 +33,8 @@ public class MindustryMcpPlugin extends Plugin {
         GameStateHandlers.registerAll(dispatcher);
         SpatialHandlers.registerAll(dispatcher);
         ContentHandlers.registerAll(dispatcher);
+        // 注册只读知识查询；标准 register 会将处理器调度到 Arc 主线程。
+        KnowledgeHandlers.registerAll(dispatcher);
         ActionHandlers.registerAll(dispatcher);
         ActionHandlers.attachEventListeners();
         AvatarHandlers.registerAll(dispatcher);

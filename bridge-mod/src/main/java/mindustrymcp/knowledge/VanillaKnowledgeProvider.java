@@ -1,11 +1,13 @@
 package mindustrymcp.knowledge;
 
 import mindustry.Vars;
+import mindustry.content.TechTree;
 import mindustry.ctype.UnlockableContent;
 import mindustry.type.Item;
 import mindustry.type.ItemStack;
 import mindustry.type.Liquid;
 import mindustry.type.LiquidStack;
+import mindustry.type.Planet;
 import mindustry.type.UnitType;
 import mindustry.world.Block;
 import mindustry.world.blocks.environment.Floor;
@@ -39,6 +41,7 @@ import mindustry.world.consumers.ConsumeLiquidFilter;
 import mindustry.world.consumers.ConsumeLiquids;
 import mindustry.world.consumers.ConsumePower;
 import mindustry.world.consumers.ConsumePowerCondition;
+import mindustry.world.meta.Env;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -199,14 +202,21 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
         return List.copyOf(result);
     }
 
+    /** 地面 Drill 仅连接同星球非墙面 Floor 中真实登记的 itemDrop。 */
     private void addDrill(List<Recipe> target, Drill drill) {
-        Set<Item> floorDrops = floorDropItems();
-        for (Item item : Vars.content.items()) {
-            if (!floorDrops.contains(item) || item.hardness > drill.tier) continue;
+        Map<Item, Set<String>> floorDrops = floorDropPlanets(false);
+        Set<String> drillPlanets = planetScopeSet(drill);
+        for (Map.Entry<Item, Set<String>> entry : floorDrops.entrySet()) {
+            Item item = entry.getKey();
+            if (item.hardness > drill.tier) continue;
+            Set<String> matchedPlanets = new LinkedHashSet<>(entry.getValue());
+            matchedPlanets.retainAll(drillPlanets);
+            if (matchedPlanets.isEmpty()) continue;
             Recipe.Builder builder = baseBuilder(drill, "mine-" + item.name)
                 .metadata("source", "drill")
                 .metadata("drillTier", Integer.toString(drill.tier))
-                .condition("地面必须存在该物品矿脉；地块覆盖率与可用面积未建模");
+                .metadata("planetScope", formatPlanetScope(matchedPlanets))
+                .condition("仅匹配同一行星环境中的非墙面 Floor.itemDrop；地块覆盖率与可用面积未建模");
             Float rate = perSecondFromTicks(drill.getDrillTime(item));
             builder.output(Recipe.Quantity.output(resourceId(Recipe.ResourceType.ITEM, item.name),
                 Recipe.ResourceType.ITEM, rate == null ? null : rate.doubleValue(), "item/second",
@@ -217,14 +227,21 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
         }
     }
 
+    /** BeamDrill 仅连接同星球标记为 wallOre 的 Floor.itemDrop。 */
     private void addBeamDrill(List<Recipe> target, BeamDrill drill) {
-        Set<Item> floorDrops = floorDropItems();
-        for (Item item : Vars.content.items()) {
-            if (!floorDrops.contains(item) || item.hardness > drill.tier) continue;
+        Map<Item, Set<String>> wallDrops = floorDropPlanets(true);
+        Set<String> drillPlanets = planetScopeSet(drill);
+        for (Map.Entry<Item, Set<String>> entry : wallDrops.entrySet()) {
+            Item item = entry.getKey();
+            if (item.hardness > drill.tier) continue;
+            Set<String> matchedPlanets = new LinkedHashSet<>(entry.getValue());
+            matchedPlanets.retainAll(drillPlanets);
+            if (matchedPlanets.isEmpty()) continue;
             Recipe.Builder builder = baseBuilder(drill, "mine-" + item.name)
                 .metadata("source", "beamDrill")
                 .metadata("drillTier", Integer.toString(drill.tier))
-                .condition("地面必须存在该物品矿脉；激光覆盖地块和矿脉数量未建模");
+                .metadata("planetScope", formatPlanetScope(matchedPlanets))
+                .condition("仅匹配同一行星环境中的墙面 Floor.itemDrop；激光覆盖地块和矿脉数量未建模");
             Float rate = perSecondFromTicks(drill.getDrillTime(item));
             builder.output(Recipe.Quantity.output(resourceId(Recipe.ResourceType.ITEM, item.name),
                 Recipe.ResourceType.ITEM, rate == null ? null : rate.doubleValue(), "item/second",
@@ -590,11 +607,13 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
         target.add(builder.status(status).build());
     }
 
+    /** 为普通生产配方附加官方环境判断出的星球适用范围。 */
     private Recipe.Builder baseBuilder(Block block, String suffix) {
         Recipe.Builder builder = Recipe.builder("block:" + block.name + "/" + suffix)
             .producer(block.name, block.getClass().getSimpleName())
             .metadata("block", block.name)
-            .metadata("blockClass", block.getClass().getSimpleName());
+            .metadata("blockClass", block.getClass().getSimpleName())
+            .metadata("planetScope", formatPlanetScope(planetScopeSet(block)));
         if (block.requirements != null) {
             for (ItemStack stack : block.requirements) {
                 if (stack == null || stack.item == null) continue;
@@ -720,12 +739,47 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
         if (amount == null) builder.condition("powerProduction 未提供正数，电力产出保持未知");
     }
 
-    private Set<Item> floorDropItems() {
-        Set<Item> result = new LinkedHashSet<>();
+    /** 汇总原版 Floor 的实际物品掉落，并保留墙矿标记和可用行星。 */
+    private Map<Item, Set<String>> floorDropPlanets(boolean wallOre) {
+        Map<Item, Set<String>> result = new LinkedHashMap<>();
         for (Block block : Vars.content.blocks()) {
-            if (block instanceof Floor && block.itemDrop != null) result.add(block.itemDrop);
+            if (!(block instanceof Floor floor) || floor.itemDrop == null || floor.wallOre != wallOre) continue;
+            for (String planet : planetScopeSet(floor)) {
+                result.computeIfAbsent(floor.itemDrop, ignored -> new LinkedHashSet<>()).add(planet);
+            }
         }
         return result;
+    }
+
+    /** 优先读取 TechNode 行星归属，再用官方环境与 UnlockableContent 行星限制补足。 */
+    private Set<String> planetScopeSet(Block block) {
+        Set<String> result = new LinkedHashSet<>();
+        if (block.techNodes != null) {
+            for (TechTree.TechNode node : block.techNodes) {
+                if (node.planet == null) continue;
+                String name = node.planet.name.toLowerCase(Locale.ROOT);
+                if ("serpulo".equals(name) || "erekir".equals(name)) result.add(name);
+            }
+        }
+        if (!result.isEmpty()) return result;
+        for (Planet planet : Vars.content.planets()) {
+            String name = planet.name.toLowerCase(Locale.ROOT);
+            if (!"serpulo".equals(name) && !"erekir".equals(name)) continue;
+            int environment = planet.defaultEnv;
+            if ("serpulo".equals(name)) {
+                environment |= Env.terrestrial | Env.spores | Env.groundOil | Env.groundWater;
+            } else {
+                environment |= Env.terrestrial | Env.scorching | Env.oxygen;
+            }
+            if (block.supportsEnv(environment) && block.isOnPlanet(planet)) result.add(name);
+        }
+        return result;
+    }
+
+    /** 将行星集合写成稳定的逗号分隔配方元数据。 */
+    private static String formatPlanetScope(Set<String> planets) {
+        if (planets.isEmpty()) return "other";
+        return String.join(",", planets);
     }
 
     private String normalizeResourceId(String input) {
