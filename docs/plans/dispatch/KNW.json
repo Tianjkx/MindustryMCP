@@ -419,7 +419,7 @@
         {
           "cardId": "KNW-02-03",
           "title": "5 类 TMI 兼容性回归测试与安全降级验证",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave3-phase2-plan.md",
           "dependsOn": [
             "KNW-02-02"
@@ -436,13 +436,26 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:7b5e2b63-60a6-46e2-bbd5-c310dde827c3",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-7cc4eadc-0dd73e85888ee401",
-            "branch": "t3/tmi-compatibility-self-check"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "2e0eca6cbe298291c9b17f0389b1a5a3e4801271",
+            "commits": [
+              "f9c8e6d40a184aaec4242269d8d620be24d78a18",
+              "2e0eca6cbe298291c9b17f0389b1a5a3e4801271"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (tmiSelfCheck)",
+                "exitCode": 0,
+                "ref": "5-class-compat-ok"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave3-phase2-gate2.md",
+              "docs/plans/draft/wave3-phase2-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T09:55:13.324162Z",
-          "evidence": null,
           "blocker": null
         }
       ]
