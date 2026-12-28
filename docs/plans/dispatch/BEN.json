@@ -371,7 +371,7 @@
         {
           "cardId": "BEN-01-05",
           "title": "episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "BEN-01-03",
@@ -395,13 +395,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:03174f84cb139a6d89cad86ef1564c7bda5f0e6f5d1275cce355edf1538c181a",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-episode-and-skill-li-927a16d63311f787",
-            "branch": "t3/episode-and-skill-lifecycle"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "20d9dbbd973675c998a1e5d9175b21ccca9bf836",
+            "commits": [
+              "923fda248b39d2727a8e3337622c15a426464530",
+              "20d9dbbd973675c998a1e5d9175b21ccca9bf836"
+            ],
+            "checks": [
+              {
+                "command": "agent-runner: npm run build && npm test (44/44 pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave6-cmp-ben-gate2.md",
+              "docs/plans/draft/wave6-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:24:28.153356Z",
-          "evidence": null,
           "blocker": null
         }
       ]

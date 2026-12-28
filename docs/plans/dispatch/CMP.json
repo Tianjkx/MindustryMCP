@@ -39,7 +39,7 @@
         {
           "cardId": "CMP-01-03",
           "title": "建筑与蓝图全项合法性预检（含精确失败原因）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "CMP-01-01",
@@ -53,13 +53,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:ab02d1df6a6573d87a9b13b712fa4c9ef4de457c017794c97e9dff4c7ec48e8b",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-blueprint-preflight-8d8fdf4d8b7a51e1",
-            "branch": "t3/blueprint-preflight"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "6e3d292c4e0512ed79e19a4d7ce278a5191f0b9e",
+            "commits": [
+              "d555c5acab022f3d9a33964d9bce03dfb78c2fa0",
+              "6e3d292c4e0512ed79e19a4d7ce278a5191f0b9e"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (BUILD SUCCESSFUL, tmiSelfCheck OK)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave6-cmp-ben-gate2.md",
+              "docs/plans/draft/wave6-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:24:29.487657Z",
-          "evidence": null,
           "blocker": null
         }
       ]
