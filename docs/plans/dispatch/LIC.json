@@ -17,7 +17,7 @@
       "pkgId": "LIC-01",
       "subsetId": "LIC-AUDIT",
       "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": "docs/plans/wave2b-lic01-gate2.md",
+      "reviewDoc": "docs/plans/lic-01-03-gate2.md",
       "goal": "全量依赖树与外部来源证据锁定",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
@@ -108,14 +108,45 @@
             ]
           },
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "LIC-01B",
+      "subsetId": "LIC-AUDIT",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": "docs/plans/lic-01-03-gate2.md",
+      "goal": "蓝图库开源说明与缺库友好中文提示",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "aae147e6459e144fd77d075ab321dc99f822ffd8:docs/plans/lic-01-03-gate2.md#lic-01-03",
+        "approvedPlanBlob": "2c2441bf96e5e0a6d7eda884cebe2fdd6005790f",
+        "approvals": [
+          {
+            "cardId": "LIC-01-03",
+            "writeSetDigest": "8520af8098401ff37e948944eb02446244489baf5a32f99d0ce25b4c371c1418"
+          }
+        ]
+      },
+      "cards": [
         {
           "cardId": "LIC-01-03",
           "title": "核查 schematics-library 来源并制定合法获取或本地重建指南",
           "state": "OPEN",
           "from": "docs/plans/draft/roadmap-task-cards.md",
           "dependsOn": [],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "README.md",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

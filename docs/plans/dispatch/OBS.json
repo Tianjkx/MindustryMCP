@@ -42,7 +42,7 @@
         {
           "cardId": "OBS-01-01",
           "title": "工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-03"
@@ -54,13 +54,25 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-delegated:53c68dea-df56-4152-a8b4-f594bf4fc4de",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-880d3d96-792ba012a1370f42",
-            "branch": "t3/factory-status-reader"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "728330eee435f1d2b5fe06a717ddf5f05a73b6fa",
+            "commits": [
+              "fd62ba2174fd8c37e6cfffc6ba719299a3e66ef5",
+              "728330eee435f1d2b5fe06a717ddf5f05a73b6fa"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar (main-verify)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave2b-lic01-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-28T07:40:24.211533Z",
-          "evidence": null,
           "blocker": null
         },
         {
