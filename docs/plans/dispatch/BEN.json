@@ -159,7 +159,7 @@
         {
           "cardId": "BEN-01-02",
           "title": "memoryStore.ts、任务检查点与新会话实况校准",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "BRG-01-03",
@@ -177,13 +177,31 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:c70f5223-f8d5-481a-9631-d4dd6a203aac",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-468d8d70-06e5e715d5790c9a",
-            "branch": "t3/agent-memory-checkpoints"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "8162292ab6699b2e8b5a48dec11af07a8fd9b574",
+            "commits": [
+              "0682421a4a2f164a30c2cf62ddaebd1cab32e6b1",
+              "8162292ab6699b2e8b5a48dec11af07a8fd9b574"
+            ],
+            "checks": [
+              {
+                "command": "agent-runner: npm run build && npm test (10/10 pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "git show --check 0682421a4a2f164a30c2cf62ddaebd1cab32e6b1",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave4-cmp-ben-gate2.md",
+              "docs/plans/draft/wave4-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T10:15:13.308819Z",
-          "evidence": null,
           "blocker": null
         },
         {
