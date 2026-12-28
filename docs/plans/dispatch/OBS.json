@@ -181,7 +181,7 @@
         {
           "cardId": "OBS-01-04",
           "title": "只读聚合防御状态接口 get_defense_status",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
             "BRG-01-03"
@@ -213,8 +213,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:f20ca9f2-d7f5-4524-a1a4-83af28acdb14",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-de5c921c-7247e63ad91e9ca2",
+            "branch": "t3/de5c921c"
+          },
+          "startedAt": "2026-12-28T08:16:43.768125Z",
           "evidence": null,
           "blocker": null
         }

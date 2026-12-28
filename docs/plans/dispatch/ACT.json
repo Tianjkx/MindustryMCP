@@ -94,7 +94,7 @@
         {
           "cardId": "ACT-01-02",
           "title": "实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
             "ACT-01-01"
@@ -111,8 +111,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:1f0e589b-d886-4e27-8219-57a250d124be",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-6162fc45-83bcac8405f4015b",
+            "branch": "t3/6162fc45"
+          },
+          "startedAt": "2026-12-28T08:16:43.768125Z",
           "evidence": null,
           "blocker": null
         },
