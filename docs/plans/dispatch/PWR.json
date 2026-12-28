@@ -90,7 +90,7 @@
         {
           "cardId": "PWR-01-02",
           "title": "mcp-server 注册 inspect_power_network 与局部断电验证",
-          "state": "OPEN",
+          "state": "DONE",
           "from": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
           "dependsOn": [
             "PWR-01-01"
@@ -109,7 +109,24 @@
           ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "611593180ce76f5ed7d441c15a56df187d269f73",
+            "commits": [
+              "25ddfff4c502fc8acd0f67f4df7db7036ad409ad",
+              "611593180ce76f5ed7d441c15a56df187d269f73"
+            ],
+            "checks": [
+              {
+                "command": "MINDUSTRY_GAME_PORT=16568 node scripts/verify-logistics-diagnostics.mjs (3a contract PASS; 3b SKIPPED_CANNOT_PLACE:INSUFFICIENT_RESOURCES)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/pwr-01-02-gate2.md",
+              "docs/plans/draft/wave5-pwr-log-ben-plan.md"
+            ]
+          },
           "blocker": null
         }
       ]
