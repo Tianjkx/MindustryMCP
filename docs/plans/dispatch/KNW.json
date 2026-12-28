@@ -395,16 +395,47 @@
             ]
           },
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "KNW-02B",
+      "subsetId": "KNW-TMI",
+      "planDoc": "docs/plans/draft/wave3-phase2-plan.md",
+      "reviewDoc": "docs/plans/wave3-phase2-gate2.md",
+      "goal": "TMI 5 类兼容性回归自检",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "64696cc7ef75d55e3162126368deb781dca2c19a:docs/plans/wave3-phase2-gate2.md#knw-02-03",
+        "approvedPlanBlob": "140db605ef69a82b57c27f9ec6c76cc16fc0a195",
+        "approvals": [
+          {
+            "cardId": "KNW-02-03",
+            "writeSetDigest": "8d274fb3c3e917885177537f6be0974e8e14d59f64be855bd4def404393c276d"
+          }
+        ]
+      },
+      "cards": [
         {
           "cardId": "KNW-02-03",
           "title": "5 类 TMI 兼容性回归测试与安全降级验证",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave3-phase2-plan.md",
           "dependsOn": [
             "KNW-02-02"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/knowledge/TmiKnowledgeProviderSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/build.gradle.kts",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

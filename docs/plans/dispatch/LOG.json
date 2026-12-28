@@ -69,21 +69,6 @@
           "blocker": null
         },
         {
-          "cardId": "LOG-01-02",
-          "title": "扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测",
-          "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
-          "dependsOn": [
-            "LOG-01-01",
-            "OBS-01-01"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        },
-        {
           "cardId": "LOG-01-03",
           "title": "工业诊断回归夹具与定位原因实测验证",
           "state": "OPEN",
@@ -92,6 +77,52 @@
             "LOG-01-02"
           ],
           "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LOG-01B",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/wave3-phase2-plan.md",
+      "reviewDoc": "docs/plans/wave3-phase2-gate2.md",
+      "goal": "6 类物流异常检测与委派",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "64696cc7ef75d55e3162126368deb781dca2c19a:docs/plans/wave3-phase2-gate2.md#log-01-02",
+        "approvedPlanBlob": "140db605ef69a82b57c27f9ec6c76cc16fc0a195",
+        "approvals": [
+          {
+            "cardId": "LOG-01-02",
+            "writeSetDigest": "8b258d1392c66014000535f9cc3a537aec1cd8183ce21b311b4335adf06d8fa1"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "LOG-01-02",
+          "title": "扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave3-phase2-plan.md",
+          "dependsOn": [
+            "LOG-01-01",
+            "OBS-01-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SmartPlannerHandlers.java",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

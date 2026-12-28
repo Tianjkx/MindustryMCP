@@ -137,17 +137,43 @@
             ]
           },
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "CAM-01B",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/wave3-phase2-plan.md",
+      "reviewDoc": "docs/plans/wave3-phase2-gate2.md",
+      "goal": "战役与回档隔离回归套件",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "64696cc7ef75d55e3162126368deb781dca2c19a:docs/plans/wave3-phase2-gate2.md#cam-01-03",
+        "approvedPlanBlob": "140db605ef69a82b57c27f9ec6c76cc16fc0a195",
+        "approvals": [
+          {
+            "cardId": "CAM-01-03",
+            "writeSetDigest": "92e478704eca3409cbf5bd14ed91f8591adb0147dc4b41c295e7efb3462c195c"
+          }
+        ]
+      },
+      "cards": [
         {
           "cardId": "CAM-01-03",
           "title": "战役与回档全场景回归测试套件",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave3-phase2-plan.md",
           "dependsOn": [
             "CAM-01-02",
             "ACT-01-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/cam-01-regression.mjs",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

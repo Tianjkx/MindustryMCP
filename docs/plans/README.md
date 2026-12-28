@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 22 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 23
+ACTIVE: 0 · WAITING_GATE2: 19 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 3 · DONE: 23
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ ACTIVE: 0 · WAITING_GATE2: 22 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
-| CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | WAITING_GATE2 | 未过门 2 |
+| CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | READY |  |
 | CMP | CMP-01-01 | 确定性生产需求计算器（对接 KNW 配方图，只算不建） | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-01-02 | 矿簇多方案覆盖率评估器（只返候选方案不自动建） | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-01-03 | 建筑与蓝图全项合法性预检（含精确失败原因） | WAITING_GATE2 | 未过门 2 |
@@ -57,12 +57,12 @@ ACTIVE: 0 · WAITING_GATE2: 22 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 
 | KNW | KNW-01-04 | mcp-server 知识查询增强接口与 18 种核心资源交叉校验 | DONE |  |
 | KNW | KNW-02-01 | 只读调研 TooManyItems v8 API 生命周期与替代配方结构 | DONE |  |
 | KNW | KNW-02-02 | 实现 TmiKnowledgeProvider（纯运行时 API，禁 UI/OCR） | DONE |  |
-| KNW | KNW-02-03 | 5 类 TMI 兼容性回归测试与安全降级验证 | WAITING_GATE2 | 未过门 2 |
+| KNW | KNW-02-03 | 5 类 TMI 兼容性回归测试与安全降级验证 | READY |  |
 | LIC | LIC-01-01 | 盘点 npm/gradle 锁定版本与传递依赖许可证树并更新 THIRD_PARTY_NOTICES.md | DONE |  |
 | LIC | LIC-01-02 | 补齐 9 个社区参考仓固定 commit SHA 与许可证原文核查记录 | DONE |  |
 | LIC | LIC-01-03 | 核查 schematics-library 来源并制定合法获取或本地重建指南 | DONE |  |
 | LOG | LOG-01-01 | 定义标准异常诊断信封（已确认 vs 推测原因分离） | DONE |  |
-| LOG | LOG-01-02 | 扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测 | WAITING_GATE2 | 未过门 2 |
+| LOG | LOG-01-02 | 扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测 | READY |  |
 | LOG | LOG-01-03 | 工业诊断回归夹具与定位原因实测验证 | WAITING_GATE2 | 未过门 2 |
 | OBS | OBS-01-01 | 工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工） | DONE |  |
 | OBS | OBS-01-02 | get_event_history 游戏事件环形缓冲与查询 | DONE |  |
