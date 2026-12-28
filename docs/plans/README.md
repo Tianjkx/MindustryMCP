@@ -21,13 +21,13 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 30 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 15
+ACTIVE: 0 · WAITING_GATE2: 27 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 15
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
 | ACT | ACT-01-01 | 统一操作状态机与异步操作 ID 查询（禁 QUEUED 伪报完成） | DONE |  |
-| ACT | ACT-01-02 | 实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验） | WAITING_GATE2 | 未过门 2 |
-| ACT | ACT-01-03 | mcp-server 注册与前台 BuildPlan 端到端测试 | WAITING_GATE2 | 未过门 2 |
+| ACT | ACT-01-02 | 实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验） | READY |  |
+| ACT | ACT-01-03 | mcp-server 注册与前台 BuildPlan 端到端测试 | BLOCKED_DEP |  |
 | BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | WAITING_GATE2 | 未过门 2 |
@@ -67,7 +67,7 @@ ACTIVE: 0 · WAITING_GATE2: 30 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 
 | OBS | OBS-01-01 | 工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工） | DONE |  |
 | OBS | OBS-01-02 | get_event_history 游戏事件环形缓冲与查询 | DONE |  |
 | OBS | OBS-01-03 | get_production_stats 时间窗口产耗统计（四口径分离） | DONE |  |
-| OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | WAITING_GATE2 | 未过门 2 |
+| OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | READY |  |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | WAITING_GATE2 | 未过门 2 |
 <!-- END GENERATED: task-dispatch -->

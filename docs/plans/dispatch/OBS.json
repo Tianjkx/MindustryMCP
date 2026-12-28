@@ -157,16 +157,62 @@
             ]
           },
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "OBS-01B",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/wave2b-stage2-plan.md",
+      "reviewDoc": "docs/plans/wave2b-stage2-gate2.md",
+      "goal": "Wave 2B 批次 2A：观测与电网 Java 接线 + 液体量纲与实时 tick 修正",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "de38b829ec3e17edab2a03dd2d8a16c3faeede17:docs/plans/wave2b-stage2-gate2.md#obs-01-04",
+        "approvedPlanBlob": "5a0e1f2f4d7db0f50898d7214f946d237b38a4e2",
+        "approvals": [
+          {
+            "cardId": "OBS-01-04",
+            "writeSetDigest": "1d5e3838e367257df727ce663f55d9608b36d47d12bb707f46252b1f774ea7ad"
+          }
+        ]
+      },
+      "cards": [
         {
           "cardId": "OBS-01-04",
           "title": "只读聚合防御状态接口 get_defense_status",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
             "BRG-01-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SpatialHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsTracker.java",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

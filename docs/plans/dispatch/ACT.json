@@ -66,16 +66,51 @@
             ]
           },
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-01B",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/wave2b-stage2-plan.md",
+      "reviewDoc": "docs/plans/wave2b-stage2-gate2.md",
+      "goal": "Wave 2B 批次 2B/2C：操作状态机接线、batch_actions 与 MCP 统一注册验收",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "de38b829ec3e17edab2a03dd2d8a16c3faeede17:docs/plans/wave2b-stage2-gate2.md#act-01b",
+        "approvedPlanBlob": "5a0e1f2f4d7db0f50898d7214f946d237b38a4e2",
+        "approvals": [
+          {
+            "cardId": "ACT-01-02",
+            "writeSetDigest": "18380bc8ad98ed63f4a4b5470b4db2107ffb6341251a3c0ac2feac4a98814438"
+          },
+          {
+            "cardId": "ACT-01-03",
+            "writeSetDigest": "89601f1ec8bd5fda79b90179db3ea4e0faaf511941499bf576937efec35d89b9"
+          }
+        ]
+      },
+      "cards": [
         {
           "cardId": "ACT-01-02",
           "title": "实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
             "ACT-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
@@ -85,11 +120,33 @@
           "cardId": "ACT-01-03",
           "title": "mcp-server 注册与前台 BuildPlan 端到端测试",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
-            "ACT-01-02"
+            "ACT-01-02",
+            "OBS-01-04"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/smoke-test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-client.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-coop-client.mjs",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
