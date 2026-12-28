@@ -425,7 +425,7 @@
         {
           "cardId": "BEN-02-01",
           "title": "metricsLogger.ts 与 eval-report.mjs（7 维评分报告）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
           "dependsOn": [
             "BEN-01-01",
@@ -448,8 +448,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:39cff339773cfd19a52b47f566ced75d0194480cae45b5dd387f1a556a31f4b4",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-eval-metrics-report-93092ae98a6f2848",
+            "branch": "t3/eval-metrics-report"
+          },
+          "startedAt": "2026-12-28T11:37:18.037258Z",
           "evidence": null,
           "blocker": null
         }

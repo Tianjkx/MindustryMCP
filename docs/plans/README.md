@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 1 · WAITING_GATE2: 5 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 3 · DONE: 37
+ACTIVE: 4 · WAITING_GATE2: 5 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 37
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ ACTIVE: 1 · WAITING_GATE2: 5 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 3
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | DONE |  |
 | BEN | BEN-01-04 | emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复） | DONE |  |
 | BEN | BEN-01-05 | episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁） | DONE |  |
-| BEN | BEN-02-01 | metricsLogger.ts 与 eval-report.mjs（7 维评分报告） | READY |  |
+| BEN | BEN-02-01 | metricsLogger.ts 与 eval-report.mjs（7 维评分报告） | ACTIVE | t3/eval-metrics-report |
 | BEN | BEN-02-02 | 隔离基线存档与 Level 1-3 工业评测任务集 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-03 | Level 4 塔防评测与冰冻森林跨会话盲测对照 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-04 | 规划科技树长期规划器、跨区运输原语与 Level 5 验收 | WAITING_GATE2 | 未过门 2 |
@@ -48,8 +48,8 @@ ACTIVE: 1 · WAITING_GATE2: 5 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 3
 | CMP | CMP-01-03 | 建筑与蓝图全项合法性预检（含精确失败原因） | DONE |  |
 | CMP | CMP-02-01 | 可选物流寻路与桥道容量分析（默认仅预览不放置） | DONE |  |
 | CMP | CMP-02-02 | 复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查 | DONE |  |
-| CMP | CMP-03-01 | 统一注册 5 个只读 computed 工具并同步 tool-profiles 与 smoke-test | READY |  |
-| GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | READY |  |
+| CMP | CMP-03-01 | 统一注册 5 个只读 computed 工具并同步 tool-profiles 与 smoke-test | ACTIVE | t3/cmp-wire-computed-tools |
+| GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | ACTIVE | t3/quickstart-docs-bilingual |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | WAITING_GATE2 | 未过门 2 |
 | KNW | KNW-01-01 | VanillaKnowledgeProvider 与统一配方数据契约 | DONE |  |

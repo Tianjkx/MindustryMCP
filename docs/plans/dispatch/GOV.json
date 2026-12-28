@@ -79,7 +79,7 @@
         {
           "cardId": "GOV-01-01",
           "title": "编写中英文快速开始、安装教程与 MCP 客户端配置说明",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
           "dependsOn": [
             "LIC-01-03"
@@ -106,8 +106,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:ccded2d216dccd53138396a6b3f0367721593cf32285cdf0c561d38219b1463f",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-quickstart-docs-bili-bad8c38538cee9ac",
+            "branch": "t3/quickstart-docs-bilingual"
+          },
+          "startedAt": "2026-12-28T11:37:18.746246Z",
           "evidence": null,
           "blocker": null
         }
