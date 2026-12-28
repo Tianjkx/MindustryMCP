@@ -42,7 +42,7 @@ Act 1（AQ 守 SRS 需求边界 → BQ 锁 SDS 设计与写集 → 目标草案�
 
 - **开源公私隔离**：公开仓库仅保存通用 Schema、脱敏示例（[schemas/docs/agent-model-policy.example.json](schemas/docs/agent-model-policy.example.json)）与工具脚本。真实供应商账号池、生成的私人通告与本机主控回传 UUID 必须放在被 `.gitignore` 忽略的 `.local/` 目录，严禁提交进 Git。
 - **模型策略校验**：更新本地 `.local/agent-model-policy.json` 后运行 `python -B tools/data/gen_agent_model_policy.py --policy .local/agent-model-policy.json --output .local/agent-model-policy.md --write && ... --check`；严禁擅自降级推理强度或切出授权号池。
-- **子代理复用与派发**：遵循 [docs/standards/tooling-subagent-usage.md](docs/standards/tooling-subagent-usage.md)（同 `childThreadId` 复核/追问须用 `t3_thread_send` 续聊，严禁重复新建 `delegate_task`）与 [docs/protocols/tooling-task-card.md](docs/protocols/tooling-task-card.md)（11 域分片，整文件互斥，门 2 Git 锚点）。
+- **子代理与独立会话分工**：遵循 [docs/standards/tooling-subagent-usage.md](docs/standards/tooling-subagent-usage.md)——**评审、Act 2 复核与只读调研使用 `delegate_task` 子代理**（同 `childThreadId` 复核/追问须用 `t3_thread_send` 续聊）；**代码与文档实施任务一律使用 `t3_thread_launch` 创建独立顶层会话**（配独立 worktree，方便项目所有者随时查看、接手与干预）。派发口径遵循 [docs/protocols/tooling-task-card.md](docs/protocols/tooling-task-card.md)（11 域分片，整文件互斥，门 2 Git 锚点）。
 
 ## 5. 常用本地构建与门禁命令
 
