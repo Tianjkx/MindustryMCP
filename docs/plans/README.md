@@ -21,14 +21,14 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 1 · WAITING_GATE2: 14 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 29
+ACTIVE: 1 · WAITING_GATE2: 12 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 29
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
 | ACT | ACT-01-01 | 统一操作状态机与异步操作 ID 查询（禁 QUEUED 伪报完成） | DONE |  |
 | ACT | ACT-01-02 | 实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验） | DONE |  |
 | ACT | ACT-01-03 | mcp-server 注册与前台 BuildPlan 端到端测试 | DONE |  |
-| BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | WAITING_GATE2 | 未过门 2 |
+| BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | READY |  |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | DONE |  |
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | BLOCKED_DEP |  |
 | BEN | BEN-01-04 | emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复） | DONE |  |
@@ -63,7 +63,7 @@ ACTIVE: 1 · WAITING_GATE2: 14 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 
 | LIC | LIC-01-03 | 核查 schematics-library 来源并制定合法获取或本地重建指南 | DONE |  |
 | LOG | LOG-01-01 | 定义标准异常诊断信封（已确认 vs 推测原因分离） | DONE |  |
 | LOG | LOG-01-02 | 扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测 | DONE |  |
-| LOG | LOG-01-03 | 工业诊断回归夹具与定位原因实测验证 | WAITING_GATE2 | 未过门 2 |
+| LOG | LOG-01-03 | 工业诊断回归夹具与定位原因实测验证 | READY |  |
 | OBS | OBS-01-01 | 工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工） | DONE |  |
 | OBS | OBS-01-02 | get_event_history 游戏事件环形缓冲与查询 | DONE |  |
 | OBS | OBS-01-03 | get_production_stats 时间窗口产耗统计（四口径分离） | DONE |  |

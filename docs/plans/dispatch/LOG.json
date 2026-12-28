@@ -67,20 +67,6 @@
             ]
           },
           "blocker": null
-        },
-        {
-          "cardId": "LOG-01-03",
-          "title": "工业诊断回归夹具与定位原因实测验证",
-          "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
-          "dependsOn": [
-            "LOG-01-02"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
         }
       ]
     },
@@ -148,6 +134,46 @@
               "docs/plans/draft/wave3-phase2-plan.md"
             ]
           },
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LOG-01C",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
+      "reviewDoc": "docs/plans/wave5-pwr-log-ben-gate2.md",
+      "goal": "工业诊断回归夹具、独立电网补测与传送带计数交叉校验",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "faa5e5d78c50ef248bc910dfe8b5802a5ec93f5b:docs/plans/wave5-pwr-log-ben-gate2.md#log-01-03",
+        "approvedPlanBlob": "203eb357949758de1a4a0cb9bd246d14f01aa4c6",
+        "approvals": [
+          {
+            "cardId": "LOG-01-03",
+            "writeSetDigest": "0ad7dd313fddec13b9ca134581ee7b7fb7562f2b64b374d02afd079879ad9c39"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "LOG-01-03",
+          "title": "工业诊断回归夹具与定位原因实测验证",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
+          "dependsOn": [
+            "LOG-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-logistics-diagnostics.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
           "blocker": null
         }
       ]

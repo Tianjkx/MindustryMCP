@@ -28,20 +28,6 @@
       "gate2": null,
       "cards": [
         {
-          "cardId": "BEN-01-01",
-          "title": "toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计",
-          "state": "OPEN",
-          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
-          "dependsOn": [
-            "ACT-01-03"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        },
-        {
           "cardId": "BEN-01-05",
           "title": "episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁）",
           "state": "OPEN",
@@ -278,6 +264,71 @@
               "docs/plans/draft/wave4-cmp-ben-plan.md"
             ]
           },
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-01B",
+      "subsetId": "BEN-RUNTIME",
+      "planDoc": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
+      "reviewDoc": "docs/plans/wave5-pwr-log-ben-gate2.md",
+      "goal": "78 工具三分轨硬隔离、二次拦截与 Runner 安全修复",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "faa5e5d78c50ef248bc910dfe8b5802a5ec93f5b:docs/plans/wave5-pwr-log-ben-gate2.md#ben-01-01",
+        "approvedPlanBlob": "203eb357949758de1a4a0cb9bd246d14f01aa4c6",
+        "approvals": [
+          {
+            "cardId": "BEN-01-01",
+            "writeSetDigest": "fc485a13c949386ee6f89dc25e812b37beb5b309110b4a2c8fcfc3bed551fa5f"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-01-01",
+          "title": "toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
+          "dependsOn": [
+            "ACT-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "schemas/tool-profiles.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/toolProfiles.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/toolProfiles.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "MindustryAgent/AGENTS.md",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
           "blocker": null
         }
       ]
