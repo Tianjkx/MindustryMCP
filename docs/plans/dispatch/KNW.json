@@ -346,7 +346,7 @@
         {
           "cardId": "KNW-02-02",
           "title": "实现 TmiKnowledgeProvider（纯运行时 API，禁 UI/OCR）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave3-log-knw-plan.md",
           "dependsOn": [
             "KNW-02-01",
@@ -364,13 +364,36 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:fbb74a0c-b307-4575-b645-80e864785a8a",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-3f19ffc0-211a3431e01b1532",
-            "branch": "t3/tmi-knowledge-adapter"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "a4a3b2973360b45f7014887a1ff280867e111942",
+            "commits": [
+              "b9ed8935c930e36792aa1ebbcd992299351338e3",
+              "a4a3b2973360b45f7014887a1ff280867e111942"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar (main-verify)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "java -cp ... mindustrymcp.knowledge.KnowledgeSelfCheck",
+                "exitCode": 0,
+                "ref": "18-resources-152-recipes"
+              },
+              {
+                "command": "MINDUSTRY_GAME_PORT=16567 node scripts/verify-knowledge-contract.mjs",
+                "exitCode": 0,
+                "ref": "headless-vanilla-fallback-ok"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave3-log-knw-gate2.md",
+              "docs/plans/draft/wave3-log-knw-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T09:25:25.697672Z",
-          "evidence": null,
           "blocker": null
         },
         {
