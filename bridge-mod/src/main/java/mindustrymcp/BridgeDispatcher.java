@@ -252,7 +252,11 @@ public final class BridgeDispatcher {
             }
 
             try {
-                dispatchTask.future.complete(task.call());
+                Jval value = task.call();
+                // 主线程处理器（如 load_map / load_save）可能在 WorldLoadEvent 之后才切换 Vars.state，
+                // 结束前立即刷新一次快照，确保响应信封携带真实的 tick 与 sectorId。
+                updateSessionSnapshot();
+                dispatchTask.future.complete(value);
             } catch (Throwable t) {
                 dispatchTask.future.completeExceptionally(t);
             } finally {
