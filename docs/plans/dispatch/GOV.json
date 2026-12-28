@@ -34,7 +34,7 @@
         {
           "cardId": "GOV-01-03",
           "title": "可复现构建说明与开源前最终隐私/提交树全量审计",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "GOV-01-01",
@@ -55,13 +55,36 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:78b74bc14692cee6d9603858aa56c200281541a2582c276de0c63d3001063db6",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-pre-release-audit-f28493c8c32cbe10",
-            "branch": "t3/pre-release-audit"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "docs": [
+              "docs/guides/reproducible-build.md",
+              "docs/audits/pre-release-audit.md"
+            ],
+            "integrationCommit": "5800b623c3653201601fb19784c8e863d8a49609",
+            "checks": [
+              {
+                "ref": "5800b623c3653201601fb19784c8e863d8a49609",
+                "exitCode": 0,
+                "command": "git diff --check bea84c4..t3/pre-release-audit"
+              },
+              {
+                "ref": "5800b623c3653201601fb19784c8e863d8a49609",
+                "exitCode": 0,
+                "command": "privacy-scan(docs/guides/reproducible-build.md, docs/audits/pre-release-audit.md)"
+              },
+              {
+                "ref": "5800b623c3653201601fb19784c8e863d8a49609",
+                "exitCode": 0,
+                "command": "doc_sync_common.py --selftest && gen_agent_model_policy.py --selftest --check && task_dispatch.py --selftest"
+              }
+            ],
+            "commits": [
+              "4152b4759cd563c252c9fb61e0f97f1c5cdb8c3d",
+              "5800b623c3653201601fb19784c8e863d8a49609"
+            ]
           },
-          "startedAt": "2026-12-28T11:59:38.822937Z",
-          "evidence": null,
           "blocker": null
         }
       ]
