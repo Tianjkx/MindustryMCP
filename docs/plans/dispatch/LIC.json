@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "setId": "LIC",
+  "name": "许可证与第三方依赖治理",
+  "goal": "维护 GPL-3.0-only 许可文件、THIRD_PARTY_NOTICES.md 与依赖来源审计。",
+  "ownedState": "许可证声明、来源清单与发布前隐私/依赖门禁。",
+  "boundary": "未经授权不改变许可证或并入不兼容代码。",
+  "subsets": [],
+  "packages": []
+}

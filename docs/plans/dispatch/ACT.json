@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "setId": "ACT",
+  "name": "原子操作与执行真实性",
+  "goal": "维护建造、拆除、批处理、配置、单位控制与异步操作状态机。",
+  "ownedState": "真实回执状态（ACCEPTED/QUEUED/RUNNING/COMPLETED/FAILED/UNKNOWN）。",
+  "boundary": "严禁将 QUEUED 伪报为 COMPLETED。",
+  "subsets": [],
+  "packages": []
+}

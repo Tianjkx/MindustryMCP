@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "setId": "KNW",
+  "name": "内容目录与动态知识系统",
+  "goal": "维护原版 Content API 知识层与可选 TMI 适配器、配方契约及生产依赖 DAG。",
+  "ownedState": "VanillaKnowledgeProvider、TmiKnowledgeProvider 与资源分类。",
+  "boundary": "不通过 UI/OCR 读取 TMI，未知字段不填 0。",
+  "subsets": [],
+  "packages": []
+}

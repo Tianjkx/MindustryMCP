@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MindustryMCP 任务派发分片",
+  "description": "11 域任务派发树的单个 TaskSet 分片；跨分片 DAG、门 2 Git 锚点与写集摘要由 tools/data/task_dispatch.py 校验。",
+  "type": "object",
+  "required": ["schemaVersion", "setId", "name", "goal", "ownedState", "boundary", "subsets", "packages"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "setId": { "type": "string", "pattern": "^(GOV|LIC|BRG|KNW|OBS|LOG|PWR|CMP|ACT|CAM|BEN)$" },
+    "name": { "type": "string", "minLength": 1 },
+    "goal": { "type": "string", "minLength": 1 },
+    "ownedState": { "type": "string", "minLength": 1 },
+    "boundary": { "type": "string", "minLength": 1 },
+    "subsets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["subsetId", "name", "boundary"],
+        "additionalProperties": false,
+        "properties": {
+          "subsetId": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "boundary": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["pkgId", "subsetId", "planDoc", "reviewDoc", "goal", "gateStatus", "gate2", "cards"],
+        "additionalProperties": false,
+        "properties": {
+          "pkgId": { "type": "string", "minLength": 1 },
+          "subsetId": { "type": ["string", "null"] },
+          "planDoc": { "type": "string", "minLength": 1 },
+          "reviewDoc": { "type": ["string", "null"] },
+          "goal": { "type": "string", "minLength": 1 },
+          "gateStatus": { "type": "string", "enum": ["DRAFT", "ACT2_APPROVED", "GATE2_APPROVED", "ARCHIVED"] },
+          "gate2": {
+            "type": ["object", "null"],
+            "required": ["decisionRef", "approvedPlanBlob", "approvals"],
+            "additionalProperties": false,
+            "properties": {
+              "decisionRef": { "type": "string", "minLength": 1 },
+              "approvedPlanBlob": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" },
+              "approvals": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["cardId", "writeSetDigest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "cardId": { "type": "string", "minLength": 1 },
+                    "writeSetDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                  }
+                }
+              }
+            }
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["cardId", "title", "state", "from", "dependsOn", "exactWriteSet", "owner", "startedAt", "evidence", "blocker"],
+              "additionalProperties": false,
+              "properties": {
+                "cardId": { "type": "string", "minLength": 1 },
+                "title": { "type": "string", "minLength": 1 },
+                "state": { "type": "string", "enum": ["OPEN", "ACTIVE", "DONE"] },
+                "from": { "type": "string", "minLength": 1 },
+                "dependsOn": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                "exactWriteSet": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["mode", "ref", "result"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": { "type": "string", "enum": ["Existing", "New"] },
+                      "ref": { "type": "string", "minLength": 1 },
+                      "result": { "type": "string", "enum": ["update", "delete", "create"] }
+                    }
+                  }
+                },
+                "owner": {
+                  "type": ["object", "null"],
+                  "required": ["thread", "worktree", "branch"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "thread": { "type": "string", "minLength": 1 },
+                    "worktree": { "type": "string", "minLength": 1 },
+                    "branch": { "type": "string", "minLength": 1 }
+                  }
+                },
+                "startedAt": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}T.*(?:Z|[+-]\\d{2}:\\d{2})$" },
+                "evidence": {
+                  "type": ["object", "null"],
+                  "required": ["integrationCommit", "commits", "checks", "docs"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "integrationCommit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+                    "commits": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[0-9a-f]{40}$" } },
+                    "checks": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": ["command", "exitCode", "ref"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "command": { "type": "string", "minLength": 1 },
+                          "exitCode": { "type": "integer" },
+                          "ref": { "type": "string", "minLength": 1 }
+                        }
+                      }
+                    },
+                    "docs": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+                  }
+                },
+                "blocker": {
+                  "type": ["object", "null"],
+                  "required": ["title", "reason", "retryWhen"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "title": { "type": "string", "minLength": 1 },
+                    "reason": { "type": "string", "minLength": 1 },
+                    "retryWhen": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

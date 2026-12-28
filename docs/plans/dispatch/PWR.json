@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "setId": "PWR",
+  "name": "独立电网观测与诊断",
+  "goal": "维护按 PowerGraph 拆分的供需、蓄电、满足率、孤立建筑与电网分裂检测。",
+  "ownedState": "电网拓扑与局部缺电观测接口。",
+  "boundary": "不用全图平均值掩盖局部断电。",
+  "subsets": [],
+  "packages": []
+}

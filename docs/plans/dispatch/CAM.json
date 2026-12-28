@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "setId": "CAM",
+  "name": "战役进度与回档调查",
+  "goal": "维护科技树、扇区进度、存档/读档一致性与冰冻森林回档异常取证回归。",
+  "ownedState": "战役状态接口与隔离夹具回归测试。",
+  "boundary": "严禁修改波次计数伪造通关。",
+  "subsets": [],
+  "packages": []
+}

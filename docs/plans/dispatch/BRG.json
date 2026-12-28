@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "setId": "BRG",
+  "name": "游戏通信与运行时桥接",
+  "goal": "维护本地 Bridge 通信、主线程安全调度、世界会话信封与生命周期。",
+  "ownedState": "BridgeServer、BridgeDispatcher、runtimeManager 及会话标识。",
+  "boundary": "不暴露无鉴权网络监听。",
+  "subsets": [],
+  "packages": []
+}

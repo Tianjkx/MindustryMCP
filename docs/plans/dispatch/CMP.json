@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "setId": "CMP",
+  "name": "确定性计算与预检",
+  "goal": "维护生产配比计算、矿簇评估、物流寻路、蓝图预检与敌人路径预测。",
+  "ownedState": "默认只算不建的纯计算与验证接口。",
+  "boundary": "不替 LLM 自动决策全基地或默认执行放置。",
+  "subsets": [],
+  "packages": []
+}
