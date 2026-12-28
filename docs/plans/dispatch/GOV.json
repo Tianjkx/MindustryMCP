@@ -79,7 +79,7 @@
         {
           "cardId": "GOV-01-01",
           "title": "编写中英文快速开始、安装教程与 MCP 客户端配置说明",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
           "dependsOn": [
             "LIC-01-03"
@@ -106,13 +106,33 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:ccded2d216dccd53138396a6b3f0367721593cf32285cdf0c561d38219b1463f",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-quickstart-docs-bili-bad8c38538cee9ac",
-            "branch": "t3/quickstart-docs-bilingual"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "069a28fcccc8ddfd860d193cf004b5d88d45bde3",
+            "commits": [
+              "474cdf298ec494fad9ce1bbdf5f5341028eb9c79",
+              "069a28fcccc8ddfd860d193cf004b5d88d45bde3"
+            ],
+            "checks": [
+              {
+                "command": "git diff --check efe15f5..t3/quickstart-docs-bilingual",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "privacy pattern scan on 4 bilingual docs (CLEAN)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "README.md",
+              "README.en.md",
+              "docs/guides/quickstart.md",
+              "docs/guides/quickstart.en.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:37:18.746246Z",
-          "evidence": null,
           "blocker": null
         }
       ]
