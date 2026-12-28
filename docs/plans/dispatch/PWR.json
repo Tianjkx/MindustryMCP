@@ -66,16 +66,47 @@
             ]
           },
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "PWR-01B",
+      "subsetId": "PWR-GRAPH",
+      "planDoc": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
+      "reviewDoc": "docs/plans/pwr-01-02-gate2.md",
+      "goal": "inspect_power_network 注册与真实契约校验（3b 待带铅局补测）",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "7d614ea16cb1525c4e7edc8c9dbcf13e5dd74c46:docs/plans/pwr-01-02-gate2.md#pwr-01-02",
+        "approvedPlanBlob": "203eb357949758de1a4a0cb9bd246d14f01aa4c6",
+        "approvals": [
+          {
+            "cardId": "PWR-01-02",
+            "writeSetDigest": "630fdd102776711c2604d9c8ffb1d2fd0e3f422771003c8bc0f06449680ff27c"
+          }
+        ]
+      },
+      "cards": [
         {
           "cardId": "PWR-01-02",
           "title": "mcp-server 注册 inspect_power_network 与局部断电验证",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
           "dependsOn": [
             "PWR-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-logistics-diagnostics.mjs",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

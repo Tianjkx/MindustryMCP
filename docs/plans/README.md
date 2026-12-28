@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 1 · WAITING_GATE2: 12 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 31
+ACTIVE: 1 · WAITING_GATE2: 11 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 31
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -69,7 +69,7 @@ ACTIVE: 1 · WAITING_GATE2: 12 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 
 | OBS | OBS-01-03 | get_production_stats 时间窗口产耗统计（四口径分离） | DONE |  |
 | OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | DONE |  |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
-| PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | WAITING_GATE2 | 未过门 2 |
+| PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | READY |  |
 <!-- END GENERATED: task-dispatch -->
 
 > 状态说明：`ACTIVE` 已领取 · `WAITING_GATE2` 待实施签核 · `BLOCKED_DEP` 前置阻塞 · `BLOCKED_BY_WRI` 写集/阻塞冻结 · `READY` 可领取 · `DONE` 已完成。详细规则见 [任务卡与派发协议](../protocols/tooling-task-card.md)。
