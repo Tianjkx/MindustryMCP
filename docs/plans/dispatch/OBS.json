@@ -119,7 +119,7 @@
         {
           "cardId": "OBS-01-03",
           "title": "get_production_stats 时间窗口产耗统计（四口径分离）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-02",
@@ -137,13 +137,25 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:479afd50-c5f2-422b-88ff-d1e8c5271800",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-017d8fcc-1f29894c0fe39f28",
-            "branch": "t3/017d8fcc"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "644a88b80d8f6fe535be51e75faf365a63c7611a",
+            "commits": [
+              "64d323051ed9e9355524a79d873735dacfa704c8",
+              "644a88b80d8f6fe535be51e75faf365a63c7611a"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar (main-verify)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave2b-lic01-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-28T08:01:07.989009Z",
-          "evidence": null,
           "blocker": null
         },
         {
