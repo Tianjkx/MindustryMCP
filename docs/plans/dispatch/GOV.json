@@ -142,7 +142,7 @@
         {
           "cardId": "GOV-01-02",
           "title": "补齐工具文档、游戏版本兼容矩阵与已知问题清单",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
           "dependsOn": [
             "KNW-01-04",
@@ -161,8 +161,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:48864bf982fdc2585f41b6659cd175f679e1de6045b2344e9fbbae0c4ab2b2c6",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-tools-reference-docs-5a1da612cb434b9c",
+            "branch": "t3/tools-reference-docs"
+          },
+          "startedAt": "2026-12-28T11:42:52.199533Z",
           "evidence": null,
           "blocker": null
         }
