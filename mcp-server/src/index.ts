@@ -587,6 +587,27 @@ server.tool(
   wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_content_info", params)),
 );
 
+// ---------- 原版知识生产链查询 ----------
+
+server.tool(
+  "get_production_chain",
+  "查询原版资源分类、直接生产配方、用途反查、最低钻头等级与有界上游二分依赖图；结果明确标注 planetScope。",
+  {
+    name: z.string().min(1).describe("资源内部名，如 copper、graphite、silicon 或 water。"),
+    kind: z
+      .enum(["item", "liquid", "unit"])
+      .optional()
+      .describe("资源类型；留空时按 item、liquid、unit 顺序自动推断。"),
+    planet: z
+      .enum(["serpulo", "erekir", "all"])
+      .default("all")
+      .describe("行星知识范围，默认 all；Bridge 响应会回传 planetScope。"),
+    maxDepth: z.number().int().min(0).max(16).default(8).describe("上游图最大深度，默认 8，最高 16。"),
+    maxNodes: z.number().int().min(1).max(512).default(256).describe("上游图最大节点数，默认 256，最高 512。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_production_chain", params)),
+);
+
 // ---------- Phase 3 拟真建造、配置、mlog、联机聊天与调试工具 ----------
 
 server.tool(

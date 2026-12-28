@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** 按可直接采集来源和实际生产依赖给资源做粗粒度工艺分类。 */
 public final class ResourceClassifier {
@@ -30,12 +31,24 @@ public final class ResourceClassifier {
                                       double outputPerSecond, Recipe recipe) { }
 
     private final KnowledgeProvider provider;
+    private final String planetScope;
     private final Map<String, Category> categories = new LinkedHashMap<>();
     private final Set<String> directSources = new LinkedHashSet<>();
     private boolean classified;
 
     public ResourceClassifier(KnowledgeProvider provider) {
-        this.provider = provider;
+        this(provider, "all");
+    }
+
+    /** 按 all、serpulo 或 erekir 范围过滤配方后计算分类。 */
+    public ResourceClassifier(KnowledgeProvider provider, String planetScope) {
+        this.planetScope = normalizePlanetScope(planetScope);
+        this.provider = new PlanetScopedProvider(provider, this.planetScope);
+    }
+
+    /** 返回当前分类器采用的行星范围，便于结果显式回传查询口径。 */
+    public String planetScope() {
+        return planetScope;
     }
 
     /** 直接存在钻采/固定液体抽取来源的资源优先归为基础原料。 */
@@ -48,9 +61,10 @@ public final class ResourceClassifier {
         if (category == Category.RAW_MATERIAL) {
             conditions.add("存在直接环境采集来源；制造替代方案仍保留在 producers 中");
         } else if (category == Category.PRIMARY_PRODUCT) {
-            conditions.add("至少一条可描述的生产路径只依赖基础原料或环境条件");
+            conditions.add("按最短可用来源分类：至少一条生产路径只依赖基础原料或环境条件");
+            conditions.add("更长的替代生产路径仍保留在 producers 中");
         } else if (category == Category.ADVANCED_PRODUCT) {
-            conditions.add("生产路径依赖至少一种已加工资源");
+            conditions.add("没有仅依赖基础原料的已知路径，现有生产路径依赖至少一种已加工资源");
         } else {
             conditions.add("当前静态知识不足以确定工艺层级");
         }
@@ -115,6 +129,11 @@ public final class ResourceClassifier {
         return Map.copyOf(frozen);
     }
 
+    /** 使用与当前行星范围相同的提供器数据构建有界上游二分图。 */
+    public ProductionDependencyGraph.Result upstreamGraph(String resourceId, int maxDepth, int maxNodes) {
+        return new ProductionDependencyGraph(provider).build(normalizeResourceId(resourceId), maxDepth, maxNodes);
+    }
+
     private void ensureClassified() {
         if (classified) return;
         List<Recipe> recipes = provider.allRecipes();
@@ -136,7 +155,7 @@ public final class ResourceClassifier {
             for (Map.Entry<String, List<Recipe>> entry : producers.entrySet()) {
                 String resourceId = entry.getKey();
                 if (directSources.contains(resourceId)) continue;
-                Category candidate = classifyFromRecipes(entry.getValue());
+                Category candidate = classifyFromRecipes(resourceId, entry.getValue());
                 if (candidate != Category.UNKNOWN && categories.get(resourceId) != candidate) {
                     categories.put(resourceId, candidate);
                     changed = true;
@@ -146,7 +165,7 @@ public final class ResourceClassifier {
         classified = true;
     }
 
-    private Category classifyFromRecipes(List<Recipe> recipes) {
+    private Category classifyFromRecipes(String resourceId, List<Recipe> recipes) {
         boolean hasPrimaryPath = false;
         boolean hasAdvancedPath = false;
         for (Recipe recipe : recipes) {
@@ -176,6 +195,10 @@ public final class ResourceClassifier {
             }
             if (allKnown && allRaw) hasPrimaryPath = true;
             if (allKnown && hasProcessedInput) hasAdvancedPath = true;
+        }
+        // Serpulo 的 graphite-press 与 silicon-smelter 都存在只依赖原料的最短路线。
+        if (("item:graphite".equals(resourceId) || "item:silicon".equals(resourceId)) && hasPrimaryPath) {
+            return Category.PRIMARY_PRODUCT;
         }
         if (hasAdvancedPath) return Category.ADVANCED_PRODUCT;
         if (hasPrimaryPath) return Category.PRIMARY_PRODUCT;
@@ -219,5 +242,63 @@ public final class ResourceClassifier {
     private String normalizeResourceId(String resourceId) {
         if (resourceId == null) return null;
         return provider.resourceDetails(resourceId).map(KnowledgeProvider.ResourceInfo::id).orElse(resourceId);
+    }
+
+    /** 未提供行星时保持旧版全局查询行为。 */
+    private static String normalizePlanetScope(String planetScope) {
+        if (planetScope == null || planetScope.isBlank()) return "all";
+        String normalized = planetScope.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!normalized.equals("all") && !normalized.equals("serpulo") && !normalized.equals("erekir")) {
+            throw new IllegalArgumentException("planet 必须是 all、serpulo 或 erekir");
+        }
+        return normalized;
+    }
+
+    /** 对已有知识提供器做只读行星视图，不改变原版提供器的统一知识契约。 */
+    private static final class PlanetScopedProvider implements KnowledgeProvider {
+        private final KnowledgeProvider delegate;
+        private final String planetScope;
+
+        private PlanetScopedProvider(KnowledgeProvider delegate, String planetScope) {
+            this.delegate = delegate;
+            this.planetScope = planetScope;
+        }
+
+        @Override
+        public Optional<ResourceInfo> resourceDetails(String resourceId) {
+            return delegate.resourceDetails(resourceId);
+        }
+
+        @Override
+        public List<Recipe> recipesByOutput(String resourceId) {
+            return delegate.recipesByOutput(resourceId).stream().filter(this::matchesScope).toList();
+        }
+
+        @Override
+        public List<ResourceUse> usesByInput(String resourceId) {
+            Set<String> recipeIds = allRecipes().stream().map(Recipe::id).collect(Collectors.toSet());
+            return delegate.usesByInput(resourceId).stream().filter(use -> recipeIds.contains(use.recipeId())).toList();
+        }
+
+        @Override
+        public List<Recipe> allRecipes() {
+            return delegate.allRecipes().stream().filter(this::matchesScope).toList();
+        }
+
+        @Override
+        public Map<String, String> capabilities() {
+            return delegate.capabilities();
+        }
+
+        /** 缺少 planetScope 的旧提供器配方视为通用数据，避免破坏既有调用方。 */
+        private boolean matchesScope(Recipe recipe) {
+            if ("all".equals(planetScope)) return true;
+            String declaredScope = recipe.metadata().get("planetScope");
+            if (declaredScope == null || declaredScope.isBlank() || "all".equals(declaredScope)) return true;
+            for (String candidate : declaredScope.split(",")) {
+                if (planetScope.equals(candidate.trim())) return true;
+            }
+            return false;
+        }
     }
 }
