@@ -419,7 +419,7 @@
         {
           "cardId": "KNW-02-03",
           "title": "5 类 TMI 兼容性回归测试与安全降级验证",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave3-phase2-plan.md",
           "dependsOn": [
             "KNW-02-02"
@@ -436,8 +436,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:7b5e2b63-60a6-46e2-bbd5-c310dde827c3",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-7cc4eadc-0dd73e85888ee401",
+            "branch": "t3/tmi-compatibility-self-check"
+          },
+          "startedAt": "2026-12-28T09:55:13.324162Z",
           "evidence": null,
           "blocker": null
         }

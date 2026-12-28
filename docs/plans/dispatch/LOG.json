@@ -105,7 +105,7 @@
         {
           "cardId": "LOG-01-02",
           "title": "扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave3-phase2-plan.md",
           "dependsOn": [
             "LOG-01-01",
@@ -123,8 +123,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:9a6eadf4-228b-4f9d-8b1c-f33c0b2d9908",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-4482a7d7-45409ce00f500ec2",
+            "branch": "t3/logistics-inspector-diagnostics"
+          },
+          "startedAt": "2026-12-28T09:55:13.324162Z",
           "evidence": null,
           "blocker": null
         }
