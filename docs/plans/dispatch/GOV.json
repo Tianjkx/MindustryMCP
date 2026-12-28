@@ -142,7 +142,7 @@
         {
           "cardId": "GOV-01-02",
           "title": "补齐工具文档、游戏版本兼容矩阵与已知问题清单",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
           "dependsOn": [
             "KNW-01-04",
@@ -161,13 +161,31 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:48864bf982fdc2585f41b6659cd175f679e1de6045b2344e9fbbae0c4ab2b2c6",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-tools-reference-docs-5a1da612cb434b9c",
-            "branch": "t3/tools-reference-docs"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "b32c58bb0ed1ad4a2c13de23f5c650a37cebe583",
+            "commits": [
+              "e222dbbe2cd908223c43be55de4e5e30970777f1",
+              "b32c58bb0ed1ad4a2c13de23f5c650a37cebe583"
+            ],
+            "checks": [
+              {
+                "command": "privacy pattern scan on 2 reference docs (CLEAN)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "83/83 tool names verified present in docs/reference/mcp-tools.md",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/reference/mcp-tools.md",
+              "docs/reference/compatibility-and-known-issues.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:42:52.199533Z",
-          "evidence": null,
           "blocker": null
         }
       ]
