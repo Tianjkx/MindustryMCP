@@ -54,19 +54,19 @@ function assertDisjointAndExactUnion(groups, expectedSet) {
   assert.deepEqual(extra, [], `存在多余工具: ${extra.join(", ")}`);
 }
 
-test("tool-profiles.json 五个集合互斥无重复且并集严格等于 mcp-server 全部 78 个工具", () => {
+test("tool-profiles.json 五个集合互斥无重复且并集严格等于 mcp-server 全部 83 个工具", () => {
   const mcpTools = extractMcpToolNames();
   const mcpToolSet = new Set(mcpTools);
-  assert.equal(mcpTools.length, 78, "mcp-server/src/index.ts 应注册 78 个工具");
-  assert.equal(mcpToolSet.size, 78, "mcp-server 工具名不得重复");
+  assert.equal(mcpTools.length, 83, "mcp-server/src/index.ts 应注册 83 个工具");
+  assert.equal(mcpToolSet.size, 83, "mcp-server 工具名不得重复");
 
   const config = loadToolProfileConfig(schemaPath);
-  assert.equal(config.totalTools, 78);
+  assert.equal(config.totalTools, 83);
   assert.equal(config.defaultProfile, "atomic");
   assert.equal(config.sets.cheatTools.length, 4);
   assert.equal(config.sets.hostOnlyLifecycleTools.length, 11);
   assert.equal(config.sets.atomicModelTools.length, 37);
-  assert.equal(config.sets.computedModelTools.length, 15);
+  assert.equal(config.sets.computedModelTools.length, 20);
   assert.equal(config.sets.macroModelTools.length, 11);
 
   assertDisjointAndExactUnion(
@@ -80,9 +80,9 @@ test("tool-profiles.json 五个集合互斥无重复且并集严格等于 mcp-se
     mcpToolSet,
   );
 
-  // 同时校验 categories 三分表口径（49 / 15 / 14）
+  // 同时校验 categories 三分表口径（49 / 20 / 14）
   assert.equal(config.categories.atomic.length, 49);
-  assert.equal(config.categories.computed.length, 15);
+  assert.equal(config.categories.computed.length, 20);
   assert.equal(config.categories.macro.length, 14);
   assertDisjointAndExactUnion(
     {
@@ -106,10 +106,10 @@ test("累加式运行轨道边界与 capture_viewport 视觉开关严格生效",
 
   assert.equal(atomicNoVision.length, 36);
   assert.equal(atomicVision.length, 37);
-  assert.equal(computedNoVision.length, 51);
-  assert.equal(computedVision.length, 52);
-  assert.equal(macroNoVision.length, 62);
-  assert.equal(macroVision.length, 63);
+  assert.equal(computedNoVision.length, 56);
+  assert.equal(computedVision.length, 57);
+  assert.equal(macroNoVision.length, 67);
+  assert.equal(macroVision.length, 68);
 
   assert.equal(atomicNoVision.includes("capture_viewport"), false);
   assert.equal(atomicVision.includes("capture_viewport"), true);
@@ -132,6 +132,11 @@ test("累加式运行轨道边界与 capture_viewport 视觉开关严格生效",
   // computed 放行聚合推导但禁止 macro 工具
   assert.equal(isToolAllowed(config, "computed", "get_game_state"), true);
   assert.equal(isToolAllowed(config, "computed", "inspect_power_network"), true);
+  assert.equal(isToolAllowed(config, "computed", "compute_production_demand"), true);
+  assert.equal(isToolAllowed(config, "computed", "evaluate_drill_layouts"), true);
+  assert.equal(isToolAllowed(config, "computed", "preflight_blueprint"), true);
+  assert.equal(isToolAllowed(config, "computed", "analyze_logistics_route"), true);
+  assert.equal(isToolAllowed(config, "computed", "predict_defense_wave"), true);
   assert.equal(isToolAllowed(config, "computed", "route_conveyor"), false);
   assert.equal(isToolAllowed(config, "computed", "batch_actions"), false);
 

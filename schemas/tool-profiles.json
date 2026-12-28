@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "description": "MindustryMCP 全部 78 个 MCP 工具的互斥五集合分类、三分表统计口径与累加式运行轨道（atomic/computed/macro）权威契约。",
-  "totalTools": 78,
+  "description": "MindustryMCP 全部 83 个 MCP 工具的互斥五集合分类、三分表统计口径与累加式运行轨道（atomic/computed/macro）权威契约。",
+  "totalTools": 83,
   "defaultProfile": "atomic",
   "visionGatedTools": [
     "capture_viewport"
@@ -80,7 +80,12 @@
       "get_defense_status",
       "get_production_stats",
       "get_production_chain",
-      "can_place"
+      "can_place",
+      "compute_production_demand",
+      "evaluate_drill_layouts",
+      "preflight_blueprint",
+      "analyze_logistics_route",
+      "predict_defense_wave"
     ],
     "macroModelTools": [
       "route_conveyor",
@@ -163,7 +168,12 @@
       "get_defense_status",
       "get_production_stats",
       "get_production_chain",
-      "can_place"
+      "can_place",
+      "compute_production_demand",
+      "evaluate_drill_layouts",
+      "preflight_blueprint",
+      "analyze_logistics_route",
+      "predict_defense_wave"
     ],
     "macro": [
       "route_conveyor",
@@ -274,7 +284,12 @@
       "get_defense_status",
       "get_production_stats",
       "get_production_chain",
-      "can_place"
+      "can_place",
+      "compute_production_demand",
+      "evaluate_drill_layouts",
+      "preflight_blueprint",
+      "analyze_logistics_route",
+      "predict_defense_wave"
     ],
     "macro": [
       "get_status",
@@ -329,6 +344,11 @@
       "get_production_stats",
       "get_production_chain",
       "can_place",
+      "compute_production_demand",
+      "evaluate_drill_layouts",
+      "preflight_blueprint",
+      "analyze_logistics_route",
+      "predict_defense_wave",
       "route_conveyor",
       "auto_mine_vein",
       "place_library_schematic",

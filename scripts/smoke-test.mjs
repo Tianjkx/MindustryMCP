@@ -111,6 +111,11 @@ async function main() {
       "get_operation",
       "list_operations",
       "batch_actions",
+      "compute_production_demand",
+      "evaluate_drill_layouts",
+      "preflight_blueprint",
+      "analyze_logistics_route",
+      "predict_defense_wave",
     ]) {
       assert.ok(registeredNames.has(name), `MCP 未注册新工具 ${name}`);
     }
@@ -340,9 +345,132 @@ async function main() {
     console.log(`[INFO] 最近铜矿聚类: ${JSON.stringify(copperClusters)}`);
 
     // 9. Phase 3 拟真建造、自动布线、拆除返还、mlog 逻辑、联机聊天与等待验证
-    // 先切回拟真模式验证所有标准玩家操作
+    // 先切回拟真模式验证所有只读 computed 工具及标准玩家操作
     const backReal = parseToolJson(await client.callTool({ name: "set_god_mode", arguments: { enabled: false } }));
     assert.equal(backReal.godMode, false);
+
+    // 9a. 5 个新增只读 computed 工具烟雾断言（全程 godMode=false，只算不改世界）
+    // 说明：当前脚本动态选取支持 survival 的默认地图，不假定固定为 Ancient Caldera。
+    const demandRes = parseToolJson(
+      await client.callTool({
+        name: "compute_production_demand",
+        arguments: {
+          targetResourceId: "item:graphite",
+          targetPerSecond: 1,
+          // 最小合成配方仅用于工具接线烟雾校验，不代表完整游戏配方库。
+          recipes: [
+            {
+              id: "smoke-graphite-press",
+              producer: "graphite-press",
+              craftTimeSeconds: 1.5,
+              status: "verified",
+              inputs: [
+                { resourceId: "item:coal", type: "item", value: 2, basis: "perCraft" },
+              ],
+              outputs: [
+                { resourceId: "item:graphite", type: "item", value: 1, basis: "perCraft", outputMode: "co_product" },
+              ],
+            },
+          ],
+          maxDepth: 4,
+          maxBranches: 8,
+        },
+      }),
+    );
+    assert.equal(demandRes.status, "unknown", `缺失 coal 生产配方应诚实返回 unknown，实际: ${JSON.stringify(demandRes.status)}`);
+    assert.equal(demandRes.branches.length, 1);
+    assert.equal(demandRes.branches[0].root.recipeId, "smoke-graphite-press");
+    assert.equal(demandRes.branches[0].root.ceilCount, 2);
+    assert.ok(Array.isArray(demandRes.potentialBottlenecks));
+    assert.ok(Array.isArray(demandRes.reasons));
+    console.log(`[PASS] compute_production_demand 只读求解烟雾通过: status=${demandRes.status} ceilCount=${demandRes.branches[0].root.ceilCount}`);
+
+    const defensePred = parseToolJson(
+      await client.callTool({
+        name: "predict_defense_wave",
+        arguments: { upcomingWaves: 5, maxSteps: 512 },
+      }),
+    );
+    assertBridgeSession(defensePred, "predict_defense_wave", activeWorldSessionId);
+    assert.equal(defensePred.readOnly, true);
+    assert.equal(defensePred.modifiesWorld, false);
+    assert.equal(defensePred.available, true);
+    assert.equal(defensePred.projection?.predictionBasis, "rules-spawns-projection");
+    assert.equal(defensePred.projection?.pathBasis, "vanilla-pathfinder-flowfield");
+    assert.equal(defensePred.projection?.airPathBasis, "straight-line-air");
+    assert.ok(Array.isArray(defensePred.projection?.waveSchedule?.upcomingWaves));
+    console.log(`[PASS] predict_defense_wave 只读预测烟雾通过: waves=${defensePred.projection.waveSchedule.upcomingWaves.length}`);
+
+    const preflightRes = parseToolJson(
+      await client.callTool({
+        name: "preflight_blueprint",
+        arguments: {
+          placements: [
+            { blockName: "conveyor", x: state.primaryCore.x + 4, y: state.primaryCore.y, rotation: 0 },
+          ],
+        },
+      }),
+    );
+    assertBridgeSession(preflightRes, "preflight_blueprint", activeWorldSessionId);
+    assert.equal(preflightRes.dryRun, true);
+    assert.equal(preflightRes.modifiesWorld, false);
+    assert.equal(preflightRes.ok, true);
+    assert.equal(typeof preflightRes.allPlacementsValid, "boolean");
+    assert.equal(typeof preflightRes.materialsSufficient, "boolean");
+    assert.equal(typeof preflightRes.allValid, "boolean");
+    assert.ok(Array.isArray(preflightRes.warnings));
+    console.log(`[PASS] preflight_blueprint 只读预检烟雾通过: allValid=${preflightRes.allValid}`);
+
+    const routeRes = parseToolJson(
+      await client.callTool({
+        name: "analyze_logistics_route",
+        arguments: {
+          x1: state.primaryCore.x + 4,
+          y1: state.primaryCore.y,
+          x2: state.primaryCore.x + 8,
+          y2: state.primaryCore.y,
+          belt: "conveyor",
+          junction: "junction",
+          allowJunctions: true,
+          allowBridges: false,
+          maxNodes: 2000,
+        },
+      }),
+    );
+    assertBridgeSession(routeRes, "analyze_logistics_route", activeWorldSessionId);
+    assert.equal(routeRes.dryRun, true);
+    assert.equal(routeRes.modifiesWorld, false);
+    assert.equal(typeof routeRes.reachable, "boolean");
+    assert.ok(Array.isArray(routeRes.steps));
+    console.log(`[PASS] analyze_logistics_route 只读寻路烟雾通过: reachable=${routeRes.reachable} pathLength=${routeRes.pathLength}`);
+
+    const firstOreEntry = Object.entries(overview.oreClusters).find(([, list]) => Array.isArray(list) && list.length > 0);
+    const drillArgs = firstOreEntry
+      ? {
+          x: firstOreEntry[1][0].centerX ?? firstOreEntry[1][0].x ?? state.primaryCore.x,
+          y: firstOreEntry[1][0].centerY ?? firstOreEntry[1][0].y ?? state.primaryCore.y,
+          item: firstOreEntry[0],
+          maxRadius: 24,
+          drill: "mechanical-drill",
+          maxCandidates: 6,
+          maxDrills: 24,
+        }
+      : {
+          x: state.primaryCore.x,
+          y: state.primaryCore.y,
+          item: "copper",
+          maxRadius: 24,
+          drill: "mechanical-drill",
+          maxCandidates: 6,
+          maxDrills: 24,
+        };
+    const drillEval = parseToolJson(await client.callTool({ name: "evaluate_drill_layouts", arguments: drillArgs }));
+    assertBridgeSession(drillEval, "evaluate_drill_layouts", activeWorldSessionId);
+    assert.equal(drillEval.readOnly, true);
+    assert.equal(drillEval.drill, "mechanical-drill");
+    assert.equal(typeof drillEval.totalOreTiles, "number");
+    assert.ok(Array.isArray(drillEval.candidates));
+    console.log(`[PASS] evaluate_drill_layouts 只读评估烟雾通过: ore=${drillEval.ore} candidates=${drillEval.candidates.length}`);
 
     // 拟真模式下应拦截 god_set_items
     const godItemDenied = await client.callTool({

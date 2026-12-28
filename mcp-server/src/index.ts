@@ -11,6 +11,7 @@ import {
   type BridgeSessionEnvelope,
 } from "./bridgeClient.js";
 import { resolveRuntimePaths, RuntimeManager } from "./runtimeManager.js";
+import { computeProductionDemand } from "./cmp/productionDemand.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -740,6 +741,125 @@ server.tool(
     maxNodes: z.number().int().min(1).max(512).default(256).describe("上游图最大节点数，默认 256，最高 512。"),
   },
   wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_production_chain", params)),
+);
+
+// ---------- Wave 7 只读计算与预检工具（computedModelTools） ----------
+
+const productionQuantitySchema = z.object({
+  resourceId: z.string().nullable(),
+  type: z.enum(["item", "liquid", "power", "heat", "unit", "block", "unknown"]),
+  value: z.number().nullable(),
+  basis: z.enum(["perCraft", "perSecond"]).nullable(),
+  outputMode: z.enum(["co_product", "exclusive", "probabilistic"]).nullable().optional(),
+});
+
+const productionRecipeSchema = z.object({
+  id: z.string().min(1),
+  producer: z.string().nullable().optional(),
+  craftTimeSeconds: z.number().nullable(),
+  status: z.enum(["verified", "conditional", "unknown"]).nullable().optional(),
+  inputs: z.array(productionQuantitySchema),
+  outputs: z.array(productionQuantitySchema),
+});
+
+server.tool(
+  "compute_production_demand",
+  "纯 TypeScript 只读生产需求求解器：基于调用方显式传入的 KNW 配方数组计算目标速率下的工厂数量、上游依赖分支与潜在瓶颈（严禁编造或猜测缺失配方）。",
+  {
+    targetResourceId: z.string().min(1).describe("目标资源 ID，必须使用 item:<name> 或 liquid:<name> 前缀。"),
+    targetPerSecond: z.number().positive().describe("目标每秒产出速率（有限正数）。"),
+    recipes: z.array(productionRecipeSchema).describe("显式传入的 KNW 配方数组（可由上层从 get_production_chain 投影而来）。"),
+    maxDepth: z.number().int().min(0).max(64).optional().describe("最大上游递归深度（默认 16，上限 64）。"),
+    maxBranches: z.number().int().min(1).max(512).optional().describe("最大替代分支数（默认 64，上限 512）。"),
+  },
+  wrapTool(async (params) => computeProductionDemand(params)),
+);
+
+server.tool(
+  "evaluate_drill_layouts",
+  "纯只读矿簇多方案钻头覆盖率评估器：对比回溯密铺、桥阵晶格、梳状走廊与贪心方案的覆盖率、理论速率与未覆盖归因，不放置任何方块。",
+  {
+    x: z.number().int().describe("中心搜索格或种子矿格 x 坐标。"),
+    y: z.number().int().describe("中心搜索格或种子矿格 y 坐标。"),
+    drill: z.string().min(1).describe("钻头方块内部名（如 mechanical-drill、pneumatic-drill）。"),
+    item: z.string().min(1).optional().describe("可选矿物名；指定时按半径搜索最近矿簇，省略时从 (x, y) 所在矿格连通采集。"),
+    maxRadius: z.number().int().min(1).max(24).optional().describe("指定 item 时的搜索半径（默认 8，范围 1..24）。"),
+    team: z.string().optional().describe("可选阵营名或编号，默认 defaultTeam。"),
+    maxCandidates: z.number().int().min(1).max(16).optional().describe("最多返回候选方案数（默认 6，范围 1..16）。"),
+    maxDrills: z.number().int().min(1).max(64).optional().describe("单方案最多钻头数（默认 24，范围 1..64）。"),
+    strategy: z
+      .enum([
+        "all",
+        "max-coverage-backtracking",
+        "bridge-lattice-2x2",
+        "comb-sandwich",
+        "comb-single",
+        "greedy-dense",
+      ])
+      .optional()
+      .describe("可选策略筛选；留空或 all 返回按确定性规则排序的全部方案。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("evaluate_drill_layouts", params)),
+);
+
+server.tool(
+  "preflight_blueprint",
+  "纯只读建筑与蓝图全项合法性预检器：支持 Base64 蓝图或显式 placements 数组，校验地形/禁令/科技/组内重叠与倍率缩放材料缺口（只算不建）。",
+  {
+    team: z.string().optional().describe("可选阵营名或编号，默认 defaultTeam。"),
+    ignoreUnits: z.boolean().optional().describe("是否跳过动态单位占位校验（默认 false）。"),
+    base64: z.string().optional().describe("可选 Mindustry Base64 蓝图字符串（传入时走蓝图模式）。"),
+    anchorX: z.number().int().optional().describe("蓝图模式锚点 x 坐标（兼容 x）。"),
+    anchorY: z.number().int().optional().describe("蓝图模式锚点 y 坐标（兼容 y）。"),
+    x: z.number().int().optional().describe("anchorX 兼容别名。"),
+    y: z.number().int().optional().describe("anchorY 兼容别名。"),
+    rotation: z.number().int().min(0).max(3).optional().describe("蓝图整体旋转 0..3（默认 0）。"),
+    placements: z
+      .array(
+        z.object({
+          blockName: z.string().optional(),
+          block: z.string().optional(),
+          x: z.number().int(),
+          y: z.number().int(),
+          rotation: z.number().int().min(0).max(3).optional(),
+        }),
+      )
+      .optional()
+      .describe("显式待建项数组（每项支持 blockName 或 block、x、y、rotation）。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("preflight_blueprint", params)),
+);
+
+server.tool(
+  "analyze_logistics_route",
+  "纯只读物流 A* 寻路与桥道容量分析器：估算路线可行性、转向/交叉器/桥道跨度与整线吞吐瓶颈，显式返回 dryRun=true、modifiesWorld=false。",
+  {
+    x1: z.number().int().describe("起点 x 坐标。"),
+    y1: z.number().int().describe("起点 y 坐标。"),
+    x2: z.number().int().describe("终点 x 坐标。"),
+    y2: z.number().int().describe("终点 y 坐标。"),
+    team: z.string().optional().describe("可选阵营名或编号，默认 defaultTeam。"),
+    belt: z.string().min(1).optional().describe("传送带方块名（默认 conveyor）。"),
+    junction: z.string().optional().describe("交叉器方块名（默认 junction）。"),
+    bridge: z.string().optional().describe("物品桥方块名（留空且 allowBridges=true 时默认 item-bridge）。"),
+    allowJunctions: z.boolean().optional().describe("是否允许自动插 junction 交叉器（默认 true）。"),
+    allowBridges: z.boolean().optional().describe("是否允许使用同轴物品桥跨越障碍。"),
+    mergeGoal: z.boolean().optional().describe("终点是否允许汇流进已有同阵营传送带（默认 false）。"),
+    maxNodes: z.number().int().min(1).max(200000).optional().describe("A* 最大扩展节点数（默认 2000）。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("analyze_logistics_route", params)),
+);
+
+server.tool(
+  "predict_defense_wave",
+  "纯只读敌军流场路径预测与波次预报器：严格区分实测快照与规则推演，返回来源标签 vanilla-pathfinder-flowfield、straight-line-air、rules-spawns-projection。",
+  {
+    waveTeam: z.string().optional().describe("可选攻击方阵营覆写（留空则绑定 rules.waveTeam）。"),
+    defenderTeam: z.string().optional().describe("可选防守方阵营覆写（留空则绑定 rules.defaultTeam）。"),
+    upcomingWaves: z.number().int().min(1).max(10).optional().describe("未来预测波次数（默认 5，模块上限 10）。"),
+    maxSteps: z.number().int().min(1).max(2048).optional().describe("单条路径最大步数上限（默认 512，上限 2048）。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("predict_defense_wave", params)),
 );
 
 // ---------- Phase 3 拟真建造、配置、mlog、联机聊天与调试工具 ----------
