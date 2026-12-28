@@ -21,22 +21,55 @@
     {
       "pkgId": "BEN-02",
       "subsetId": "BEN-EVAL",
-      "planDoc": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/wave8-final-eval-gov-plan.md",
+      "reviewDoc": "docs/plans/wave8-final-eval-gov-gate2.md",
       "goal": "Level 1–5 课程套件、指标报告与战役拓展规划",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "aa8932e59e2499b1383e26c969b9ccd6890a18ac:docs/plans/wave8-final-eval-gov-gate2.md#ben-02-02",
+        "approvedPlanBlob": "ede6580111f94b8c1e63c7440b00239a46feb323",
+        "approvals": [
+          {
+            "cardId": "BEN-02-02",
+            "writeSetDigest": "3766cae9835a142d55f41ee60150634b28020cf0da31628164a069a85f893206"
+          },
+          {
+            "cardId": "BEN-02-03",
+            "writeSetDigest": "3117c70d9a102d1229794901b9756ad5b2f38bb214e01c07638f97acb5ff6f66"
+          },
+          {
+            "cardId": "BEN-02-04",
+            "writeSetDigest": "c3368d9b4f1f7f964bb3bfe39ecee97ef52ca99723e0abf80f670d51a072e41b"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BEN-02-02",
           "title": "隔离基线存档与 Level 1-3 工业评测任务集",
           "state": "OPEN",
-          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "BEN-02-01",
             "CMP-01-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "evaluation/tasks/level1-3-industrial.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/run-eval-suite.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/evalSuite.test.mjs",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
@@ -46,13 +79,29 @@
           "cardId": "BEN-02-03",
           "title": "Level 4 塔防评测与冰冻森林跨会话盲测对照",
           "state": "OPEN",
-          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "BEN-02-02",
             "CAM-01-03",
             "CMP-02-02"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "evaluation/tasks/level4-defense-and-blind.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/compare-eval-runs.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/compareEvalRuns.test.mjs",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
@@ -62,11 +111,22 @@
           "cardId": "BEN-02-04",
           "title": "规划科技树长期规划器、跨区运输原语与 Level 5 验收",
           "state": "OPEN",
-          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "BEN-02-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "docs/plans/phase4-strategic-planner-spec.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/tasks/level5-strategic-checklist.json",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

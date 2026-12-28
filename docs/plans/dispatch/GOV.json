@@ -16,17 +16,26 @@
     {
       "pkgId": "GOV-01",
       "subsetId": "GOV-RELEASE",
-      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/wave8-final-eval-gov-plan.md",
+      "reviewDoc": "docs/plans/wave8-final-eval-gov-gate2.md",
       "goal": "开源文档、可复现构建与发布前最终审计",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "aa8932e59e2499b1383e26c969b9ccd6890a18ac:docs/plans/wave8-final-eval-gov-gate2.md#gov-01-03",
+        "approvedPlanBlob": "ede6580111f94b8c1e63c7440b00239a46feb323",
+        "approvals": [
+          {
+            "cardId": "GOV-01-03",
+            "writeSetDigest": "db00f1b37c61fb4e57d8bffbb0f4d8ac126883ba8cf8cdff534f8b6fb8688d22"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "GOV-01-03",
           "title": "可复现构建说明与开源前最终隐私/提交树全量审计",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "GOV-01-01",
             "GOV-01-02",
@@ -34,7 +43,18 @@
             "LIC-01-02",
             "BEN-02-03"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "docs/guides/reproducible-build.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/audits/pre-release-audit.md",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
