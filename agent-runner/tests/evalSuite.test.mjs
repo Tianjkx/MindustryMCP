@@ -342,20 +342,21 @@ test("CLI 拒绝非法参数、混轨参数、作弊任务集与非隔离路径"
 
 test("prepare-baselines 缺运行时诚实报错，且受控适配器可生成只读清单并收尾停止", async () => {
   await withTempDirAsync(async (dir) => {
-    // 1. 当前无隔离运行时，直接走 CLI 必须显式报错且不生成假清单
+    // 1. 传入缺少 runtime/dist 的空 repoRoot，验证缺运行时必须显式报错且不生成假清单
     const missingOut = path.join(dir, "missing-runtime-out");
-    const cliRes = runCli([
-      "--suite",
-      SUITE_PATH,
-      "--mode",
-      "prepare-baselines",
-      "--profile",
-      "computed",
-      "--output",
-      missingOut,
-    ]);
-    assert.notEqual(cliRes.status, 0);
-    assert.match(cliRes.stderr, /BASELINE_RUNTIME_UNAVAILABLE/);
+    const emptyRepoRoot = path.join(dir, "empty-repo");
+    fs.mkdirSync(emptyRepoRoot, { recursive: true });
+    const missingSuite = loadTaskSuite(SUITE_PATH);
+    await assert.rejects(
+      () =>
+        prepareBaselines({
+          suite: missingSuite,
+          profile: "computed",
+          outputDir: missingOut,
+          repoRoot: emptyRepoRoot,
+        }),
+      /BASELINE_RUNTIME_UNAVAILABLE/,
+    );
     assert.equal(fs.existsSync(path.join(missingOut, "baselines-manifest.json")), false);
 
     // 2. 注入受控适配器，验证只读 .msav 复制、SHA-256 校验与 finally stop 清理
