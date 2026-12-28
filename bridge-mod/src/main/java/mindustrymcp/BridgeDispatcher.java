@@ -171,12 +171,15 @@ public final class BridgeDispatcher {
 
     /** 在 Arc 主线程加载开始时立即更换世界标识并取消尚未执行的旧请求。 */
     public void invalidateWorldSession() {
+        String oldWorldSessionId = currentSession.worldSessionId();
         long generation = sessionGeneration + 1L;
         String worldSessionId = UUID.randomUUID().toString();
         sessionGeneration = generation;
         sessionSnapshot = new SessionSnapshot(worldSessionId, null, null, Instant.now().toString());
         currentSession = new SessionContext(generation, worldSessionId, true);
         cancelStaleMainThreadTasks();
+        // 先结束待执行任务并释放各任务锁，再更新旧会话操作，避免跨锁顺序形成死锁。
+        ActionHandlers.onWorldSessionInvalidated(oldWorldSessionId);
         ClientPlayerHandlers.onWorldSessionInvalidated();
     }
 

@@ -31,8 +31,13 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -45,9 +50,51 @@ public final class ActionHandlers {
     private static final int MAX_CHAT_HISTORY = 100;
     private static final int MAX_LINE_LENGTH = 80;
     private static final int MAX_DECONSTRUCT_AREA = 400;
+    private static final int MAX_BATCH_ACTIONS = 100;
     private static final int MAX_WAIT_TICKS = 1800; // 最长等待 30 秒游戏时间
+    private static final int DEFAULT_OPERATION_LIMIT = 100;
+
+    private static final OperationTracker OPERATION_TRACKER = new OperationTracker();
 
     private record ChatEntry(String timestamp, String sender, String type, String message) {}
+
+    /** 为一个批次维护各阵营对各物品的顺序预算。 */
+    private static final class ResourceBudget {
+        private final Map<Team, Map<Item, Integer>> remaining = new HashMap<>();
+        private final Set<Long> plannedPlacementAnchors = new HashSet<>();
+
+        int remaining(Team team, Item item) {
+            Map<Item, Integer> teamBudget = remaining.computeIfAbsent(team, ignored -> new HashMap<>());
+            return teamBudget.computeIfAbsent(item, ignored -> {
+                Teams.TeamData data = Vars.state.teams.get(team);
+                return data == null || !data.hasCore() ? 0 : data.core().items.get(item);
+            });
+        }
+
+        void consume(Team team, Block block) {
+            Map<Item, Integer> teamBudget = remaining.computeIfAbsent(team, ignored -> new HashMap<>());
+            Map<Item, Integer> costs = new HashMap<>();
+            for (ItemStack requirement : block.requirements) {
+                costs.merge(requirement.item, requirement.amount, Integer::sum);
+            }
+            for (Map.Entry<Item, Integer> cost : costs.entrySet()) {
+                int available = remaining(team, cost.getKey());
+                teamBudget.put(cost.getKey(), Math.max(0, available - cost.getValue()));
+            }
+        }
+
+        boolean hasPlannedPlacement(int x, int y) {
+            return plannedPlacementAnchors.contains(anchorKey(x, y));
+        }
+
+        void reservePlacement(int x, int y) {
+            plannedPlacementAnchors.add(anchorKey(x, y));
+        }
+
+        private static long anchorKey(int x, int y) {
+            return ((long) x << 32) ^ (y & 0xffffffffL);
+        }
+    }
 
     private static final Deque<ChatEntry> CHAT_HISTORY = new ArrayDeque<>();
     private static boolean listenersAttached = false;
@@ -78,7 +125,10 @@ public final class ActionHandlers {
         dispatcher.register("place_block", params -> placeBlock(dispatcher, params));
         dispatcher.register("place_line", params -> placeLine(dispatcher, params));
         dispatcher.register("deconstruct_area", params -> deconstructArea(dispatcher, params));
-        dispatcher.register("configure_block", ActionHandlers::configureBlock);
+        dispatcher.register("configure_block", params -> configureBlock(dispatcher, params));
+        dispatcher.register("get_operation", params -> getOperation(dispatcher, params));
+        dispatcher.registerAsync("list_operations", ActionHandlers::listOperations);
+        dispatcher.register("batch_actions", params -> batchActions(dispatcher, params));
         dispatcher.register("write_logic", ActionHandlers::writeLogic);
         dispatcher.register("read_logic", ActionHandlers::readLogic);
         dispatcher.register("link_logic", ActionHandlers::linkLogic);
@@ -89,6 +139,463 @@ public final class ActionHandlers {
         // godMode 专属调试工具
         dispatcher.registerGod("god_spawn_unit", ActionHandlers::godSpawnUnit);
         dispatcher.registerGod("god_set_items", ActionHandlers::godSetItems);
+    }
+
+    /** 使指定世界会话中的未终结操作按状态机进入失败或结果不明。 */
+    public static void onWorldSessionInvalidated(String oldSessionId) {
+        OPERATION_TRACKER.onWorldSessionInvalidated(oldSessionId);
+    }
+
+    private static Jval getOperation(BridgeDispatcher dispatcher, Jval params) {
+        String operationId = JsonUtil.getString(params, "operationId", "").trim();
+        if (operationId.isEmpty()) {
+            throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "缺少 operationId 参数。");
+        }
+        Optional<OperationTracker.Operation> found = OPERATION_TRACKER.getOperation(operationId);
+        if (found.isPresent()) {
+            OperationTracker.Operation operation = verifyQueuedSingleBuildPlan(dispatcher, found.get());
+            Jval result = JsonUtil.obj();
+            result.put("found", true);
+            result.put("operation", operation.toJson());
+            return result;
+        }
+        Jval result = JsonUtil.obj();
+        result.put("found", false);
+        result.put("operation", Jval.NULL);
+        return result;
+    }
+
+    private static Jval listOperations(Jval params) {
+        int limit = params.has("limit") ? JsonUtil.getInt(params, "limit", DEFAULT_OPERATION_LIMIT) : DEFAULT_OPERATION_LIMIT;
+        if (limit < 0) {
+            throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "limit 不能小于 0。");
+        }
+        String worldSessionId = JsonUtil.getString(params, "worldSessionId", "").trim();
+        if (worldSessionId.isEmpty()) worldSessionId = null;
+
+        OperationTracker.Status status = null;
+        String statusName = JsonUtil.getString(params, "status", "").trim();
+        if (!statusName.isEmpty()) {
+            try {
+                status = OperationTracker.Status.valueOf(statusName.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new BridgeDispatcher.BridgeException("INVALID_STATUS", "未知操作状态: " + statusName);
+            }
+        }
+
+        List<OperationTracker.Operation> operations = OPERATION_TRACKER.listOperations(limit, worldSessionId, status);
+        Jval entries = JsonUtil.arr();
+        for (OperationTracker.Operation operation : operations) entries.add(operation.toJson());
+        Jval result = JsonUtil.obj();
+        result.put("operations", entries);
+        result.put("returnedCount", entries.asArray().size);
+        result.put("limit", Math.min(limit, OPERATION_TRACKER.capacity()));
+        if (worldSessionId != null) result.put("worldSessionId", worldSessionId);
+        if (status != null) result.put("status", status.name());
+        return result;
+    }
+
+    private static OperationTracker.Operation verifyQueuedSingleBuildPlan(
+        BridgeDispatcher dispatcher,
+        OperationTracker.Operation operation
+    ) {
+        if (operation.status() != OperationTracker.Status.QUEUED
+            || !"place_block".equals(operation.actionType())
+            || operation.target() == null
+            || operation.target().x() == null
+            || operation.target().y() == null) {
+            return operation;
+        }
+        BridgeDispatcher.SessionSnapshot session = dispatcher.getSessionSnapshot();
+        if (session == null || !operation.worldSessionId().equals(session.worldSessionId()) || Vars.world == null) {
+            return operation;
+        }
+        Unit playerUnit = Vars.player == null ? null : Vars.player.unit();
+        if (playerUnit == null || playerUnit.dead() || playerUnit.plans == null) return operation;
+
+        Block expectedBlock = Vars.content.block(operation.target().block());
+        Team expectedTeam = teamFromSummary(operation.target().summary());
+        if (expectedBlock == null || expectedTeam == null) return operation;
+        int x = operation.target().x();
+        int y = operation.target().y();
+        for (BuildPlan plan : playerUnit.plans) {
+            if (plan.x == x && plan.y == y && plan.block == expectedBlock) return operation;
+        }
+
+        Tile tile = Vars.world.tile(x, y);
+        if (tile != null && tile.build != null
+            && tile.build.block == expectedBlock && tile.build.team == expectedTeam) {
+            OPERATION_TRACKER.markCompleted(operation.operationId(), true);
+            return OPERATION_TRACKER.getOperation(operation.operationId()).orElse(operation);
+        }
+        return operation;
+    }
+
+    private static Jval batchActions(BridgeDispatcher dispatcher, Jval params) {
+        if (params == null || !params.isObject() || !params.has("actions") || !params.get("actions").isArray()) {
+            throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "batch_actions 需要 actions 数组。");
+        }
+        Jval actions = params.get("actions");
+        int actionCount = actions.asArray().size;
+        if (actionCount > MAX_BATCH_ACTIONS) {
+            throw new BridgeDispatcher.BridgeException(
+                "BATCH_LIMIT_EXCEEDED",
+                "单批最多允许 " + MAX_BATCH_ACTIONS + " 项，当前为 " + actionCount + " 项；整批未执行。"
+            );
+        }
+        if (actionCount < 1) {
+            throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "batch_actions 至少需要 1 项 action。");
+        }
+
+        boolean stopOnError = JsonUtil.getBool(params, "stopOnError", true);
+        String batchOperationId = recordOperation(
+            dispatcher,
+            "batch_actions",
+            new OperationTracker.Target(null, null, null, "actions=" + actionCount),
+            1
+        );
+        OPERATION_TRACKER.markRunning(batchOperationId);
+
+        ResourceBudget budget = new ResourceBudget();
+        Jval results = JsonUtil.arr();
+        int acceptedCount = 0;
+        int queuedCount = 0;
+        int completedCount = 0;
+        int failedCount = 0;
+        int placedCount = 0;
+        int removedCount = 0;
+        boolean stopped = false;
+        boolean allVerified = true;
+        boolean hasRunning = false;
+
+        int index = 0;
+        for (Jval action : actions.asArray()) {
+            String type = actionType(action);
+            Jval actionResult;
+            if (stopped) {
+                actionResult = failedOperationResult(
+                    dispatcher,
+                    type.isEmpty() ? "batch_action" : type,
+                    action,
+                    "BATCH_STOPPED",
+                    "stopOnError=true，前序 action 失败后本项未执行。"
+                );
+            } else {
+                try {
+                    actionResult = executeBatchAction(dispatcher, action, type, budget);
+                } catch (BridgeDispatcher.BridgeException e) {
+                    actionResult = failedOperationResult(dispatcher, type.isEmpty() ? "batch_action" : type, action, e.code, e.getMessage());
+                } catch (RuntimeException e) {
+                    actionResult = failedOperationResult(
+                        dispatcher,
+                        type.isEmpty() ? "batch_action" : type,
+                        action,
+                        "ACTION_EXECUTION_ERROR",
+                        e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()
+                    );
+                }
+            }
+
+            String itemStatus = JsonUtil.getString(actionResult, "status", OperationTracker.Status.FAILED.name());
+            boolean ok = JsonUtil.getBool(actionResult, "ok", !OperationTracker.Status.FAILED.name().equals(itemStatus));
+            if (!ok && stopOnError) stopped = true;
+            acceptedCount += JsonUtil.getInt(actionResult, "acceptedCount", 0);
+            queuedCount += JsonUtil.getInt(actionResult, "queuedCount", 0);
+            completedCount += JsonUtil.getInt(actionResult, "completedCount", 0);
+            failedCount += JsonUtil.getInt(actionResult, "failedCount", ok ? 0 : 1);
+            placedCount += JsonUtil.getInt(actionResult, "placedCount", JsonUtil.getBool(actionResult, "placed", false) ? 1 : 0);
+            removedCount += JsonUtil.getInt(actionResult, "removedCount", 0);
+            if (OperationTracker.Status.RUNNING.name().equals(itemStatus)) hasRunning = true;
+            if (!ok || !JsonUtil.getBool(actionResult, "verified", false)) allVerified = false;
+
+            Jval item = JsonUtil.obj();
+            item.put("index", index);
+            item.put("type", type);
+            item.put("status", itemStatus);
+            item.put("ok", ok);
+            item.put("errorCode", actionResult.has("errorCode") ? actionResult.get("errorCode") : Jval.NULL);
+            item.put("errorMessage", actionResult.has("errorMessage") ? actionResult.get("errorMessage") : Jval.NULL);
+            item.put("operationId", actionResult.has("operationId") ? actionResult.get("operationId") : Jval.NULL);
+            results.add(item);
+            index++;
+        }
+
+        OperationTracker.Status batchStatus;
+        if (failedCount > 0) {
+            batchStatus = OperationTracker.Status.FAILED;
+            OPERATION_TRACKER.markFailed(batchOperationId, "BATCH_PARTIAL_FAILURE", "批次中至少一个 action 失败或未执行。");
+        } else if (queuedCount > 0) {
+            batchStatus = OperationTracker.Status.QUEUED;
+            OPERATION_TRACKER.markQueued(batchOperationId);
+            allVerified = false;
+        } else if (hasRunning) {
+            batchStatus = OperationTracker.Status.RUNNING;
+            allVerified = false;
+        } else {
+            batchStatus = OperationTracker.Status.COMPLETED;
+            OPERATION_TRACKER.markCompleted(batchOperationId, allVerified);
+        }
+
+        Jval result = JsonUtil.obj();
+        result.put("actions", results);
+        result.put("acceptedCount", acceptedCount);
+        result.put("queuedCount", queuedCount);
+        result.put("completedCount", completedCount);
+        result.put("failedCount", failedCount);
+        result.put("placedCount", placedCount);
+        result.put("removedCount", removedCount);
+        result.put("operationId", batchOperationId);
+        result.put("status", batchStatus.name());
+        result.put("verified", allVerified && batchStatus == OperationTracker.Status.COMPLETED);
+        return result;
+    }
+
+    private static Jval executeBatchAction(BridgeDispatcher dispatcher, Jval action, String type, ResourceBudget budget) {
+        if (action == null || !action.isObject()) {
+            throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "每项 action 必须是对象。");
+        }
+        return switch (type) {
+            case "place_block" -> {
+                BatchPlacement placement = validateBatchPlacement(dispatcher, action, budget);
+                Jval response = placeBlock(dispatcher, action);
+                if (JsonUtil.getInt(response, "acceptedCount", 0) > 0) {
+                    if (placement.usesResources()) budget.consume(placement.team(), placement.block());
+                    budget.reservePlacement(placement.x(), placement.y());
+                }
+                yield response;
+            }
+            case "deconstruct" -> {
+                Jval deconstruct = singleTileDeconstruction(action);
+                ensureInGame();
+                int x = JsonUtil.getInt(deconstruct, "x", 0);
+                int y = JsonUtil.getInt(deconstruct, "y", 0);
+                Tile tile = Vars.world.tile(x, y);
+                if (tile == null) {
+                    throw new BridgeDispatcher.BridgeException("OUT_OF_BOUNDS", "坐标超出地图范围: (" + x + ", " + y + ")");
+                }
+                if (tile.build == null) {
+                    throw new BridgeDispatcher.BridgeException("NO_BUILDING", "坐标 (" + x + ", " + y + ") 处没有建筑可拆除。");
+                }
+                yield deconstructArea(dispatcher, deconstruct);
+            }
+            case "configure_block" -> configureBlock(dispatcher, action);
+            default -> throw new BridgeDispatcher.BridgeException("UNKNOWN_ACTION_TYPE", "不支持的 batch action type: " + type);
+        };
+    }
+
+    private record BatchPlacement(Block block, Team team, boolean usesResources, int x, int y) {}
+
+    private static BatchPlacement validateBatchPlacement(BridgeDispatcher dispatcher, Jval params, ResourceBudget budget) {
+        ensureInGame();
+        String blockName = JsonUtil.getString(params, "block", "").trim();
+        int x = JsonUtil.getInt(params, "x", -1);
+        int y = JsonUtil.getInt(params, "y", -1);
+        int rotation = normalizeRotation(JsonUtil.getInt(params, "rotation", 0));
+        boolean skipValidation = JsonUtil.getBool(params, "skipValidation", false);
+        boolean godMode = dispatcher.isGodMode();
+        if (skipValidation && !godMode) {
+            throw new BridgeDispatcher.BridgeException("GOD_MODE_REQUIRED", "skipValidation 仅在 godMode 开启后可用。");
+        }
+        Block block = requireBlock(blockName);
+        boolean remoteClient = ClientPlayerHandlers.shouldUsePlayerBuildQueue(godMode);
+        Unit playerUnit = remoteClient && Vars.player != null ? Vars.player.unit() : null;
+        if (remoteClient && (playerUnit == null || playerUnit.dead())) {
+            throw new BridgeDispatcher.BridgeException("NO_PLAYER_UNIT", "当前玩家尚未附着存活机体。");
+        }
+        Team team = remoteClient ? playerUnit.team() : resolveTeam(JsonUtil.getString(params, "team", ""));
+        if (remoteClient) {
+            if (budget.hasPlannedPlacement(x, y)) {
+                throw new BridgeDispatcher.BridgeException("ALREADY_PLANNED", "本批次已有方块计划占用该坐标。");
+            }
+            if (playerUnit.plans != null) {
+                for (BuildPlan plan : playerUnit.plans) {
+                    if (plan.x == x && plan.y == y && plan.block != null) {
+                        throw new BridgeDispatcher.BridgeException("ALREADY_PLANNED", "前台建造队列已有计划占用该坐标。");
+                    }
+                }
+            }
+        }
+        if (!skipValidation) {
+            Jval check = evaluatePlacement(block, team, x, y, rotation, godMode);
+            if (!check.get("canPlace").asBool()) {
+                String code = JsonUtil.getString(check, "reason", "INVALID_PLACE");
+                throw new BridgeDispatcher.BridgeException(code, JsonUtil.getString(check, "message", "建造预检未通过: " + code));
+            }
+        } else if (Vars.world.tile(x, y) == null) {
+            throw new BridgeDispatcher.BridgeException("OUT_OF_BOUNDS", "坐标超出地图范围: (" + x + ", " + y + ")");
+        }
+
+        boolean usesResources = !godMode && !Vars.state.rules.isInfiniteResources(team);
+        if (usesResources && !hasBudgetFor(budget, team, block)) {
+            throw new BridgeDispatcher.BridgeException(
+                "INSUFFICIENT_RESOURCES",
+                "按批次顺序扣减后，核心库存不足以接受方块 '" + block.name + "'。"
+            );
+        }
+        return new BatchPlacement(block, team, usesResources, x, y);
+    }
+
+    private static Jval singleTileDeconstruction(Jval action) {
+        if (!action.has("x") || !action.has("y") || action.get("x").isNull() || action.get("y").isNull()) {
+            throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "deconstruct action 需要 x 与 y 坐标。");
+        }
+        Jval params = JsonUtil.obj();
+        params.put("x", JsonUtil.getInt(action, "x", 0));
+        params.put("y", JsonUtil.getInt(action, "y", 0));
+        params.put("width", 1);
+        params.put("height", 1);
+        String team = JsonUtil.getString(action, "team", "");
+        if (!team.isBlank()) params.put("team", team);
+        return params;
+    }
+
+    private static Jval failedOperationResult(
+        BridgeDispatcher dispatcher,
+        String actionType,
+        Jval params,
+        String errorCode,
+        String errorMessage
+    ) {
+        String type = actionType == null || actionType.isBlank() ? "batch_action" : actionType;
+        Integer x = optionalInteger(params, "x");
+        Integer y = optionalInteger(params, "y");
+        if (x == null || y == null) {
+            x = null;
+            y = null;
+        }
+        String block = optionalString(params, "block");
+        String operationId = recordOperation(
+            dispatcher,
+            type,
+            new OperationTracker.Target(x, y, block == null || block.isBlank() ? null : block, null),
+            1
+        );
+        OPERATION_TRACKER.markFailed(operationId, errorCode, errorMessage);
+        Jval result = JsonUtil.obj();
+        result.put("ok", false);
+        result.put("errorCode", errorCode);
+        result.put("errorMessage", errorMessage);
+        addOperationFields(result, operationId, OperationTracker.Status.FAILED, 0, 0, 0, 1, false);
+        return result;
+    }
+
+    private static String actionType(Jval action) {
+        if (action == null || !action.isObject()) return "";
+        try {
+            return JsonUtil.getString(action, "type", "").trim().toLowerCase(Locale.ROOT);
+        } catch (RuntimeException e) {
+            return "";
+        }
+    }
+
+    private static Integer optionalInteger(Jval params, String key) {
+        if (params == null || !params.isObject() || !params.has(key)) return null;
+        try {
+            return JsonUtil.getInt(params, key, 0);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static String optionalString(Jval params, String key) {
+        if (params == null || !params.isObject() || !params.has(key)) return null;
+        try {
+            return JsonUtil.getString(params, key, "");
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static Jval failedActionResult(String operationId, String errorCode, String errorMessage, int acceptedCount) {
+        Jval result = trackedFailureResponse(operationId, errorCode, errorMessage, acceptedCount);
+        result.put("placed", false);
+        result.put("queued", false);
+        return result;
+    }
+
+    private static Jval trackedFailureResponse(String operationId, String errorCode, String errorMessage, int acceptedCount) {
+        OPERATION_TRACKER.markFailed(operationId, errorCode, errorMessage);
+        Jval result = JsonUtil.obj();
+        result.put("verified", false);
+        result.put("errorCode", errorCode);
+        result.put("errorMessage", errorMessage);
+        addOperationFields(result, operationId, OperationTracker.Status.FAILED, acceptedCount, 0, 0, 1, false);
+        return result;
+    }
+
+    private static String recordOperation(
+        BridgeDispatcher dispatcher,
+        String actionType,
+        OperationTracker.Target target,
+        int acceptedCount
+    ) {
+        BridgeDispatcher.SessionSnapshot session = dispatcher.getSessionSnapshot();
+        String worldSessionId = session == null ? "unknown-session" : session.worldSessionId();
+        Long tick = session == null ? null : session.tick();
+        return OPERATION_TRACKER.recordAccepted(actionType, worldSessionId, tick, target, Math.max(1, acceptedCount));
+    }
+
+    private static void addOperationFields(
+        Jval result,
+        String operationId,
+        OperationTracker.Status status,
+        int acceptedCount,
+        int queuedCount,
+        int completedCount,
+        int failedCount,
+        boolean verified
+    ) {
+        result.put("operationId", operationId);
+        result.put("status", status.name());
+        result.put("acceptedCount", acceptedCount);
+        result.put("queuedCount", queuedCount);
+        result.put("completedCount", completedCount);
+        result.put("failedCount", failedCount);
+        result.put("verified", verified);
+        result.put(
+            "ok",
+            status == OperationTracker.Status.COMPLETED
+                || status == OperationTracker.Status.QUEUED
+                || status == OperationTracker.Status.RUNNING
+        );
+    }
+
+    private static Jval unknownOperationResponse(String operationId, String errorCode, String errorMessage, int acceptedCount) {
+        OPERATION_TRACKER.markUnknown(operationId, errorCode, errorMessage);
+        Jval result = JsonUtil.obj();
+        result.put("errorCode", errorCode);
+        result.put("errorMessage", errorMessage);
+        addOperationFields(result, operationId, OperationTracker.Status.UNKNOWN, acceptedCount, 0, 0, 1, false);
+        return result;
+    }
+
+    private static boolean hasBudgetFor(ResourceBudget budget, Team team, Block block) {
+        Map<Item, Integer> costs = new HashMap<>();
+        for (ItemStack requirement : block.requirements) {
+            costs.merge(requirement.item, requirement.amount, Integer::sum);
+        }
+        for (Map.Entry<Item, Integer> cost : costs.entrySet()) {
+            if (budget.remaining(team, cost.getKey()) < cost.getValue()) return false;
+        }
+        return true;
+    }
+
+    private static String placementSummary(Team team, int rotation) {
+        return "team=" + team.name + ";rotation=" + rotation;
+    }
+
+    private static Team teamFromSummary(String summary) {
+        if (summary == null) return null;
+        for (String part : summary.split(";")) {
+            String value = part.trim();
+            if (!value.startsWith("team=")) continue;
+            String name = value.substring("team=".length()).trim();
+            for (Team team : Team.all) {
+                if (team.name.equalsIgnoreCase(name)) return team;
+            }
+            return null;
+        }
+        return null;
     }
 
     private static Jval canPlace(BridgeDispatcher dispatcher, Jval params) {
@@ -112,55 +619,84 @@ public final class ActionHandlers {
         boolean skipValidation = JsonUtil.getBool(params, "skipValidation", false);
         Team team = resolveTeam(JsonUtil.getString(params, "team", ""));
         Block block = requireBlock(blockName);
+        boolean remoteClient = ClientPlayerHandlers.shouldUsePlayerBuildQueue(dispatcher.isGodMode());
+        Team effectiveTeam = remoteClient && Vars.player != null ? Vars.player.team() : team;
+        String operationId = recordOperation(
+            dispatcher,
+            "place_block",
+            new OperationTracker.Target(x, y, block.name, placementSummary(effectiveTeam, rotation)),
+            1
+        );
 
         if (skipValidation && !dispatcher.isGodMode()) {
-            throw new BridgeDispatcher.BridgeException(
+            return failedActionResult(
+                operationId,
                 "GOD_MODE_REQUIRED",
-                "skipValidation 仅在 godMode 开启后可用。"
+                "skipValidation 仅在 godMode 开启后可用。",
+                0
             );
         }
 
         // 前台拟真模式（无论是单机战役还是联机房间）统一走本体机甲 BuildPlan 建造队列，飞过去真实激光施工！
-        if (ClientPlayerHandlers.shouldUsePlayerBuildQueue(dispatcher.isGodMode())) {
+        if (remoteClient) {
             Unit playerUnit = Vars.player == null ? null : Vars.player.unit();
             if (playerUnit == null || playerUnit.dead()) {
-                throw new BridgeDispatcher.BridgeException("NO_PLAYER_UNIT", "当前玩家尚未附着存活机体。");
+                return failedActionResult(operationId, "NO_PLAYER_UNIT", "当前玩家尚未附着存活机体。", 0);
             }
             Tile t = Vars.world.tile(x, y);
             if (t == null) {
-                throw new BridgeDispatcher.BridgeException("OUT_OF_BOUNDS", "坐标超出地图范围: (" + x + ", " + y + ")");
+                return failedActionResult(operationId, "OUT_OF_BOUNDS", "坐标超出地图范围: (" + x + ", " + y + ")", 0);
             }
-            if (Vars.state.isCampaign() && !block.unlockedNow()) {
-                return evaluatePlacement(block, Vars.player.team(), x, y, rotation, false);
-            }
-            if (!Build.validPlace(block, Vars.player.team(), x, y, rotation)) {
-                return evaluatePlacement(block, Vars.player.team(), x, y, rotation, false);
+            Jval check = evaluatePlacement(block, playerUnit.team(), x, y, rotation, false);
+            if (!check.get("canPlace").asBool()) {
+                String code = JsonUtil.getString(check, "reason", "INVALID_PLACE");
+                String message = JsonUtil.getString(check, "message", "建造预检未通过: " + code);
+                OPERATION_TRACKER.markFailed(operationId, code, message);
+                check.put("errorCode", code);
+                check.put("errorMessage", message);
+                check.put("placed", false);
+                check.put("queued", false);
+                check.put("verified", false);
+                addOperationFields(check, operationId, OperationTracker.Status.FAILED, 0, 0, 0, 1, false);
+                return check;
             }
             playerUnit.addBuild(new BuildPlan(x, y, rotation, block));
             ClientPlayerHandlers.enableBuildAutopilot();
+            OPERATION_TRACKER.markQueued(operationId);
 
             Jval queued = JsonUtil.obj();
-            queued.put("placed", true);
+            queued.put("placed", false);
             queued.put("queued", true);
+            queued.put("verified", false);
             queued.put("clientMode", true);
             queued.put("block", block.name);
             queued.put("x", x);
             queued.put("y", y);
             queued.put("rotation", rotation);
-            queued.put("team", Vars.player.team().name);
+            queued.put("team", playerUnit.team().name);
             queued.put("planQueueSize", playerUnit.plans == null ? 0 : playerUnit.plans.size);
+            addOperationFields(queued, operationId, OperationTracker.Status.QUEUED, 1, 1, 0, 0, false);
             return queued;
         }
 
         boolean godMode = dispatcher.isGodMode();
         Tile tile = Vars.world.tile(x, y);
         if (tile == null) {
-            throw new BridgeDispatcher.BridgeException("OUT_OF_BOUNDS", "坐标超出地图范围: (" + x + ", " + y + ")");
+            return failedActionResult(operationId, "OUT_OF_BOUNDS", "坐标超出地图范围: (" + x + ", " + y + ")", 0);
         }
 
         if (!skipValidation) {
             Jval check = evaluatePlacement(block, team, x, y, rotation, godMode);
             if (!check.get("canPlace").asBool()) {
+                String code = JsonUtil.getString(check, "reason", "INVALID_PLACE");
+                String message = JsonUtil.getString(check, "message", "建造预检未通过: " + code);
+                OPERATION_TRACKER.markFailed(operationId, code, message);
+                check.put("errorCode", code);
+                check.put("errorMessage", message);
+                check.put("placed", false);
+                check.put("queued", false);
+                check.put("verified", false);
+                addOperationFields(check, operationId, OperationTracker.Status.FAILED, 0, 0, 0, 1, false);
                 return check;
             }
         }
@@ -171,6 +707,15 @@ public final class ActionHandlers {
             CoreBlock.CoreBuild core = requireCore(team);
             if (!core.items.has(block.requirements)) {
                 Jval check = evaluatePlacement(block, team, x, y, rotation, false);
+                String code = JsonUtil.getString(check, "reason", "INSUFFICIENT_RESOURCES");
+                String message = JsonUtil.getString(check, "message", "核心库存不足，未接受建造。");
+                OPERATION_TRACKER.markFailed(operationId, code, message);
+                check.put("errorCode", code);
+                check.put("errorMessage", message);
+                check.put("placed", false);
+                check.put("queued", false);
+                check.put("verified", false);
+                addOperationFields(check, operationId, OperationTracker.Status.FAILED, 0, 0, 0, 1, false);
                 return check;
             }
             core.items.remove(block.requirements);
@@ -178,10 +723,30 @@ public final class ActionHandlers {
         }
 
         // 使用 Call.constructFinish 进行联机同步建造，确保所有人类玩家客户端实时看到
-        Call.constructFinish(tile, block, null, (byte) rotation, team, null);
+        try {
+            Call.constructFinish(tile, block, null, (byte) rotation, team, null);
+        } catch (RuntimeException e) {
+            Jval unknown = unknownOperationResponse(
+                operationId,
+                "PLACEMENT_OUTCOME_UNKNOWN",
+                e.getMessage() == null ? "建造调用异常结束，无法确认地图是否已变化。" : e.getMessage(),
+                1
+            );
+            unknown.put("placed", false);
+            unknown.put("queued", false);
+            return unknown;
+        }
+        boolean verified = tile.build != null && tile.build.block == block && tile.build.team == team;
+        if (verified) {
+            OPERATION_TRACKER.markCompleted(operationId, true);
+        } else {
+            OPERATION_TRACKER.markFailed(operationId, "PLACEMENT_NOT_VERIFIED", "建造调用返回后，目标 Tile 未读回匹配方块与阵营。");
+        }
 
         Jval res = JsonUtil.obj();
-        res.put("placed", true);
+        res.put("placed", verified);
+        res.put("queued", false);
+        res.put("verified", verified);
         res.put("block", block.name);
         res.put("x", x);
         res.put("y", y);
@@ -192,6 +757,20 @@ public final class ActionHandlers {
         if (block instanceof Drill d && tile.drop() != null) {
             res.put("expectedOre", tile.drop().name);
             res.put("canMineOre", d.canMine(tile));
+        }
+        addOperationFields(
+            res,
+            operationId,
+            verified ? OperationTracker.Status.COMPLETED : OperationTracker.Status.FAILED,
+            1,
+            0,
+            verified ? 1 : 0,
+            verified ? 0 : 1,
+            verified
+        );
+        if (!verified) {
+            res.put("errorCode", "PLACEMENT_NOT_VERIFIED");
+            res.put("errorMessage", "建造调用返回后，目标 Tile 未读回匹配方块与阵营。");
         }
         return res;
     }
@@ -221,24 +800,28 @@ public final class ActionHandlers {
         if (remoteClient && (playerUnit == null || playerUnit.dead())) {
             throw new BridgeDispatcher.BridgeException("NO_PLAYER_UNIT", "当前玩家尚未附着存活机体。");
         }
-        boolean godMode = !remoteClient && dispatcher.isGodMode();
-        boolean consume = !remoteClient && !godMode && !Vars.state.rules.isInfiniteResources(team);
+        if (remoteClient) team = playerUnit.team();
+        boolean godMode = dispatcher.isGodMode();
+        boolean enforceBudget = !godMode && !Vars.state.rules.isInfiniteResources(team);
+        boolean consume = !remoteClient && enforceBudget;
         CoreBlock.CoreBuild core = consume ? requireCore(team) : null;
-
-        if (Vars.state.isCampaign() && !godMode && !block.unlockedNow()) {
-            Jval locked = JsonUtil.obj();
-            locked.put("block", block.name);
-            locked.put("placedCount", 0);
-            locked.put("skippedCount", points.size());
-            locked.put("reason", "BLOCK_LOCKED");
-            locked.put("message", "方块 '" + block.name + "' 尚未在科技树中研究解锁，请先调用 research_tech。");
-            return locked;
-        }
+        String operationId = recordOperation(
+            dispatcher,
+            "place_line",
+            new OperationTracker.Target(x1, y1, block.name, "team=" + team.name + ";order=" + order),
+            1
+        );
 
         int placedCount = 0;
+        int acceptedCount = 0;
+        int queuedCount = 0;
+        int failedCount = 0;
+        boolean outcomeUnknown = false;
         int skippedCount = 0;
         Jval skipped = JsonUtil.arr();
+        Jval queued = JsonUtil.arr();
         int lastAutoRot = 0;
+        ResourceBudget budget = new ResourceBudget();
 
         for (int i = 0; i < points.size(); i++) {
             int cx = points.get(i)[0];
@@ -254,49 +837,104 @@ public final class ActionHandlers {
             Tile tile = Vars.world.tile(cx, cy);
             if (tile == null) {
                 skippedCount++;
+                failedCount++;
                 addSkipped(skipped, cx, cy, "OUT_OF_BOUNDS");
                 continue;
             }
-            if (!Build.validPlace(block, team, cx, cy, rot)) {
-                // 若该格已经是同款同朝向方块，直接视为已铺好（幂等）
-                if (tile.build != null && tile.build.team == team && tile.build.block == block) {
-                    skippedCount++;
-                    addSkipped(skipped, cx, cy, "ALREADY_SAME_BLOCK");
-                } else {
-                    skippedCount++;
-                    addSkipped(skipped, cx, cy, "INVALID_PLACE");
-                }
+            Jval check = evaluatePlacement(block, team, cx, cy, rot, godMode);
+            if (!check.get("canPlace").asBool()) {
+                String reason = JsonUtil.getString(check, "reason", "INVALID_PLACE");
+                skippedCount++;
+                failedCount++;
+                addSkipped(skipped, cx, cy, reason);
+                if ("INSUFFICIENT_RESOURCES".equals(reason)) break;
                 continue;
+            }
+            if (enforceBudget && !hasBudgetFor(budget, team, block)) {
+                skippedCount++;
+                failedCount++;
+                addSkipped(skipped, cx, cy, "INSUFFICIENT_RESOURCES");
+                break;
             }
             if (remoteClient) {
                 playerUnit.addBuild(new BuildPlan(cx, cy, rot, block));
-                placedCount++;
+                acceptedCount++;
+                queuedCount++;
+                budget.consume(team, block);
+                Jval row = JsonUtil.obj();
+                row.put("block", block.name);
+                row.put("x", cx);
+                row.put("y", cy);
+                row.put("rotation", rot);
+                row.put("queued", true);
+                queued.add(row);
                 continue;
-            }
-            if (consume && !core.items.has(block.requirements)) {
-                skippedCount++;
-                addSkipped(skipped, cx, cy, "INSUFFICIENT_RESOURCES");
-                break;
             }
             if (consume) {
                 core.items.remove(block.requirements);
             }
-            Call.constructFinish(tile, block, null, (byte) rot, team, null);
-            placedCount++;
+            acceptedCount++;
+            budget.consume(team, block);
+            try {
+                Call.constructFinish(tile, block, null, (byte) rot, team, null);
+            } catch (RuntimeException e) {
+                failedCount++;
+                outcomeUnknown = true;
+                addSkipped(skipped, cx, cy, "PLACEMENT_EXECUTION_FAILED");
+                break;
+            }
+            Tile completedTile = Vars.world.tile(cx, cy);
+            if (completedTile != null && completedTile.build != null
+                && completedTile.build.block == block && completedTile.build.team == team) {
+                placedCount++;
+            } else {
+                failedCount++;
+                addSkipped(skipped, cx, cy, "PLACEMENT_NOT_VERIFIED");
+            }
         }
 
-        if (remoteClient && placedCount > 0) {
-            ClientPlayerHandlers.enableBuildAutopilot();
+        if (remoteClient && queuedCount > 0) ClientPlayerHandlers.enableBuildAutopilot();
+
+        OperationTracker.Status status;
+        boolean verified = !remoteClient && failedCount == 0;
+        if (queuedCount > 0) {
+            OPERATION_TRACKER.markQueued(operationId);
+            status = OperationTracker.Status.QUEUED;
+        } else if (outcomeUnknown) {
+            OPERATION_TRACKER.markUnknown(operationId, "PLACEMENT_OUTCOME_UNKNOWN", "建造调用异常结束，无法确认全部地图结果。");
+            status = OperationTracker.Status.UNKNOWN;
+        } else if (acceptedCount == 0 || failedCount > 0) {
+            OPERATION_TRACKER.markFailed(operationId, "LINE_PARTIALLY_FAILED", "部分或全部路径点未能通过建造校验或读回确认。");
+            status = OperationTracker.Status.FAILED;
+        } else {
+            OPERATION_TRACKER.markCompleted(operationId, verified);
+            status = OperationTracker.Status.COMPLETED;
         }
 
         Jval res = JsonUtil.obj();
         res.put("block", block.name);
         res.put("totalPoints", points.size());
         res.put("placedCount", placedCount);
+        res.put("acceptedCount", acceptedCount);
+        res.put("queuedCount", queuedCount);
+        res.put("completedCount", placedCount);
+        res.put("failedCount", failedCount);
+        res.put("operationId", operationId);
+        res.put("status", status.name());
+        res.put("verified", verified);
+        res.put("ok", failedCount == 0);
         res.put("skippedCount", skippedCount);
         res.put("clientMode", remoteClient);
         res.put("order", order);
         res.put("skipped", skipped);
+        res.put("queued", queued);
+        if (outcomeUnknown) {
+            res.put("errorCode", "PLACEMENT_OUTCOME_UNKNOWN");
+            res.put("errorMessage", "建造调用异常结束，无法确认全部地图结果。");
+        } else if (failedCount > 0) {
+            res.put("errorCode", "LINE_PARTIALLY_FAILED");
+            res.put("errorMessage", "部分路径点未通过建造校验或读回确认；详见 skipped。");
+        }
         return res;
     }
 
@@ -322,10 +960,21 @@ public final class ActionHandlers {
         boolean godMode = !remoteClient && dispatcher.isGodMode();
         Teams.TeamData td = Vars.state.teams.get(team);
         CoreBlock.CoreBuild core = (td != null && td.hasCore()) ? td.core() : null;
+        String operationId = recordOperation(
+            dispatcher,
+            "deconstruct_area",
+            new OperationTracker.Target(x, y, null, "team=" + team.name + ";width=" + width + ";height=" + height),
+            1
+        );
 
         IntSet seenBuilds = new IntSet();
         int removedCount = 0;
+        int acceptedCount = 0;
+        int queuedCount = 0;
+        int failedCount = 0;
+        boolean outcomeUnknown = false;
         Jval removed = JsonUtil.arr();
+        Jval queued = JsonUtil.arr();
 
         for (int ty = y; ty < y + height; ty++) {
             for (int tx = x; tx < x + width; tx++) {
@@ -333,8 +982,14 @@ public final class ActionHandlers {
                 if (tile == null || tile.build == null) continue;
                 Building b = tile.build;
                 if (!seenBuilds.add(b.id)) continue;
-                if (b.team != team && !godMode) continue;
-                if (!godMode && !Build.validBreak(team, b.tileX(), b.tileY())) continue;
+                if (b.team != team && !godMode) {
+                    failedCount++;
+                    continue;
+                }
+                if (!godMode && !Build.validBreak(team, b.tileX(), b.tileY())) {
+                    failedCount++;
+                    continue;
+                }
 
                 Block oldBlock = b.block;
                 int bx = b.tileX();
@@ -342,47 +997,91 @@ public final class ActionHandlers {
 
                 if (remoteClient) {
                     playerUnit.addBuild(new BuildPlan(bx, by));
-                    ClientPlayerHandlers.enableBuildAutopilot();
-                    removedCount++;
+                    acceptedCount++;
+                    queuedCount++;
                     Jval row = JsonUtil.obj();
                     row.put("block", oldBlock.name);
                     row.put("x", bx);
                     row.put("y", by);
-                    row.put("queuedBreak", true);
-                    removed.add(row);
+                    row.put("queued", true);
+                    queued.add(row);
                     continue;
                 }
 
-                // 拟真模式下按原版 50% 返还建造成本到核心
-                if (!godMode && core != null && !Vars.state.rules.isInfiniteResources(team)) {
-                    for (ItemStack req : oldBlock.requirements) {
-                        int refund = Math.max(0, Math.round(req.amount * 0.5f));
-                        if (refund > 0) {
-                            int space = Math.max(0, core.storageCapacity - core.items.get(req.item));
-                            if (space > 0) {
-                                core.items.add(req.item, Math.min(refund, space));
+                acceptedCount++;
+                try {
+                    Call.deconstructFinish(b.tile, oldBlock, null);
+                } catch (RuntimeException e) {
+                    failedCount++;
+                    outcomeUnknown = true;
+                    continue;
+                }
+                Tile after = Vars.world.tile(bx, by);
+                if (after == null || after.build != b || after.build.block != oldBlock) {
+                    removedCount++;
+                    // 仅在权威端确认拆除后按原版规则返还一半建造成本。
+                    if (!godMode && core != null && !Vars.state.rules.isInfiniteResources(team)) {
+                        for (ItemStack req : oldBlock.requirements) {
+                            int refund = Math.max(0, Math.round(req.amount * 0.5f));
+                            if (refund > 0) {
+                                int space = Math.max(0, core.storageCapacity - core.items.get(req.item));
+                                if (space > 0) {
+                                    core.items.add(req.item, Math.min(refund, space));
+                                }
                             }
                         }
                     }
+                    Jval row = JsonUtil.obj();
+                    row.put("block", oldBlock.name);
+                    row.put("x", bx);
+                    row.put("y", by);
+                    removed.add(row);
+                } else {
+                    failedCount++;
                 }
-
-                Call.deconstructFinish(b.tile, oldBlock, null);
-                removedCount++;
-                Jval row = JsonUtil.obj();
-                row.put("block", oldBlock.name);
-                row.put("x", bx);
-                row.put("y", by);
-                removed.add(row);
             }
+        }
+
+        if (remoteClient && queuedCount > 0) ClientPlayerHandlers.enableBuildAutopilot();
+        OperationTracker.Status status;
+        boolean verified = !remoteClient && failedCount == 0;
+        if (queuedCount > 0) {
+            OPERATION_TRACKER.markQueued(operationId);
+            status = OperationTracker.Status.QUEUED;
+        } else if (outcomeUnknown) {
+            OPERATION_TRACKER.markUnknown(operationId, "DECONSTRUCT_OUTCOME_UNKNOWN", "拆除调用异常结束，无法确认全部地图结果。");
+            status = OperationTracker.Status.UNKNOWN;
+        } else if (failedCount > 0) {
+            OPERATION_TRACKER.markFailed(operationId, "DECONSTRUCT_PARTIALLY_FAILED", "部分拆除目标未能通过阵营/可拆除校验或读回确认。");
+            status = OperationTracker.Status.FAILED;
+        } else {
+            OPERATION_TRACKER.markCompleted(operationId, verified);
+            status = OperationTracker.Status.COMPLETED;
         }
 
         Jval res = JsonUtil.obj();
         res.put("removedCount", removedCount);
+        res.put("acceptedCount", acceptedCount);
+        res.put("queuedCount", queuedCount);
+        res.put("completedCount", removedCount);
+        res.put("failedCount", failedCount);
+        res.put("operationId", operationId);
+        res.put("status", status.name());
+        res.put("verified", verified);
+        res.put("ok", failedCount == 0);
         res.put("removed", removed);
+        res.put("queued", queued);
+        if (outcomeUnknown) {
+            res.put("errorCode", "DECONSTRUCT_OUTCOME_UNKNOWN");
+            res.put("errorMessage", "拆除调用异常结束，无法确认全部地图结果。");
+        } else if (failedCount > 0) {
+            res.put("errorCode", "DECONSTRUCT_PARTIALLY_FAILED");
+            res.put("errorMessage", "部分拆除目标未能通过阵营/可拆除校验或读回确认。");
+        }
         return res;
     }
 
-    private static Jval configureBlock(Jval params) {
+    private static Jval configureBlock(BridgeDispatcher dispatcher, Jval params) {
         ensureInGame();
         int x = JsonUtil.getInt(params, "x", -1);
         int y = JsonUtil.getInt(params, "y", -1);
@@ -395,20 +1094,81 @@ public final class ActionHandlers {
 
         Building b = tile.build;
         Object cfg = parseConfigValue(valueSpec);
-        if (ClientPlayerHandlers.isRemoteClientMode()) {
-            Call.tileConfig(Vars.player, b, cfg);
-        } else {
+        String operationId = recordOperation(
+            dispatcher,
+            "configure_block",
+            new OperationTracker.Target(x, y, b.block.name, "team=" + b.team.name),
+            1
+        );
+        try {
+            if (ClientPlayerHandlers.isRemoteClientMode()) {
+                try {
+                    Call.tileConfig(Vars.player, b, cfg);
+                } catch (RuntimeException e) {
+                    Jval unknown = unknownOperationResponse(
+                        operationId,
+                        "CONFIGURE_OUTCOME_UNKNOWN",
+                        e.getMessage() == null ? "配置网络包异常结束，无法确认权威状态。" : e.getMessage(),
+                        1
+                    );
+                    unknown.put("configured", false);
+                    return unknown;
+                }
+                OPERATION_TRACKER.markRunning(operationId);
+                Jval res = JsonUtil.obj();
+                res.put("configured", false);
+                res.put("accepted", true);
+                res.put("verified", false);
+                res.put("block", b.block.name);
+                res.put("x", b.tileX());
+                res.put("y", b.tileY());
+                res.put("valueApplied", valueSpec);
+                res.put("currentConfig", String.valueOf(b.config()));
+                res.put("message", "配置网络包已发送，等待权威端读回确认。");
+                addOperationFields(res, operationId, OperationTracker.Status.RUNNING, 1, 0, 0, 0, false);
+                return res;
+            }
             b.configureAny(cfg);
+        } catch (RuntimeException e) {
+            Jval unknown = unknownOperationResponse(
+                operationId,
+                "CONFIGURE_OUTCOME_UNKNOWN",
+                e.getMessage() == null ? "配置调用异常结束，无法确认权威状态。" : e.getMessage(),
+                1
+            );
+            unknown.put("configured", false);
+            return unknown;
         }
 
+        Object currentConfig = b.config();
+        boolean verified = java.util.Objects.equals(currentConfig, cfg);
+        if (verified) {
+            OPERATION_TRACKER.markCompleted(operationId, true);
+        } else {
+            OPERATION_TRACKER.markFailed(operationId, "CONFIGURE_NOT_VERIFIED", "配置调用返回后，建筑未读回目标配置值。");
+        }
         Jval res = JsonUtil.obj();
-        res.put("configured", true);
+        res.put("configured", verified);
+        res.put("verified", verified);
         res.put("block", b.block.name);
         res.put("x", b.tileX());
         res.put("y", b.tileY());
         res.put("valueApplied", valueSpec);
-        Object curCfg = b.config();
-        res.put("currentConfig", curCfg == null ? "" : String.valueOf(curCfg));
+        res.put("currentConfig", currentConfig == null ? "" : String.valueOf(currentConfig));
+        addOperationFields(
+            res,
+            operationId,
+            verified ? OperationTracker.Status.COMPLETED : OperationTracker.Status.FAILED,
+            1,
+            0,
+            verified ? 1 : 0,
+            verified ? 0 : 1,
+            verified
+        );
+        if (!verified) {
+            res.put("errorCode", "CONFIGURE_NOT_VERIFIED");
+            res.put("errorMessage", "配置调用返回后，建筑未读回目标配置值。");
+        }
         return res;
     }
 
