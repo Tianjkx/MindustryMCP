@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 30 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 13
+ACTIVE: 1 · WAITING_GATE2: 30 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 14
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ ACTIVE: 2 · WAITING_GATE2: 30 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 
 | KNW | KNW-02-03 | 5 类 TMI 兼容性回归测试与安全降级验证 | WAITING_GATE2 | 未过门 2 |
 | LIC | LIC-01-01 | 盘点 npm/gradle 锁定版本与传递依赖许可证树并更新 THIRD_PARTY_NOTICES.md | DONE |  |
 | LIC | LIC-01-02 | 补齐 9 个社区参考仓固定 commit SHA 与许可证原文核查记录 | DONE |  |
-| LIC | LIC-01-03 | 核查 schematics-library 来源并制定合法获取或本地重建指南 | ACTIVE | t3/1f39cb71 |
+| LIC | LIC-01-03 | 核查 schematics-library 来源并制定合法获取或本地重建指南 | DONE |  |
 | LOG | LOG-01-01 | 定义标准异常诊断信封（已确认 vs 推测原因分离） | WAITING_GATE2 | 未过门 2 |
 | LOG | LOG-01-02 | 扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测 | WAITING_GATE2 | 未过门 2 |
 | LOG | LOG-01-03 | 工业诊断回归夹具与定位原因实测验证 | WAITING_GATE2 | 未过门 2 |
