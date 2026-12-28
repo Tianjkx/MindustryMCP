@@ -102,7 +102,7 @@
         {
           "cardId": "CMP-02-01",
           "title": "可选物流寻路与桥道容量分析（默认仅预览不放置）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave6-cmp-ben-plan.md",
           "dependsOn": [
             "LOG-01-02"
@@ -114,13 +114,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:a3187c2463a465fc4c2d5773e2722753e8f4510e004d4a9c25d9ed6b41b6bb5d",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-logistics-route-anal-ec8a522f4da0c22e",
-            "branch": "t3/logistics-route-analyzer"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "d9f960b4ddc87747a967cfd5cb321c732d534560",
+            "commits": [
+              "a308fb3437c66c15085e8881bd4bffe32e4f3b47",
+              "d9f960b4ddc87747a967cfd5cb321c732d534560"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (BUILD SUCCESSFUL, tmiSelfCheck OK)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave6-cmp-ben-gate2.md",
+              "docs/plans/draft/wave6-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:24:30.600029Z",
-          "evidence": null,
           "blocker": null
         },
         {
