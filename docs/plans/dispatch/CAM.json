@@ -16,35 +16,96 @@
     {
       "pkgId": "CAM-01",
       "subsetId": "CAM-FIDELITY",
-      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
-      "reviewDoc": null,
+      "planDoc": "docs/plans/draft/cam-01-forensics.md",
+      "reviewDoc": "docs/plans/cam-01-gate2.md",
       "goal": "冰冻森林回档异常取证与战役回归",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "45b6af676fee0c7efa97af8cebb796868863ae71:docs/plans/cam-01-gate2.md#cam-01",
+        "approvedPlanBlob": "df72f82167e474ddc3656d463bdd75b9c267753b",
+        "approvals": [
+          {
+            "cardId": "CAM-01-01",
+            "writeSetDigest": "6adf19555ffb614006f0b1afb746c3ee426b2e1c928db8795984042f796337cd"
+          },
+          {
+            "cardId": "CAM-01-02",
+            "writeSetDigest": "1703491465bf211e384119c5340908eaaa2e5cf963ab85178ab4e51cc1386f3c"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "CAM-01-01",
           "title": "隔离复现并定性冰冻森林回档波次计数异常与误占领根因",
-          "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "state": "DONE",
+          "from": "docs/plans/draft/cam-01-forensics.md",
           "dependsOn": [
             "BRG-01-02"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "docs/plans/draft/cam-01-forensics.md",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "a5621566fe97d98b81dfa76e56032c664ac8c4f7",
+            "commits": [
+              "a5621566fe97d98b81dfa76e56032c664ac8c4f7"
+            ],
+            "checks": [
+              {
+                "command": "readonly .msav metadata + SaveIO/Logic.play bytecode audit",
+                "exitCode": 0,
+                "ref": "3-real-bugs-confirmed"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/cam-01-forensics.md",
+              "docs/plans/cam-01-gate2.md"
+            ]
+          },
           "blocker": null
         },
         {
           "cardId": "CAM-01-02",
           "title": "针对已证实根因合法修复或告警隔离（禁篡改波次计数）",
           "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "from": "docs/plans/draft/cam-01-forensics.md",
           "dependsOn": [
             "CAM-01-01"
           ],
-          "exactWriteSet": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/polish-and-win-ff.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/fix-dropzone-and-win-ff.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/spawncamp-ff-win.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/build-ff-fort.mjs",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
