@@ -12,7 +12,7 @@
 
 **五条核心架构约束**：
 
-1. **保留底层原子操作，区分「学习轨道」与「宏对照轨道」**：不在策略层硬编码高级布局，也不依赖高层宏工具掩盖模型规划短板。在评估和技能验证中显式记录 `toolProfile`（`atomic` / `hybrid` / `macro`）。
+1. **保留底层原子操作，区分「学习轨道」与「宏对照轨道」**：不在策略层硬编码高级布局，也不依赖高层宏工具掩盖模型规划短板。在评估和技能验证中显式记录 `toolProfile`（`atomic` / `computed` / `macro`）。
 2. **文件即记忆，最小闭环优先（MVP）**：全部长期状态使用纯 Markdown + JSON 存储，不引入向量数据库、图数据库、自动蒸馏框架或多 Agent 编排器。
 3. **事实唯一来源（Single Source of Truth）**：建筑属性、配方、产能、红圈半径（`rules.dropZoneRadiusTiles`）一律从 Mindustry v8 (160.9) 游戏引擎通过 MCP 实时查询获取，**严禁将未经实测的记忆数值写入公式或技能**。
 4. **验收优先于总结**：只有通过客观指标验收（`VERIFIED`）的工程才允许被战略层视为可用资产；只有通过多场景与新会话盲测的经验才允许从「候选技能」升格为「正式技能」。
@@ -161,7 +161,7 @@ name: 矿簇梳状集运
 version: 1.0.0
 status: candidate          # candidate | verified | formal | needs_revision | deprecated
 category: 01-mining        # 01-mining .. 08-campaign
-tool_profile: atomic       # 验证该技能时使用的工具级别：atomic | hybrid | macro
+tool_profile: atomic       # 验证该技能时使用的工具级别：atomic | computed | macro
 source:
   - groundZero
   - frozenForest
@@ -338,7 +338,7 @@ updated_at: "2026-12-27"
 - [ ] **2.3 实现战备验收规则与 `agent-runner/src/emergencyGuard.ts`**（`EMERGENCY_MODE` 触发、压栈暂停、解除后恢复）
 - [ ] **2.4 实现 `agent-runner/src/memoryStore.ts` 与任务检查点**（读写 `world_state/`、`tasks/active-task.json`、`tasks/checkpoints/`）
 - [ ] **2.5 支持新会话恢复与差异校准**（重启 `agent-runner` 后读取检查点并对比实时 MCP 状态，失配工程自动退回待验证）
-- [ ] **2.6 补齐 `agent-runner` 的 `toolProfile` 开关**（`atomic` / `hybrid` / `macro`，隔离课程学习与宏基线）
+- [ ] **2.6 补齐 `agent-runner` 的 `toolProfile` 开关**（`atomic` / `computed` / `macro`，隔离课程学习与宏基线）
 
 **阶段验收**：
 - 模拟构造「有钻头但无传送带」「有压缩机但 `router` 倒流堵死」「炮台在红圈内或 0 弹药」3 类缺陷，状态机必须拒绝升格为 `VERIFIED`；
@@ -394,7 +394,7 @@ updated_at: "2026-12-27"
 ### 8.2 自动采集指标与 7 维评分
 
 **`evaluation/runs.jsonl` 每局自动记录字段**：
-- 基础元数据：`runId`、`timestamp`、`model`、`toolProfile`（`atomic`/`hybrid`/`macro`）、`memoryMode`（`none`/`readonly`/`learning`）、`sector`、`testType`、`episodeCount`
+- 基础元数据：`runId`、`timestamp`、`model`、`toolProfile`（`atomic`/`computed`/`macro`）、`memoryMode`（`none`/`readonly`/`learning`）、`sector`、`testType`、`episodeCount`
 - 客观结果：`captured`（通关布尔值）、`waveReached`、`humanInterventions`（人类干预次数）、`durationSec`
 - 工程质量：`deconstructReworkRate`（拆除重建率）、`factoryActiveRatio`（工厂有效运行率）、`oreUtilizationRate`（矿格利用率）、`avgRecoverySec`（故障平均恢复时间）
 - 成本效率：`toolCallsTotal`、`invalidToolCallRate`、`promptTokens`、`completionTokens`、`estimatedCost`、`skillsUsed`、`skillReproPassRate`

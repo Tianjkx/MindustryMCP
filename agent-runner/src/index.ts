@@ -3,11 +3,24 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import {
+  GodModeViolationError,
+  assertNoGodMode,
+  checkToolAccess,
+  isToolAllowed,
+  loadToolProfileConfig,
+  normalizeMaxSteps,
+  parseToolProfile,
+  resolveProfileTools,
+  type ToolProfileName,
+} from "./toolProfiles.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, "..", "..");
 const mcpEntry = path.join(repoRoot, "mcp-server", "dist", "index.js");
+
+const DEFAULT_LLM_TIMEOUT_MS = 120_000;
 
 /** 轻量加载 .env 文件（不覆盖已存在的环境变量）。 */
 async function loadDotEnv(filePath: string): Promise<void> {
@@ -53,50 +66,16 @@ interface ChatMessage {
   name?: string;
 }
 
-/** 仅向自主 Agent 暴露最实用且防爆上下文的常用工具子集。 */
-const ALLOWED_TOOLS = new Set([
-  "get_status",
-  "get_game_state",
-  "get_resources",
-  "get_map_overview",
-  "query_area",
-  "get_buildings",
-  "get_units",
-  "get_threats",
-  "get_content_info",
-  "get_tech_tree",
-  "research_tech",
-  "dismiss_hints",
-  "route_conveyor",
-  "auto_mine_vein",
-  "inspect_logistics",
-  "search_schematic_library",
-  "place_library_schematic",
-  "can_place",
-  "place_block",
-  "place_line",
-  "deconstruct_area",
-  "configure_block",
-  "write_logic",
-  "read_logic",
-  "link_logic",
-  "send_chat",
-  "get_chat_history",
-  "wait_ticks",
+/** 宿主允许在生命周期流程（启动/进服/开场/退出）调用的工具集合，与模型 tool_call 路径严格分离。 */
+const HOST_LIFECYCLE_ALLOWED_TOOLS = new Set([
+  "launch_server",
+  "launch_client",
+  "load_map",
+  "join_server",
+  "leave_server",
+  "stop_runtime",
   "player_status",
-  "player_move",
-  "player_mine",
-  "player_stop",
-  "get_build_plans",
-  "clear_build_plans",
-  "player_transfer_items",
-  "player_shoot_at",
-  "avatar_spawn",
-  "avatar_status",
-  "avatar_move",
-  "avatar_mine",
-  "command_units",
-  "save_game",
+  "send_chat",
 ]);
 
 function sleep(ms: number): Promise<void> {
@@ -117,7 +96,68 @@ function parseArgs(argv: string[]): Record<string, string> {
   return out;
 }
 
-/** 调用任意 OpenAI 兼容 /chat/completions 接口。 */
+/** 校验 LLM 请求超时毫秒数，必须为正整数。 */
+function normalizeTimeoutMs(raw: unknown): number {
+  const str = typeof raw === "string" ? raw.trim() : String(raw ?? "");
+  if (str === "" || !/^\d+$/.test(str)) {
+    throw new RangeError(`[INVALID_LLM_TIMEOUT_MS] 非法 LLM_TIMEOUT_MS: "${String(raw)}"，必须为正整数毫秒。`);
+  }
+  const value = Number(str);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new RangeError(`[INVALID_LLM_TIMEOUT_MS] 非法 LLM_TIMEOUT_MS: "${String(raw)}"，必须为正整数毫秒。`);
+  }
+  return value;
+}
+
+/** 从 MCP callTool 返回值中提取文本块数组。 */
+function extractTextBlocks(toolRes: unknown): string[] {
+  const content = (toolRes as { content?: Array<{ type?: string; text?: string }> })?.content;
+  if (!Array.isArray(content)) return [];
+  return content
+    .filter((c) => c.type === "text" && typeof c.text === "string" && c.text.length > 0)
+    .map((c) => c.text as string);
+}
+
+/** 对工具返回的 JSON 文本执行 godMode 污染审计，发现 godMode=true 立即抛错中止。 */
+function auditToolResponseForGodMode(textBlocks: readonly string[], source: string): void {
+  for (const block of textBlocks) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(block);
+    } catch {
+      continue;
+    }
+    assertNoGodMode(parsed, source);
+  }
+  if (textBlocks.length > 1) {
+    let combined: unknown;
+    try {
+      combined = JSON.parse(textBlocks.join("\n"));
+    } catch {
+      return;
+    }
+    assertNoGodMode(combined, source);
+  }
+}
+
+/** 宿主专用的生命周期工具调用入口，严禁被模型 tool_call 路径复用。 */
+async function callHostLifecycleTool(
+  mcp: Client,
+  toolName: string,
+  args: Record<string, unknown>,
+  options: { auditGodMode?: boolean } = {},
+) {
+  if (!HOST_LIFECYCLE_ALLOWED_TOOLS.has(toolName)) {
+    throw new Error(`[HOST_LIFECYCLE_VIOLATION] 不允许的宿主生命周期调用: ${toolName}`);
+  }
+  const res = await mcp.callTool({ name: toolName, arguments: args });
+  if (options.auditGodMode !== false) {
+    auditToolResponseForGodMode(extractTextBlocks(res), `host:${toolName}`);
+  }
+  return res;
+}
+
+/** 调用任意 OpenAI 兼容 /chat/completions 接口，带 AbortController 超时保护。 */
 async function callOpenAiChat(
   baseUrl: string,
   apiKey: string,
@@ -125,46 +165,62 @@ async function callOpenAiChat(
   messages: ChatMessage[],
   tools: OpenAiToolDef[],
   temperature: number,
+  timeoutMs: number = DEFAULT_LLM_TIMEOUT_MS,
 ) {
   const endpoint = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
-  const resp = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      tools,
-      tool_choice: "auto",
-      temperature,
-    }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort(new Error(`LLM API 请求超时 (${timeoutMs}ms)`));
+  }, timeoutMs);
 
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => "");
-    throw new Error(`LLM API 请求失败 (${resp.status}): ${errText.slice(0, 500)}`);
-  }
+  try {
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        tools,
+        tool_choice: "auto",
+        temperature,
+      }),
+      signal: controller.signal,
+    });
 
-  const data = (await resp.json()) as {
-    choices?: Array<{
-      message?: {
-        role?: string;
-        content?: string | null;
-        tool_calls?: Array<{
-          id: string;
-          type: "function";
-          function: { name: string; arguments: string };
-        }>;
-      };
-    }>;
-  };
-  const msg = data.choices?.[0]?.message;
-  if (!msg) {
-    throw new Error(`LLM API 未返回有效消息: ${JSON.stringify(data).slice(0, 400)}`);
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      throw new Error(`LLM API 请求失败 (${resp.status}): ${errText.slice(0, 500)}`);
+    }
+
+    const data = (await resp.json()) as {
+      choices?: Array<{
+        message?: {
+          role?: string;
+          content?: string | null;
+          tool_calls?: Array<{
+            id: string;
+            type: "function";
+            function: { name: string; arguments: string };
+          }>;
+        };
+      }>;
+    };
+    const msg = data.choices?.[0]?.message;
+    if (!msg) {
+      throw new Error(`LLM API 未返回有效消息: ${JSON.stringify(data).slice(0, 400)}`);
+    }
+    return msg;
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new Error(`LLM API 请求超时 (${timeoutMs}ms): ${endpoint}`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return msg;
 }
 
 /** 保持系统提示词 + 最近 N 条消息，并确保不截断成孤立的 tool 消息。 */
@@ -178,10 +234,10 @@ function trimMessages(messages: ChatMessage[], maxKeep: number): ChatMessage[] {
   return [system, ...tail];
 }
 
-function buildSystemPrompt(mode: string, playerName: string): string {
+function buildSystemPrompt(mode: string, playerName: string, toolProfile: ToolProfileName): string {
   const base = [
     `你是正在游玩原版 Mindustry v8 (160.9) 的自主 AI 玩家，名字叫 ${playerName}。`,
-    "你处于拟真模式（无作弊特权），严格遵守核心资源、地形与建造距离约束。",
+    `你处于拟真模式（godMode=false，allowCheatTools=false，无作弊特权），当前工具轨道为 toolProfile=${toolProfile}，严格遵守核心资源、地形与建造距离约束。`,
     "坐标系原点 (0,0) 在左下角，x 向右递增，y 向上递增；朝向 0=东, 1=北, 2=西, 3=南。",
     "标准 Serpulo 生存与战役实战铁律（来自 skills/mindustry-player/SKILL.md）：",
     "1. 先观察局势：get_status / get_resources / get_map_overview / get_threats / get_chat_history；战役先 dismiss_hints 并确认未 paused。",
@@ -203,6 +259,15 @@ async function main() {
   await loadDotEnv(path.join(repoRoot, "agent-runner", ".env"));
   const args = parseArgs(process.argv.slice(2));
 
+  const profileConfig = loadToolProfileConfig();
+  const toolProfile = parseToolProfile(
+    args["tool-profile"] ?? process.env.TOOL_PROFILE,
+    profileConfig.defaultProfile,
+  );
+  // 拟真评测硬红线：默认严格关闭作弊模式与作弊工具
+  const godMode = false;
+  const allowCheatTools = false;
+
   const baseUrl = args["base-url"] ?? process.env.OPENAI_BASE_URL ?? "http://127.0.0.1:11434/v1";
   const apiKey = args["api-key"] ?? process.env.OPENAI_API_KEY ?? "ollama";
   const model = args.model ?? process.env.MODEL ?? "qwen2.5:14b";
@@ -211,15 +276,21 @@ async function main() {
   const host = args.host ?? process.env.TARGET_HOST ?? "127.0.0.1";
   const port = Number(args.port ?? process.env.TARGET_PORT ?? "6567");
   const soloMap = args.map ?? process.env.SOLO_MAP ?? "Ancient Caldera";
-  const maxSteps = Number(args["max-steps"] ?? process.env.MAX_STEPS ?? "40");
+  const maxSteps = normalizeMaxSteps(args["max-steps"] ?? process.env.MAX_STEPS ?? "40");
+  const llmTimeoutMs = normalizeTimeoutMs(
+    args["llm-timeout-ms"] ?? process.env.LLM_TIMEOUT_MS ?? String(DEFAULT_LLM_TIMEOUT_MS),
+  );
   const stepDelayMs = Number(process.env.STEP_DELAY_MS ?? "1500");
   const maxHistory = Number(process.env.MAX_HISTORY_MESSAGES ?? "24");
   const temperature = Number(process.env.TEMPERATURE ?? "0.2");
   const enableVision = (args.vision ?? process.env.ENABLE_VISION ?? "false").toLowerCase() === "true";
   const keepOpen = args["keep-open"] === "true";
 
+  const allowOptions = { enableVision, allowCheatTools };
+  const expectedProfileTools = resolveProfileTools(profileConfig, toolProfile, allowOptions);
+
   console.log(
-    `[agent-runner] 启动 | model=${model} | baseUrl=${baseUrl} | mode=${mode} | name=${playerName}`,
+    `[agent-runner] 启动 | model=${model} | baseUrl=${baseUrl} | mode=${mode} | name=${playerName} | toolProfile=${toolProfile} | vision=${enableVision} | allowCheatTools=${allowCheatTools} | godMode=${godMode} | maxSteps=${maxSteps} | llmTimeoutMs=${llmTimeoutMs}`,
   );
 
   const transport = new StdioClientTransport({
@@ -233,8 +304,13 @@ async function main() {
   const shutdown = async () => {
     console.log("\n[agent-runner] 正在退出...");
     if (!keepOpen) {
-      await mcp.callTool({ name: "leave_server", arguments: {} }).catch(() => {});
-      await mcp.callTool({ name: "stop_runtime", arguments: { target: "all" } }).catch(() => {});
+      await callHostLifecycleTool(mcp, "leave_server", {}, { auditGodMode: false }).catch(() => {});
+      await callHostLifecycleTool(
+        mcp,
+        "stop_runtime",
+        { target: "all" },
+        { auditGodMode: false },
+      ).catch(() => {});
     }
     await mcp.close().catch(() => {});
     process.exit(0);
@@ -242,10 +318,10 @@ async function main() {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 
-  // 1. 拉取工具列表并转换为 OpenAI function tools 格式
+  // 1. 拉取工具列表并严格按 toolProfile 白名单过滤后暴露给模型
   const listed = await mcp.listTools();
   const openAiTools: OpenAiToolDef[] = listed.tools
-    .filter((t) => ALLOWED_TOOLS.has(t.name) || (enableVision && t.name === "capture_viewport"))
+    .filter((t) => isToolAllowed(profileConfig, toolProfile, t.name, allowOptions))
     .map((t) => ({
       type: "function",
       function: {
@@ -254,19 +330,21 @@ async function main() {
         parameters: (t.inputSchema as Record<string, unknown>) ?? { type: "object", properties: {} },
       },
     }));
-  console.log(`[agent-runner] 已加载 ${openAiTools.length} 个 MCP 工具供 LLM 调度。`);
+  console.log(
+    `[agent-runner] 已加载 ${openAiTools.length}/${expectedProfileTools.length} 个 ${toolProfile} 轨道 MCP 工具供 LLM 调度。`,
+  );
 
-  // 2. 启动隔离运行环境并进服 / 开图
+  // 2. 宿主生命周期流程：启动隔离运行环境并进服 / 开图（与模型 tool_call 路径分离）
   if (mode === "coop") {
-    await mcp.callTool({ name: "launch_client", arguments: { godMode: false } });
-    await mcp.callTool({ name: "join_server", arguments: { host, port, name: playerName } });
+    await callHostLifecycleTool(mcp, "launch_client", { godMode });
+    await callHostLifecycleTool(mcp, "join_server", { host, port, name: playerName });
     console.log(`[agent-runner] 正在以 ${playerName} 加入 ${host}:${port}...`);
 
     let connected = false;
     for (let i = 0; i < 40; i++) {
-      const res = await mcp.callTool({ name: "player_status", arguments: {} });
-      const text = (res.content as Array<{ text?: string }>)?.[0]?.text ?? "{}";
-      const parsed = JSON.parse(text);
+      const res = await callHostLifecycleTool(mcp, "player_status", {});
+      const text = extractTextBlocks(res)[0] ?? "{}";
+      const parsed = JSON.parse(text) as Record<string, unknown>;
       if (parsed.isRemoteClient && parsed.inGame && parsed.hasUnit) {
         connected = true;
         break;
@@ -276,19 +354,18 @@ async function main() {
     if (!connected) {
       throw new Error(`加入服务器 ${host}:${port} 超时，请确认房间已开启且版本为 v160.9。`);
     }
-    await mcp.callTool({
-      name: "send_chat",
-      arguments: { message: `大家好，我是 ${playerName}（模型：${model}），已进服待命！` },
+    await callHostLifecycleTool(mcp, "send_chat", {
+      message: `大家好，我是 ${playerName}（模型：${model}），已进服待命！`,
     });
   } else {
-    await mcp.callTool({ name: "launch_server", arguments: { godMode: false } });
-    await mcp.callTool({ name: "load_map", arguments: { mapName: soloMap, mode: "survival" } });
+    await callHostLifecycleTool(mcp, "launch_server", { godMode });
+    await callHostLifecycleTool(mcp, "load_map", { mapName: soloMap, mode: "survival" });
     console.log(`[agent-runner] 已在隔离服务端开启 ${soloMap} 生存模式。`);
   }
 
-  // 3. 自主决策循环
+  // 3. 自主决策循环（maxSteps 经 normalizeMaxSteps 保证为正整数 >= 1）
   let messages: ChatMessage[] = [
-    { role: "system", content: buildSystemPrompt(mode, playerName) },
+    { role: "system", content: buildSystemPrompt(mode, playerName, toolProfile) },
     {
       role: "user",
       content: "游戏已就绪。请先观察当前地图、核心位置、资源和聊天记录，制定并开始执行开荒第一步。",
@@ -296,10 +373,10 @@ async function main() {
   ];
 
   let step = 0;
-  while (maxSteps === 0 || step < maxSteps) {
+  while (step < maxSteps) {
     step++;
     messages = trimMessages(messages, maxHistory);
-    console.log(`\n[step ${step}${maxSteps > 0 ? "/" + maxSteps : ""}] 请求 LLM 决策...`);
+    console.log(`\n[step ${step}/${maxSteps}] 请求 LLM 决策...`);
 
     const assistantMsg = await callOpenAiChat(
       baseUrl,
@@ -308,6 +385,7 @@ async function main() {
       messages,
       openAiTools,
       temperature,
+      llmTimeoutMs,
     );
 
     if (assistantMsg.content) {
@@ -339,15 +417,39 @@ async function main() {
       } catch {
         parsedArgs = {};
       }
+
+      // 二次白名单硬拦截：越权 tool_call 绝不发往 MCP Server
+      const access = checkToolAccess(profileConfig, toolProfile, fnName, allowOptions);
+      if (!access.allowed) {
+        const denyPayload = {
+          ok: false,
+          blocked: true,
+          errorCode: access.reasonCode,
+          tool: fnName,
+          toolProfile,
+          enableVision,
+          allowCheatTools,
+          message: access.message,
+        };
+        console.warn(`[agent-runner][AUDIT] 拒绝越权工具调用: ${JSON.stringify(denyPayload)}`);
+        messages.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          name: fnName,
+          content: JSON.stringify(denyPayload),
+        });
+        continue;
+      }
+
       console.log(`  -> 工具调用 ${fnName}(${JSON.stringify(parsedArgs)})`);
 
       const toolRes = await mcp.callTool({ name: fnName, arguments: parsedArgs });
-      const textOut =
-        (toolRes.content as Array<{ type: string; text?: string }>)
-          ?.filter((c) => c.type === "text" && c.text)
-          .map((c) => c.text)
-          .join("\n") ?? "{}";
+      const textBlocks = extractTextBlocks(toolRes);
 
+      // 解析工具返回值并执行 godMode 污染审计；污染时立即抛错中止
+      auditToolResponseForGodMode(textBlocks, `tool:${fnName}`);
+
+      const textOut = textBlocks.join("\n") || "{}";
       // 截断超长工具结果避免爆上下文
       const clipped = textOut.length > 4500 ? `${textOut.slice(0, 4500)}\n...(已截断)` : textOut;
       messages.push({
@@ -366,6 +468,10 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("[agent-runner] 运行错误:", err);
+  if (err instanceof GodModeViolationError) {
+    console.error(`[agent-runner][FATAL][${err.code}]`, err.message);
+  } else {
+    console.error("[agent-runner] 运行错误:", err);
+  }
   process.exit(1);
 });
