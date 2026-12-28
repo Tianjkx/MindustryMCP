@@ -110,7 +110,7 @@
         {
           "cardId": "CMP-01-01",
           "title": "确定性生产需求计算器（对接 KNW 配方图，只算不建）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "KNW-01-04"
@@ -127,8 +127,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:9f64c19d-d9a4-4703-963f-d0c744ae4c74",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-3f83d552-2f07ff5d8a22b409",
+            "branch": "t3/production-demand-solver"
+          },
+          "startedAt": "2026-12-28T10:15:13.308819Z",
           "evidence": null,
           "blocker": null
         },

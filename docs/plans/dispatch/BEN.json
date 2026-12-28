@@ -159,7 +159,7 @@
         {
           "cardId": "BEN-01-02",
           "title": "memoryStore.ts、任务检查点与新会话实况校准",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "BRG-01-03",
@@ -177,8 +177,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:c70f5223-f8d5-481a-9631-d4dd6a203aac",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-468d8d70-06e5e715d5790c9a",
+            "branch": "t3/agent-memory-checkpoints"
+          },
+          "startedAt": "2026-12-28T10:15:13.308819Z",
           "evidence": null,
           "blocker": null
         },
