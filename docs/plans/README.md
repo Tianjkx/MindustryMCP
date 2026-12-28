@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 44
+ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 44
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 2
 | BEN | BEN-02-01 | metricsLogger.ts 与 eval-report.mjs（7 维评分报告） | DONE |  |
 | BEN | BEN-02-02 | 隔离基线存档与 Level 1-3 工业评测任务集 | DONE |  |
 | BEN | BEN-02-03 | Level 4 塔防评测与冰冻森林跨会话盲测对照 | DONE |  |
-| BEN | BEN-02-04 | 规划科技树长期规划器、跨区运输原语与 Level 5 验收 | READY |  |
+| BEN | BEN-02-04 | 规划科技树长期规划器、跨区运输原语与 Level 5 验收 | ACTIVE | t3/phase4-strategic-spec |
 | BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | DONE |  |
 | BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
@@ -51,7 +51,7 @@ ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 2
 | CMP | CMP-03-01 | 统一注册 5 个只读 computed 工具并同步 tool-profiles 与 smoke-test | DONE |  |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
-| GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | READY |  |
+| GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | ACTIVE | t3/pre-release-audit |
 | KNW | KNW-01-01 | VanillaKnowledgeProvider 与统一配方数据契约 | DONE |  |
 | KNW | KNW-01-02 | 基础原料/初级/进阶动态分类、最低钻头等级与用途反查 | DONE |  |
 | KNW | KNW-01-03 | 上游生产依赖 DAG（多输入/副产物/替代配方/循环防爆） | DONE |  |

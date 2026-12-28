@@ -34,7 +34,7 @@
         {
           "cardId": "GOV-01-03",
           "title": "可复现构建说明与开源前最终隐私/提交树全量审计",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave8-final-eval-gov-plan.md",
           "dependsOn": [
             "GOV-01-01",
@@ -55,8 +55,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:78b74bc14692cee6d9603858aa56c200281541a2582c276de0c63d3001063db6",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-pre-release-audit-f28493c8c32cbe10",
+            "branch": "t3/pre-release-audit"
+          },
+          "startedAt": "2026-12-28T11:59:38.822937Z",
           "evidence": null,
           "blocker": null
         }
