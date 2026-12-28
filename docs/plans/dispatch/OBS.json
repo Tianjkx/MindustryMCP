@@ -5,6 +5,81 @@
   "goal": "维护地图、建筑、工厂、单位、资源、事件环形缓冲与时间窗口产耗统计。",
   "ownedState": "结构化只读观测接口与世界会话隔离统计窗口。",
   "boundary": "不混淆理论上限、效率估计、实测产出与库存净变化。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "OBS-RUNTIME",
+      "name": "实时运行态与统计窗口",
+      "boundary": "严格区分理论上限、效率估计、实测产出与库存净变化。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "OBS-01",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "工厂状态、事件缓冲、产耗统计与防御聚合",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-01-01",
+          "title": "工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-01-02",
+          "title": "get_event_history 游戏事件环形缓冲与查询",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-01-03",
+          "title": "get_production_stats 时间窗口产耗统计（四口径分离）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-02",
+            "OBS-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-01-04",
+          "title": "只读聚合防御状态接口 get_defense_status",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

@@ -5,6 +5,67 @@
   "goal": "维护物流拓扑、传送带/桥道连通性与标准诊断信封。",
   "ownedState": "inspect_logistics 扩展与物流异常证据输出。",
   "boundary": "推测原因必须与已证实事实明确区分。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "LOG-DIAG",
+      "name": "拓扑与标准诊断信封",
+      "boundary": "明确区分已证实事实与推测原因。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "LOG-01",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "扩展 inspect_logistics 与标准异常模型",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-01-01",
+          "title": "定义标准异常诊断信封（已确认 vs 推测原因分离）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-01-02",
+          "title": "扩展朝向错/断料/堵塞/混线/流体错型/红圈越界检测",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "LOG-01-01",
+            "OBS-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-01-03",
+          "title": "工业诊断回归夹具与定位原因实测验证",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "LOG-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

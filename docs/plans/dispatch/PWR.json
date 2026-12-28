@@ -5,6 +5,52 @@
   "goal": "维护按 PowerGraph 拆分的供需、蓄电、满足率、孤立建筑与电网分裂检测。",
   "ownedState": "电网拓扑与局部缺电观测接口。",
   "boundary": "不用全图平均值掩盖局部断电。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "PWR-GRAPH",
+      "name": "电网拓扑拆解",
+      "boundary": "不用全图平均值掩盖局部断电。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "PWR-01",
+      "subsetId": "PWR-GRAPH",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "PowerGraph 级电网观测",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "PWR-01-01",
+          "title": "实现 Java 侧 inspect_power_network（按独立 PowerGraph）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "PWR-01-02",
+          "title": "mcp-server 注册 inspect_power_network 与局部断电验证",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "PWR-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

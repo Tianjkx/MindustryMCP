@@ -5,6 +5,72 @@
   "goal": "维护协作契约、工作流协议、模型策略工具与派发治理。",
   "ownedState": "治理协议、模型策略校验器与任务派发看板工具。",
   "boundary": "不修改游戏运行逻辑。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "GOV-RELEASE",
+      "name": "开源发布与文档收口",
+      "boundary": "仅面向文档、构建说明与发布前审计，不擅自建仓或推送。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "GOV-01",
+      "subsetId": "GOV-RELEASE",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "开源文档、可复现构建与发布前最终审计",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "GOV-01-01",
+          "title": "编写中英文快速开始、安装教程与 MCP 客户端配置说明",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "LIC-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "GOV-01-02",
+          "title": "补齐工具文档、游戏版本兼容矩阵与已知问题清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-01-04",
+            "ACT-01-03",
+            "CMP-02-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "GOV-01-03",
+          "title": "可复现构建说明与开源前最终隐私/提交树全量审计",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "GOV-01-01",
+            "GOV-01-02",
+            "LIC-01-01",
+            "LIC-01-02",
+            "BEN-02-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

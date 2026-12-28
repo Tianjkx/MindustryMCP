@@ -5,6 +5,64 @@
   "goal": "维护本地 Bridge 通信、主线程安全调度、世界会话信封与生命周期。",
   "ownedState": "BridgeServer、BridgeDispatcher、runtimeManager 及会话标识。",
   "boundary": "不暴露无鉴权网络监听。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "BRG-SESSION",
+      "name": "会话一致性与线程契约",
+      "boundary": "保持 127.0.0.1 + Token 校验与 Arc 主线程安全调度。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "BRG-01",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "世界会话信封与陈旧任务失效",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-01-01",
+          "title": "Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-01-02",
+          "title": "切图/读档/重开后自动失效旧会话异步任务与队列追踪",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-01-03",
+          "title": "bridgeClient.ts 透传会话信封、超时错误规范与单测",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

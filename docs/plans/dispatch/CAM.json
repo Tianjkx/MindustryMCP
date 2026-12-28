@@ -5,6 +5,67 @@
   "goal": "维护科技树、扇区进度、存档/读档一致性与冰冻森林回档异常取证回归。",
   "ownedState": "战役状态接口与隔离夹具回归测试。",
   "boundary": "严禁修改波次计数伪造通关。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "CAM-FIDELITY",
+      "name": "战役真实性与异常取证",
+      "boundary": "严禁篡改波次计数伪造通关，破坏性测试仅用隔离存档。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "CAM-01",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "冰冻森林回档异常取证与战役回归",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CAM-01-01",
+          "title": "隔离复现并定性冰冻森林回档波次计数异常与误占领根因",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-01-02",
+          "title": "针对已证实根因合法修复或告警隔离（禁篡改波次计数）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "CAM-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-01-03",
+          "title": "战役与回档全场景回归测试套件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "CAM-01-02",
+            "ACT-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

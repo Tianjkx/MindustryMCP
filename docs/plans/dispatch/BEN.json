@@ -5,23 +5,170 @@
   "goal": "维护隔离评测环境、toolProfile 分级与持续学习 Agent 验收体系。",
   "ownedState": "评测任务定义、指标采集规范与跨模型基准基线。",
   "boundary": "不混算不同 toolProfile 成绩，不以真实战役存档做破坏性测试。",
-  "subsets": [],
+  "subsets": [
+    {
+      "subsetId": "BEN-RUNTIME",
+      "name": "Runner 状态机与模式隔离",
+      "boundary": "承接既有学习计划 Phase 2–3，不混算不同 toolProfile 成绩。"
+    },
+    {
+      "subsetId": "BEN-EVAL",
+      "name": "课程评测与跨模型对比",
+      "boundary": "固定游戏版本/地图/Mod/工具模式，隔离存档运行。"
+    }
+  ],
   "packages": [
     {
       "pkgId": "BEN-01",
-      "subsetId": null,
+      "subsetId": "BEN-RUNTIME",
       "planDoc": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
       "reviewDoc": null,
-      "goal": "本地持续学习型 Agent 架构与 Serpulo 课程评测草案（待拆卡与审议）。",
+      "goal": "工程状态机、记忆持久化、模式隔离与反思门禁",
       "gateStatus": "DRAFT",
       "gate2": null,
       "cards": [
         {
           "cardId": "BEN-01-01",
-          "title": "待审议：持续学习型 Agent 草案拆卡与门 1/2 签核",
+          "title": "toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计",
           "state": "OPEN",
           "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
-          "dependsOn": [],
+          "dependsOn": [
+            "ACT-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-01-02",
+          "title": "memoryStore.ts、任务检查点与新会话实况校准",
+          "state": "OPEN",
+          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "dependsOn": [
+            "BRG-01-03",
+            "OBS-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-01-03",
+          "title": "projectStateMachine.ts 与 7 类工程客观验收",
+          "state": "OPEN",
+          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "dependsOn": [
+            "OBS-01-03",
+            "LOG-01-02",
+            "PWR-01-02",
+            "OBS-01-04"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-01-04",
+          "title": "emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复）",
+          "state": "OPEN",
+          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "dependsOn": [
+            "OBS-01-04",
+            "BEN-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-01-05",
+          "title": "episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁）",
+          "state": "OPEN",
+          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "dependsOn": [
+            "BEN-01-03",
+            "BEN-01-04",
+            "OBS-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-02",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+      "reviewDoc": null,
+      "goal": "Level 1–5 课程套件、指标报告与战役拓展规划",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-02-01",
+          "title": "metricsLogger.ts 与 eval-report.mjs（7 维评分报告）",
+          "state": "OPEN",
+          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "dependsOn": [
+            "BEN-01-01",
+            "BEN-01-05"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-02-02",
+          "title": "隔离基线存档与 Level 1-3 工业评测任务集",
+          "state": "OPEN",
+          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "dependsOn": [
+            "BEN-02-01",
+            "CMP-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-02-03",
+          "title": "Level 4 塔防评测与冰冻森林跨会话盲测对照",
+          "state": "OPEN",
+          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "dependsOn": [
+            "BEN-02-02",
+            "CAM-01-03",
+            "CMP-02-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-02-04",
+          "title": "规划科技树长期规划器、跨区运输原语与 Level 5 验收",
+          "state": "OPEN",
+          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
+          "dependsOn": [
+            "BEN-02-03"
+          ],
           "exactWriteSet": [],
           "owner": null,
           "startedAt": null,

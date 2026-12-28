@@ -5,6 +5,113 @@
   "goal": "维护生产配比计算、矿簇评估、物流寻路、蓝图预检与敌人路径预测。",
   "ownedState": "默认只算不建的纯计算与验证接口。",
   "boundary": "不替 LLM 自动决策全基地或默认执行放置。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "CMP-CALC",
+      "name": "生产/矿簇/合法性预检",
+      "boundary": "默认只计算验证，不修改游戏世界。"
+    },
+    {
+      "subsetId": "CMP-ROUTE",
+      "name": "物流寻路与防御预测",
+      "boundary": "区分预测与实测观测，不默认放置。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "CMP-01",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "生产配比、矿簇评估与蓝图合法性预检",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-01-01",
+          "title": "确定性生产需求计算器（对接 KNW 配方图，只算不建）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-01-04"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-01-02",
+          "title": "矿簇多方案覆盖率评估器（只返候选方案不自动建）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-01-04"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-01-03",
+          "title": "建筑与蓝图全项合法性预检（含精确失败原因）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "CMP-01-01",
+            "LOG-01-01",
+            "PWR-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-02",
+      "subsetId": "CMP-ROUTE",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "路径规划与防御覆盖预测",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-02-01",
+          "title": "可选物流寻路与桥道容量分析（默认仅预览不放置）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "LOG-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-02-02",
+          "title": "复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "OBS-01-04",
+            "PWR-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

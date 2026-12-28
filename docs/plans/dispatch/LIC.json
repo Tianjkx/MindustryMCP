@@ -5,6 +5,60 @@
   "goal": "维护 GPL-3.0-only 许可文件、THIRD_PARTY_NOTICES.md 与依赖来源审计。",
   "ownedState": "许可证声明、来源清单与发布前隐私/依赖门禁。",
   "boundary": "未经授权不改变许可证或并入不兼容代码。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "LIC-AUDIT",
+      "name": "依赖与来源核实",
+      "boundary": "只做依赖与许可证证据核查，未经授权不改变 GPL-3.0-only。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "LIC-01",
+      "subsetId": "LIC-AUDIT",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "全量依赖树与外部来源证据锁定",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LIC-01-01",
+          "title": "盘点 npm/gradle 锁定版本与传递依赖许可证树并更新 THIRD_PARTY_NOTICES.md",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LIC-01-02",
+          "title": "补齐 9 个社区参考仓固定 commit SHA 与许可证原文核查记录",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LIC-01-03",
+          "title": "核查 schematics-library 来源并制定合法获取或本地重建指南",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

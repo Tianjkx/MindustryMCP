@@ -5,6 +5,66 @@
   "goal": "维护建造、拆除、批处理、配置、单位控制与异步操作状态机。",
   "ownedState": "真实回执状态（ACCEPTED/QUEUED/RUNNING/COMPLETED/FAILED/UNKNOWN）。",
   "boundary": "严禁将 QUEUED 伪报为 COMPLETED。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "ACT-EXEC",
+      "name": "批处理与真实回执",
+      "boundary": "严禁将 QUEUED 伪报为 COMPLETED。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "ACT-01",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "原子批处理与操作状态机",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-01-01",
+          "title": "统一操作状态机与异步操作 ID 查询（禁 QUEUED 伪报完成）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "BRG-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-01-02",
+          "title": "实现原子批处理 batch_actions（单批 ≤100 逐项拟真校验）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "ACT-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-01-03",
+          "title": "mcp-server 注册与前台 BuildPlan 端到端测试",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "ACT-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }

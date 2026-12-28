@@ -5,6 +5,138 @@
   "goal": "维护原版 Content API 知识层与可选 TMI 适配器、配方契约及生产依赖 DAG。",
   "ownedState": "VanillaKnowledgeProvider、TmiKnowledgeProvider 与资源分类。",
   "boundary": "不通过 UI/OCR 读取 TMI，未知字段不填 0。",
-  "subsets": [],
-  "packages": []
+  "subsets": [
+    {
+      "subsetId": "KNW-CORE",
+      "name": "原版动态知识契约",
+      "boundary": "基于官方 Content API，未知字段不填 0。"
+    },
+    {
+      "subsetId": "KNW-TMI",
+      "name": "可选第三方 Mod 知识适配器",
+      "boundary": "仅纯 Java API 调用，禁 UI/OCR，不兼容须安全降级。"
+    }
+  ],
+  "packages": [
+    {
+      "pkgId": "KNW-01",
+      "subsetId": "KNW-CORE",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "统一知识提供器与生产依赖 DAG",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "KNW-01-01",
+          "title": "VanillaKnowledgeProvider 与统一配方数据契约",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-01-02",
+          "title": "基础原料/初级/进阶动态分类、最低钻头等级与用途反查",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-01-03",
+          "title": "上游生产依赖 DAG（多输入/副产物/替代配方/循环防爆）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-01-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-01-04",
+          "title": "mcp-server 知识查询增强接口与 18 种核心资源交叉校验",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-01-03",
+            "BRG-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "KNW-02",
+      "subsetId": "KNW-TMI",
+      "planDoc": "docs/plans/draft/roadmap-task-cards.md",
+      "reviewDoc": null,
+      "goal": "TooManyItems 可选适配器与安全降级",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "KNW-02-01",
+          "title": "只读调研 TooManyItems v8 API 生命周期与替代配方结构",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-01-01"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-02-02",
+          "title": "实现 TmiKnowledgeProvider（纯运行时 API，禁 UI/OCR）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-02-01",
+            "KNW-01-03"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-02-03",
+          "title": "5 类 TMI 兼容性回归测试与安全降级验证",
+          "state": "OPEN",
+          "from": "docs/plans/draft/roadmap-task-cards.md",
+          "dependsOn": [
+            "KNW-02-02"
+          ],
+          "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ]
 }
