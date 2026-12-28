@@ -42,7 +42,7 @@
         {
           "cardId": "OBS-01-01",
           "title": "工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-03"
@@ -54,15 +54,19 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-delegated:53c68dea-df56-4152-a8b4-f594bf4fc4de",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-880d3d96-792ba012a1370f42",
+            "branch": "t3/factory-status-reader"
+          },
+          "startedAt": "2026-12-28T07:40:24.211533Z",
           "evidence": null,
           "blocker": null
         },
         {
           "cardId": "OBS-01-02",
           "title": "get_event_history 游戏事件环形缓冲与查询",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-03"
@@ -79,8 +83,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-delegated:a880d323-1218-48d6-915e-c4acd4f5c009",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-e9656238-a547015bb02aab83",
+            "branch": "t3/event-history-tracker"
+          },
+          "startedAt": "2026-12-28T07:40:24.211533Z",
           "evidence": null,
           "blocker": null
         },

@@ -34,7 +34,7 @@
         {
           "cardId": "ACT-01-01",
           "title": "统一操作状态机与异步操作 ID 查询（禁 QUEUED 伪报完成）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-02"
@@ -46,8 +46,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-delegated:c6c0fda4-7549-426f-be53-0054491d99c2",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-effa549f-91dbfb8fe9c55e2f",
+            "branch": "t3/add-operation-tracker"
+          },
+          "startedAt": "2026-12-28T07:40:24.211533Z",
           "evidence": null,
           "blocker": null
         },
