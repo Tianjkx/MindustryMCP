@@ -34,7 +34,7 @@
         {
           "cardId": "LOG-01-01",
           "title": "定义标准异常诊断信封（已确认 vs 推测原因分离）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave3-log-knw-plan.md",
           "dependsOn": [
             "BRG-01-03"
@@ -46,13 +46,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:bbfd9799-3d76-4bc0-b4ff-52961ee09b17",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-836deb9e-221b1c7a380ed628",
-            "branch": "t3/diagnostic-envelope"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "c8ea07752c1137187f6c43d803745308bb62b437",
+            "commits": [
+              "5d4bbc8652a9017a7d31ec98a5d89aae534f90fc",
+              "c8ea07752c1137187f6c43d803745308bb62b437"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar (main-verify)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave3-log-knw-gate2.md",
+              "docs/plans/draft/wave3-log-knw-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T09:25:25.697672Z",
-          "evidence": null,
           "blocker": null
         },
         {
