@@ -203,7 +203,7 @@
         {
           "cardId": "KNW-01-04",
           "title": "mcp-server 知识查询增强接口与 18 种核心资源交叉校验",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/knw-01-04-plan.md",
           "dependsOn": [
             "KNW-01-03",
@@ -246,8 +246,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-delegated:c14b5186-d416-4b33-8e77-221f85afb2f2",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-264dab09-b8174ef29ba20e28",
+            "branch": "t3/knowledge-bridge-chain"
+          },
+          "startedAt": "2026-12-28T07:18:13.702063Z",
           "evidence": null,
           "blocker": null
         }
