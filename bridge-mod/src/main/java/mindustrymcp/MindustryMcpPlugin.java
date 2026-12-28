@@ -47,6 +47,7 @@ public class MindustryMcpPlugin extends Plugin {
         ClientPlayerHandlers.attachEventListeners();
         TechHandlers.registerAll(dispatcher);
         SmartPlannerHandlers.registerAll(dispatcher);
+        ComputedHandlers.registerAll(dispatcher);
         attachWorldSessionListeners();
 
         server = new BridgeServer(dispatcher);
