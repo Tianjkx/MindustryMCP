@@ -181,7 +181,7 @@
         {
           "cardId": "OBS-01-04",
           "title": "只读聚合防御状态接口 get_defense_status",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave2b-stage2-plan.md",
           "dependsOn": [
             "BRG-01-03"
@@ -213,13 +213,26 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:f20ca9f2-d7f5-4524-a1a4-83af28acdb14",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-de5c921c-7247e63ad91e9ca2",
-            "branch": "t3/de5c921c"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "212ac4f6622796f71676cda9c94ff0c6b6b28049",
+            "commits": [
+              "3614b13f6023829759dc9d4f8f4e5989bbc82476",
+              "212ac4f6622796f71676cda9c94ff0c6b6b28049"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar (main-verify)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave2b-stage2-gate2.md",
+              "docs/plans/draft/wave2b-stage2-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T08:16:43.768125Z",
-          "evidence": null,
           "blocker": null
         }
       ]

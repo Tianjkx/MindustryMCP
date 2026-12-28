@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 27 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 15
+ACTIVE: 1 · WAITING_GATE2: 27 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 16
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ ACTIVE: 2 · WAITING_GATE2: 27 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 
 | OBS | OBS-01-01 | 工厂实时运行态观测（进度/效率/缓冲/液体/启停/未完工） | DONE |  |
 | OBS | OBS-01-02 | get_event_history 游戏事件环形缓冲与查询 | DONE |  |
 | OBS | OBS-01-03 | get_production_stats 时间窗口产耗统计（四口径分离） | DONE |  |
-| OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | ACTIVE | t3/de5c921c |
+| OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | DONE |  |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | WAITING_GATE2 | 未过门 2 |
 <!-- END GENERATED: task-dispatch -->
