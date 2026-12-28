@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 14 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 26
+ACTIVE: 4 · WAITING_GATE2: 14 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 26
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ ACTIVE: 2 · WAITING_GATE2: 14 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 
 | BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | DONE |  |
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | BLOCKED_DEP |  |
-| BEN | BEN-01-04 | emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复） | READY |  |
+| BEN | BEN-01-04 | emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复） | ACTIVE | t3/emergency-guard |
 | BEN | BEN-01-05 | episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁） | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-01 | metricsLogger.ts 与 eval-report.mjs（7 维评分报告） | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-02 | 隔离基线存档与 Level 1-3 工业评测任务集 | WAITING_GATE2 | 未过门 2 |
@@ -44,7 +44,7 @@ ACTIVE: 2 · WAITING_GATE2: 14 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | ACTIVE | t3/campaign-save-regression |
 | CMP | CMP-01-01 | 确定性生产需求计算器（对接 KNW 配方图，只算不建） | ACTIVE | t3/production-demand-solver |
-| CMP | CMP-01-02 | 矿簇多方案覆盖率评估器（只返候选方案不自动建） | READY |  |
+| CMP | CMP-01-02 | 矿簇多方案覆盖率评估器（只返候选方案不自动建） | ACTIVE | t3/drill-layout-evaluator |
 | CMP | CMP-01-03 | 建筑与蓝图全项合法性预检（含精确失败原因） | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-02-01 | 可选物流寻路与桥道容量分析（默认仅预览不放置） | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-02-02 | 复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查 | WAITING_GATE2 | 未过门 2 |

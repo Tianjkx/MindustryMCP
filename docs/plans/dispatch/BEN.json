@@ -235,7 +235,7 @@
         {
           "cardId": "BEN-01-04",
           "title": "emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "OBS-01-04",
@@ -253,8 +253,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:82c520ec1d3e91aee8b1ef86840971c3de98466b574799a8d4f4e259681dc9e6",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-emergency-guard-052f905ab52c47e9",
+            "branch": "t3/emergency-guard"
+          },
+          "startedAt": "2026-12-28T10:25:30.312297Z",
           "evidence": null,
           "blocker": null
         }
