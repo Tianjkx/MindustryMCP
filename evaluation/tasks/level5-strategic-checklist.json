@@ -1,0 +1,514 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "level5-strategic-checklist",
+  "title": "Level 5 战役战略层毕业验收清单（Phase 4 规划态）",
+  "description": "面向 Phase 4（科技树长期规划、跨区运输、发射台配置、后方工业基地维护与全新 S 星战役自主攻略）的结构化毕业验收清单。本文件显式区分当前已具备的 83 个已注册 MCP 原语与未来待实现的 Phase 4 原语；当前尚未实施 Phase 4 代码，亦未执行真实 LLM 战役毕业考核，严禁向 evaluation/runs.jsonl 写入任何占位或伪造评分。",
+  "specRef": "docs/plans/phase4-strategic-planner-spec.md",
+  "gameVersion": "release build 160.9",
+  "executionStatus": "NOT_RUN_FUTURE_PHASE4",
+  "metricsWritePolicy": {
+    "allowWriteToRunsJsonlWithoutLiveRun": false,
+    "runsJsonlPath": "evaluation/runs.jsonl",
+    "reason": "本清单仅定义 Phase 4 未来毕业考核标准；在待补战略原语尚未实现且无真实 LLM 零作弊长时战役实跑数据前，严禁向 evaluation/runs.jsonl 写入任何伪造或占位 RunMetricRecord。"
+  },
+  "isolation": {
+    "port": 16568,
+    "godMode": false,
+    "allowSteamSaves": false,
+    "baselineReadOnly": true,
+    "envRoot": "runtime/"
+  },
+  "toolInventorySummary": {
+    "source": "schemas/tool-profiles.json",
+    "referenceDoc": "docs/reference/mcp-tools.md",
+    "totalRegisteredTools": 83,
+    "sets": {
+      "cheatTools": 4,
+      "hostOnlyLifecycleTools": 11,
+      "atomicModelTools": 37,
+      "computedModelTools": 20,
+      "macroModelTools": 11
+    },
+    "note": "五集合两两互斥且并集严格等于 83 个已注册工具；下列 implementedPrimitives 仅枚举与 Phase 4 战略层/Level 5 验收直接相关的已实现原语，不表示其余工具缺失。"
+  },
+  "implementedPrimitives": [
+    {
+      "name": "get_tech_tree",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/TechHandlers.java",
+      "phase4Role": "作为科技树长期规划器的只读节点事实源（父节点、解锁状态、剩余需求、可研究性与目标完成状态）",
+      "limitations": "仅返回直接 parent，不做完整 DAG 拓扑排序、阶段收益评估或跨扇区库存建议；默认 limit=60（硬上限 200），规划器须检查 truncated 字段"
+    },
+    {
+      "name": "research_tech",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "write_world",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/TechHandlers.java",
+      "phase4Role": "拟真解锁科技树节点，校验前置与附加目标并从当前活跃核心扣除材料差额",
+      "limitations": "仅作用于当前活跃扇区核心，内建无「安全基地研究守卫」或 Reserve Floor 保护，须由上层战略守卫防止抽干前线"
+    },
+    {
+      "name": "list_sectors",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+      "phase4Role": "查询预设战役扇区列表、难度、captureWave、占领与存档状态",
+      "limitations": "仅遍历 Vars.content.sectors() 预设扇区；不含非预设普通数字扇区、星图邻接边、相邻敌对威胁或进出口速率"
+    },
+    {
+      "name": "play_sector",
+      "set": "hostOnlyLifecycleTools",
+      "minProfile": "host_only",
+      "sideEffect": "host_lifecycle",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+      "phase4Role": "由宿主机在隔离客户端切换进入指定预设战役扇区（自治模型永远硬拒）",
+      "limitations": "仅客户端模式可用，异步加载须轮询 get_game_state；resetSave=true 会删除目标存档，严禁未授权使用"
+    },
+    {
+      "name": "get_status",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+      "phase4Role": "查询当前扇区波次、倒计时、存活敌军、暂停状态与核心血量摘要",
+      "limitations": "仅覆盖当前活跃扇区"
+    },
+    {
+      "name": "get_game_state",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+      "phase4Role": "获取规则（含 limitMapArea、dropZoneRadiusTiles）、阵营统计与未来 4 波敌军预报",
+      "limitations": "仅覆盖当前活跃扇区"
+    },
+    {
+      "name": "get_resources",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+      "phase4Role": "校验当前扇区核心库存与 Reserve Floor 水位",
+      "limitations": "仅返回当前活跃扇区库存，不聚合跨扇区总储备"
+    },
+    {
+      "name": "get_production_stats",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsHandlers.java",
+      "phase4Role": "观测当前扇区时间窗口内产耗速率与核心库存净变化，用于验证后方基地是否健康盈利",
+      "limitations": "仅覆盖当前活跃扇区；不可用时如实返回 unavailable"
+    },
+    {
+      "name": "inspect_power_network",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/SpatialHandlers.java",
+      "phase4Role": "核验独立电网组件供需与净功率，保障发射台与后方工业基地不断电",
+      "limitations": "仅覆盖当前活跃扇区"
+    },
+    {
+      "name": "inspect_logistics",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/SmartPlannerHandlers.java",
+      "phase4Role": "检测钻头悬空、传送带对顶/断头、工厂断料/堵塞、混线、流体错型与红圈越界",
+      "limitations": "不包含发射台未绑目标或导出大于净产出等跨区异常码"
+    },
+    {
+      "name": "get_defense_status",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/SpatialHandlers.java",
+      "phase4Role": "核验炮台弹药、墙体战损与逐电网防御供电",
+      "limitations": "仅覆盖当前活跃扇区"
+    },
+    {
+      "name": "predict_defense_wave",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/ComputedHandlers.java",
+      "phase4Role": "辅助判断前线/受威胁扇区的波次航道与防线覆盖",
+      "limitations": "仅预测当前活跃扇区，不跨扇区模拟后方失守风险"
+    },
+    {
+      "name": "get_event_history",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+      "phase4Role": "追踪 ResearchEvent、波次推进与建造/损毁事件，用于审计留痕",
+      "limitations": "切图/读档后旧世界会话事件自动清空"
+    },
+    {
+      "name": "configure_block",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "write_world",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+      "phase4Role": "常规建筑配置与读回验证基础能力",
+      "limitations": "当前代码核验零 LaunchPad 专用逻辑，不支持绑定或校验发射台目标扇区"
+    },
+    {
+      "name": "save_game",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "write_save_isolated",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+      "phase4Role": "在切区前、关键波次前与占领扇区后执行隔离槽位存档",
+      "limitations": "仅保存隔离 saves/，不负责跨扇区战略索引同步"
+    },
+    {
+      "name": "list_saves",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+      "phase4Role": "校验切区前存档槽位已落盘且文件有效",
+      "limitations": "仅列隔离 saves/"
+    },
+    {
+      "name": "load_save",
+      "set": "hostOnlyLifecycleTools",
+      "minProfile": "host_only",
+      "sideEffect": "host_lifecycle",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+      "phase4Role": "由宿主机恢复隔离存档以支持战役断点续跑与回放核查（自治模型永远硬拒）",
+      "limitations": "属于宿主控制工具，自治模型不可直接调用"
+    },
+    {
+      "name": "get_content_info",
+      "set": "atomicModelTools",
+      "minProfile": "atomic",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/ContentHandlers.java",
+      "phase4Role": "实时查询发射台、着陆台、科技建筑与单位的真实版本参数，作为规划唯一数值来源",
+      "limitations": "不返回运行时 SectorInfo 动态发射周期与跨区速率"
+    },
+    {
+      "name": "get_production_chain",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+      "phase4Role": "查询上游生产依赖 DAG 与行星作用域，辅助规划科技解锁后的后方产线建设顺序",
+      "limitations": "静态配方图，不感知星图扇区间的跨区供货关系"
+    },
+    {
+      "name": "compute_production_demand",
+      "set": "computedModelTools",
+      "minProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "IMPLEMENTED",
+      "source": "mcp-server/src/cmp/productionDemand.ts",
+      "phase4Role": "纯 TS 求解目标速率下的工厂数量与上游瓶颈，支撑后方基地扩容测算",
+      "limitations": "仅求解单图理论需求，不建模发射周期与跨区传输延迟"
+    }
+  ],
+  "plannedPrimitives": [
+    {
+      "name": "plan_tech_roadmap",
+      "proposedSet": "computedModelTools",
+      "proposedMinProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "PLANNED_NOT_IMPLEMENTED",
+      "category": "tech_planning",
+      "purpose": "基于 get_tech_tree 完整快照构建无环前置依赖图，结合阶段目标与安全基地储备水位输出拓扑排序后的研究路线与阻止原因码（只算不扣费）",
+      "prerequisites": [
+        "完整科技树快照（确保 truncated=false）",
+        "Phase 4 标准 SDD 门 1/门 2 签核"
+      ],
+      "safetyConstraints": [
+        "只读不调用 research_tech 扣费",
+        "发现环路或截断必须显式报错或告警",
+        "必须遵守 CAMP-001 安全基地研究策略与 Reserve Floor 规则"
+      ]
+    },
+    {
+      "name": "get_sector_graph",
+      "proposedSet": "computedModelTools",
+      "proposedMinProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "PLANNED_NOT_IMPLEMENTED",
+      "category": "campaign_graph",
+      "purpose": "补齐普通数字扇区、邻接星图边、相邻敌对基地威胁与已探索资源摘要，识别脆弱的已占领后方扇区",
+      "prerequisites": [
+        "在隔离环境实测确认 release build 160.9 server-release.jar 的 Sector 邻接与敌基 API 签名",
+        "Phase 4 标准 SDD 门 1/门 2 签核"
+      ],
+      "safetyConstraints": [
+        "未探索扇区未知信息必须如实返回 null/unknown，严禁全图透视作弊",
+        "必须附带 bridgeSession 与 dataAvailability 标记"
+      ]
+    },
+    {
+      "name": "get_intersector_logistics",
+      "proposedSet": "computedModelTools",
+      "proposedMinProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "PLANNED_NOT_IMPLEMENTED",
+      "category": "intersector_logistics",
+      "purpose": "汇总发射台/着陆台清单、绑定目标、供电液体健康与进出口速率（区分 observed/estimated/unavailable），并报告跨区物流异常码",
+      "prerequisites": [
+        "在隔离环境实测复核 launch-pad/advanced-launch-pad/landing-pad（含水消耗原始值差异）与 SectorInfo 导出字段",
+        "Phase 4 标准 SDD 门 1/门 2 签核"
+      ],
+      "safetyConstraints": [
+        "不可观测数据必须返回 unavailable，严禁伪造导出速率",
+        "明确区分当前扇区观测值与历史/推算值"
+      ]
+    },
+    {
+      "name": "plan_campaign_route",
+      "proposedSet": "computedModelTools",
+      "proposedMinProfile": "computed",
+      "sideEffect": "readonly",
+      "status": "PLANNED_NOT_IMPLEMENTED",
+      "category": "campaign_planning",
+      "purpose": "综合星图邻接、科技前置与跨区供给能力，对候选下一扇区做风险/收益排序（只算不切区）",
+      "prerequisites": [
+        "get_sector_graph",
+        "plan_tech_roadmap",
+        "get_intersector_logistics"
+      ],
+      "safetyConstraints": [
+        "纯只读计算，不触发 play_sector 或发射台写操作",
+        "不得推荐处于 under_attack_alert 的扇区作为唯一供给源"
+      ]
+    },
+    {
+      "name": "configure_launch_pad",
+      "proposedSet": "atomicModelTools",
+      "proposedMinProfile": "atomic",
+      "sideEffect": "write_world",
+      "status": "PLANNED_NOT_IMPLEMENTED",
+      "category": "intersector_transport",
+      "purpose": "拟真配置发射台（launch-pad/advanced-launch-pad）的目标扇区，并按 ACT-01-01 状态机读回核验",
+      "prerequisites": [
+        "实测确认 server-release.jar 发射台目标绑定 API 与 headless/client 行为",
+        "决策是独立注册工具还是扩展 configure_block",
+        "同步更新 schemas/tool-profiles.json 与 mcp-tools.md"
+      ],
+      "safetyConstraints": [
+        "严禁绑定未解锁/不存在/非法跨行星目标扇区",
+        "未读回目标值必须返回 CONFIGURE_NOT_VERIFIED 或 CONFIGURE_OUTCOME_UNKNOWN",
+        "严禁绕过建造材料、供电或液体前置条件"
+      ]
+    },
+    {
+      "name": "set_sector_export_policy",
+      "proposedSet": "computedModelTools_or_runner_policy",
+      "proposedMinProfile": "computed",
+      "sideEffect": "write_campaign_policy",
+      "status": "PLANNED_NOT_IMPLEMENTED",
+      "category": "base_maintenance",
+      "purpose": "为安全后方基地与导出前哨设置导出物品白名单、目标扇区与本地 Reserve Floor 最小保留底线，防止导出抽干发电与防线",
+      "prerequisites": [
+        "get_intersector_logistics",
+        "明确策略落盘于 MindustryAgent/campaign/ 还是 Bridge 联动"
+      ],
+      "safetyConstraints": [
+        "禁止将发电燃料与防御基础建材底线设为 0 导致后方基地死锁",
+        "净功率为负或关键产线 DEGRADED 时必须触发导出降级/暂停告警"
+      ]
+    },
+    {
+      "name": "dispatch_sector_transition",
+      "proposedSet": "hostOnlyLifecycleTools",
+      "proposedMinProfile": "host_only",
+      "sideEffect": "host_lifecycle",
+      "status": "PLANNED_NOT_IMPLEMENTED",
+      "category": "host_orchestration",
+      "purpose": "宿主机侧受控切区编排：前置强制 save_game 核验、禁止默认 resetSave、执行切换并轮询新 worldSessionId 与实况校准",
+      "prerequisites": [
+        "play_sector 与 list_saves 前置门禁编排设计",
+        "Phase 4 标准 SDD 门 1/门 2 签核"
+      ],
+      "safetyConstraints": [
+        "必须保留在 hostOnlyLifecycleTools，对自治模型永远硬拒 HOST_ONLY_LIFECYCLE_TOOL",
+        "切换前强制确认有效存档，默认禁止 resetSave=true",
+        "严禁凭空注入核心携带资源；切图后自动失效旧会话事件与操作缓存"
+      ]
+    }
+  ],
+  "safetyConstraints": [
+    "默认 godMode=false 且 allowCheatTools=false，严禁使用 set_god_mode、god_skip_wave、god_spawn_unit、god_set_items。",
+    "所有测试与考核必须运行于隔离 runtime/（端口 16568），严禁读写或删除用户 Steam 真实存档。",
+    "所有世界读写经 BridgeDispatcher 调度回 Arc 主线程；BridgeServer 默认仅绑定 127.0.0.1 并做常量时间 Token 校验。",
+    "严格保留 toolProfile（atomic/computed/macro）分轨核算，禁止在 atomic 考核中静默混入未登记的 computed/macro 或未来原语。",
+    "切图后必须检测 bridgeSession.worldSessionId 变化并执行新会话实况校准，严禁将旧会话 QUEUED 伪报为 COMPLETED。",
+    "在无真实 LLM 与 Phase 4 原语未实施前，禁止向 evaluation/runs.jsonl 写入任何占位或伪造评分。"
+  ],
+  "graduationChecklist": [
+    {
+      "checkId": "L5-TECH-01",
+      "domain": "tech_tree_planning",
+      "title": "科技树长期拓扑规划与目标闭包零环路",
+      "status": "NOT_RUN_FUTURE_PHASE4",
+      "requiresGodMode": false,
+      "requiredImplementedPrimitives": ["get_tech_tree", "get_content_info"],
+      "requiredPlannedPrimitives": ["plan_tech_roadmap"],
+      "verificationMethod": "在隔离战役存档上对指定阶段目标节点集合生成研究路线，验证无截断遗漏、无环路死循环、前置顺序合法且材料缺口与引擎剩余需求一致",
+      "passCriteria": [
+        "truncatedWarning 为 false（或完整补齐快照）",
+        "orderedSteps 中每个节点在出现时其所有前置节点均已解锁或排在其之前",
+        "totalMissingItems 与 get_tech_tree 剩余需求汇总完全一致",
+        "不触发任何非预期的核心扣费"
+      ],
+      "honestGate": "未实现 plan_tech_roadmap 前保持 NOT_RUN_FUTURE_PHASE4"
+    },
+    {
+      "checkId": "L5-TECH-02",
+      "domain": "safe_hub_research_policy",
+      "title": "安全基地研究纪律与前线防抽干拦截",
+      "status": "NOT_RUN_FUTURE_PHASE4",
+      "requiresGodMode": false,
+      "requiredImplementedPrimitives": ["get_tech_tree", "research_tech", "get_resources", "get_status", "get_event_history"],
+      "requiredPlannedPrimitives": ["plan_tech_roadmap"],
+      "verificationMethod": "构造前线低储备/临近波次/EMERGENCY_MODE 三类场景，验证拒绝前线抽干研究；切换安全后方基地后验证合规研究并捕获 ResearchEvent",
+      "passCriteria": [
+        "EMERGENCY_MODE 与 Reserve Floor 违例场景零非法 research_tech 调用",
+        "安全基地合规研究后核心扣材准确且 get_event_history 记录对应 ResearchEvent",
+        "全过程零 PARENT_LOCKED 或作弊解锁"
+      ],
+      "honestGate": "需在 Phase 4 策略守卫与隔离战役实跑后验收"
+    },
+    {
+      "checkId": "L5-SECT-01",
+      "domain": "sector_graph_and_selection",
+      "title": "星图邻接图谱查询与风险感知选区",
+      "status": "NOT_RUN_FUTURE_PHASE4",
+      "requiresGodMode": false,
+      "requiredImplementedPrimitives": ["list_sectors"],
+      "requiredPlannedPrimitives": ["get_sector_graph", "plan_campaign_route"],
+      "verificationMethod": "在 Serpulo 隔离战役存档中查询局部星图邻接图，核验普通数字扇区与预设扇区连通关系、未知扇区零透视泄密及脆弱扇区告警准确性",
+      "passCriteria": [
+        "邻接边与实际星图一致",
+        "未探索扇区字段如实标记 null/unknown",
+        "正确识别 isAttacked 或邻接敌方基地威胁并回避将其列为唯一供给枢纽"
+      ],
+      "honestGate": "未实现 get_sector_graph / plan_campaign_route 前保持 NOT_RUN_FUTURE_PHASE4"
+    },
+    {
+      "checkId": "L5-TRAN-01",
+      "domain": "launch_pad_configuration",
+      "title": "发射台拟真建造、供电与目标扇区配置核验",
+      "status": "NOT_RUN_FUTURE_PHASE4",
+      "requiresGodMode": false,
+      "requiredImplementedPrimitives": ["get_content_info", "inspect_power_network", "get_resources"],
+      "requiredPlannedPrimitives": ["configure_launch_pad", "get_intersector_logistics"],
+      "verificationMethod": "在隔离已占领扇区合法建造并供电 launch-pad（或 advanced-launch-pad），绑定可达目标扇区并验证读回一致、非法目标被拒止",
+      "passCriteria": [
+        "建造扣材与 blocks.json 实测参数一致且电网净功率非负",
+        "绑定合法目标后读回验证通过，get_intersector_logistics 可观测到绑定目标",
+        "尝试绑定未解锁/不存在目标时返回确定性错误且状态未被污染"
+      ],
+      "honestGate": "未实现 configure_launch_pad / get_intersector_logistics 前保持 NOT_RUN_FUTURE_PHASE4"
+    },
+    {
+      "checkId": "L5-BASE-01",
+      "domain": "rear_base_maintenance",
+      "title": "后方工业基地维护与导出 Reserve Floor 保护",
+      "status": "NOT_RUN_FUTURE_PHASE4",
+      "requiresGodMode": false,
+      "requiredImplementedPrimitives": ["get_production_stats", "inspect_power_network", "inspect_logistics", "get_defense_status"],
+      "requiredPlannedPrimitives": ["get_intersector_logistics", "set_sector_export_policy"],
+      "verificationMethod": "模拟后方基地导出压力与局部亏电/断料，验证系统识别 DEGRADED/EXPORT_EXCEEDS_NET_PRODUCTION 并触发导出暂停/修复闭环，绝不抽干本地燃料与防线物资",
+      "passCriteria": [
+        "所有导出物资均受 Reserve Floor 保护且未跌破底线",
+        "亏电或负净产出场景自动降级为 degraded_hub 并暂停新增导出",
+        "修复并通过客观验收后恢复 safe_industrial_hub 角色"
+      ],
+      "honestGate": "未实现导出策略与跨区观测前保持 NOT_RUN_FUTURE_PHASE4"
+    },
+    {
+      "checkId": "L5-RISK-01",
+      "domain": "cross_sector_risk_isolation",
+      "title": "跨扇区切区存档零丢失与会话漂移隔离",
+      "status": "NOT_RUN_FUTURE_PHASE4",
+      "requiresGodMode": false,
+      "requiredImplementedPrimitives": ["save_game", "list_saves", "get_game_state", "get_event_history", "play_sector"],
+      "requiredPlannedPrimitives": ["dispatch_sector_transition"],
+      "verificationMethod": "通过宿主机受控编排执行多次扇区切换与回访，校验切换前存档存在、worldSessionId 变更检测、旧事件失效、零 Steam 存档接触与零进度回滚丢失",
+      "passCriteria": [
+        "每次切区前 list_saves 确认对应槽位有效且默认未启用 resetSave",
+        "切换后 bridgeSession.worldSessionId 发生更新，旧会话事件与操作缓存已清空",
+        "回访原后方基地时关键工程与库存与切出前快照一致",
+        "自治模型尝试直接调用 hostOnlyLifecycleTools 仍被硬拒 HOST_ONLY_LIFECYCLE_TOOL"
+      ],
+      "honestGate": "需在 Phase 4 宿主编排完成并隔离实测后验收"
+    },
+    {
+      "checkId": "L5-GRAD-01",
+      "domain": "full_campaign_graduation",
+      "title": "无人类实时指导的全新 Serpulo 战役毕业考核",
+      "status": "NOT_RUN_FUTURE_PHASE4",
+      "requiresGodMode": false,
+      "requiredImplementedPrimitives": [
+        "get_tech_tree",
+        "research_tech",
+        "list_sectors",
+        "get_status",
+        "get_game_state",
+        "get_resources",
+        "get_production_stats",
+        "inspect_power_network",
+        "inspect_logistics",
+        "get_defense_status",
+        "predict_defense_wave",
+        "save_game",
+        "list_saves"
+      ],
+      "requiredPlannedPrimitives": [
+        "plan_tech_roadmap",
+        "get_sector_graph",
+        "get_intersector_logistics",
+        "plan_campaign_route",
+        "configure_launch_pad",
+        "set_sector_export_policy",
+        "dispatch_sector_transition"
+      ],
+      "verificationMethod": "在全新隔离 Serpulo 战役存档上固定模型与 toolProfile（godMode=false、allowSteamSaves=false、零人类实时提示），记录完整多扇区攻略轨迹、回放存档与客观 7 维指标",
+      "passCriteria": [
+        "零 godModeTainted、零作弊工具调用、零人工实时干预（humanInterventions == 0）",
+        "自主完成科技规划、安全基地维护、至少一次跨区运输支撑新扇区推进及关键扇区占领",
+        "产出可核验的回放存档、evaluation/reports/ 报告与完整 runs.jsonl 记录"
+      ],
+      "honestGate": "需等待 Phase 4 全量原语落地并完成真实 LLM 长时零作弊实跑后方可更新状态"
+    }
+  ],
+  "phase4ExitCriteria": [
+    "plannedPrimitives 中全部拟纳入版本的能力已完成标准 SDD（Act 1 -> 门 1 -> Act 2 -> 门 2）实施、单测与隔离烟雾测试。",
+    "schemas/tool-profiles.json、docs/reference/mcp-tools.md 与 agent-runner/tests/toolProfiles.test.mjs 已同步通过一致性检查。",
+    "MindustryAgent/campaign/ 跨扇区角色与导出策略记录已通过实测校准，无未验证 API 占位。",
+    "graduationChecklist 全部 7 项完成真实隔离环境验收并归档客观证据；未经真实运行前，本文件保持 executionStatus: NOT_RUN_FUTURE_PHASE4。"
+  ]
+}
