@@ -34,25 +34,26 @@
 
 | 项目 | 仓库 URL | 核查到的许可证 / SPDX | 核查日期 | 固定提交 SHA | 复用方式 | 备注与合规边界 |
 |---|---|---|---|---|---|---|
-| TooManyItems（TMI） | https://github.com/EB-wilson/TooManyItems | `GPL-3.0` | 2026-12-28 | `3e24ed55eed48821a55b6ccc5d9e3271c66762e5`（tag `3.3`） | 计划 Phase 1 作为可选 Java API / 运行时对象提供器 | **已实测**：v3.3 在 headless 服务端因 `uiIcon == null` 硬崩（`EXIT=1`），仅限 `!Vars.headless` 客户端 `ClientLoadEvent` 后反射读取；严禁放入服务端 mods，禁止 UI/OCR 读取；`RecipeItemStack.amount` 为 per-tick 量纲 |
-| MindustryToolMod | https://github.com/MindustryTool/MindustryToolMod | `MIT` | 2026-12-28 | 待直连核查补齐 | 计划 Phase 2–3 按需参考/局部复用 | 剔除 UI/社交/云服务；若直接复用须保留原作者版权与 MIT 声明 |
-| mindcode | https://github.com/cardillan/mindcode | `MIT` | 2026-12-28 | 待直连核查补齐 | P2 暂缓按需评估（外部工具/适配器） | 未经明确需求不全面集成 |
-| mindustry-ai | https://github.com/yamakajump/mindustry-ai | `GPL-3.0` | 2026-12-28 | 待直连核查补齐 | P2 仅参考 Headless 评测与回放设计 | 不将本项目改造成 RL 框架 |
-| mindustry-ai-arena | https://github.com/rt334/mindustry-ai-arena | **`LicenseRef-MITNC-1.0`（含 No Claude 附加限制）** | 2026-12-28 | 待直连核查补齐 | **仅洁净室设计/接口语义参考（零复制源码）** | **不兼容 `GPL-3.0-only`**：附加限制违反 GPL 反附加限制条款，严禁直接合并源码 |
-| Mindustry-Autobuild | https://github.com/Parallelopiped/Mindustry-Autobuild | **`CC BY-NC-SA 4.0`（README 声明）** | 2026-12-28 | 待直连核查补齐 | **仅洁净室算法思想参考（零复制源码）** | **不兼容 `GPL-3.0-only`**：非商业条款限制，严禁未经额外许可并入源码 |
-| Mindustry-MCP（横向对照） | https://github.com/DeterMination-Wind/Mindustry-MCP | `MIT` | 2026-12-28 | 待直连核查补齐 | 仅调研对比 | 不直接复制源码 |
-| MindustryX（横向对照） | https://github.com/TinyLake/MindustryX | `GPL-3.0` | 2026-12-28 | 待直连核查补齐 | 仅调研对比 | 不直接复制源码 |
-| mindustry-mcp（横向对照） | https://github.com/zxsrxt-kebab-case/mindustry-mcp | 待核实 | 2026-12-28 | 待直连核查补齐 | 仅调研对比 | 未核清许可前严禁复制任何代码 |
+| TooManyItems（TMI） | https://github.com/EB-wilson/TooManyItems | [`GPL-3.0`](https://github.com/EB-wilson/TooManyItems/blob/3e24ed55eed48821a55b6ccc5d9e3271c66762e5/LICENSE) | 2026-12-28 | `3e24ed55eed48821a55b6ccc5d9e3271c66762e5`（tag `3.3`，与 HEAD 相同） | 计划 Phase 1 作为可选 Java API / 运行时对象提供器 | **已实测**：v3.3 在 headless 服务端因 `uiIcon == null` 硬崩（`EXIT=1`），仅限 `!Vars.headless` 客户端 `ClientLoadEvent` 后反射读取；严禁放入服务端 mods，禁止 UI/OCR 读取；`RecipeItemStack.amount` 为 per-tick 量纲 |
+| MindustryToolMod | https://github.com/MindustryTool/MindustryToolMod | [`MIT`](https://github.com/MindustryTool/MindustryToolMod/blob/096632b854e9458ed21e9a63242de661bc4c9dd1/LICENSE) | 2026-12-28 | `096632b854e9458ed21e9a63242de661bc4c9dd1`（`main`） | 计划 Phase 2–3 按需参考/局部复用 | 剔除 UI/社交/云服务；若直接复用须保留原作者版权与 MIT 声明 |
+| mindcode | https://github.com/cardillan/mindcode | [`MIT`](https://github.com/cardillan/mindcode/blob/8e34d55c4d2c8143602150941b1d41f501144c49/LICENSE) | 2026-12-28 | `8e34d55c4d2c8143602150941b1d41f501144c49`（`main`） | P2 暂缓按需评估（外部工具/适配器） | 未经明确需求不全面集成 |
+| mindustry-ai | https://github.com/yamakajump/mindustry-ai | [`GPL-3.0`](https://github.com/yamakajump/mindustry-ai/blob/f0a7c6a0df0c97af8cda52566fc6f1fe098ffa9c/LICENSE) | 2026-12-28 | `f0a7c6a0df0c97af8cda52566fc6f1fe098ffa9c`（`main`） | P2 仅参考 Headless 评测与回放设计 | 不将本项目改造成 RL 框架 |
+| mindustry-ai-arena | https://github.com/rt334/mindustry-ai-arena | [`LicenseRef-MITNC-1.0`（MIT + No Claude）](https://github.com/rt334/mindustry-ai-arena/blob/4da561c2b4e8fd8d5584f5542c07d225fd5f791c/LICENSE) | 2026-12-28 | `4da561c2b4e8fd8d5584f5542c07d225fd5f791c`（`main`） | **仅洁净室设计/接口语义参考（零复制源码）** | **不兼容 `GPL-3.0-only`**：已核对原文，明确对 Excluded Party（含 Anthropic/Claude）零授权且要求衍生作品继续保留排除条款 |
+| Mindustry-Autobuild | https://github.com/Parallelopiped/Mindustry-Autobuild | [`CC-BY-NC-SA-4.0`](https://github.com/Parallelopiped/Mindustry-Autobuild/blob/01ced86bb278d20d827229d030dac67f5d5d2670/LICENSE) | 2026-12-28 | `01ced86bb278d20d827229d030dac67f5d5d2670`（`main`） | **仅洁净室算法思想参考（零复制源码）** | **不兼容 `GPL-3.0-only`**：已核对原文，含署名、非商业限制与相同方式共享要求，严禁未经额外许可并入源码 |
+| Mindustry-MCP（横向对照） | https://github.com/DeterMination-Wind/Mindustry-MCP | [`MIT`](https://github.com/DeterMination-Wind/Mindustry-MCP/blob/1f894e5c36803af360e8ffa87b8f5fdcfbf4a2d9/LICENSE) | 2026-12-28 | `1f894e5c36803af360e8ffa87b8f5fdcfbf4a2d9`（`main`） | 仅调研对比 | 不直接复制源码 |
+| MindustryX（横向对照） | https://github.com/TinyLake/MindustryX | [`GPL-3.0`](https://github.com/TinyLake/MindustryX/blob/84fbcfa1fbfad8233bd8a5545ca6ff6bba6f4fd1/LICENSE) | 2026-12-28 | `84fbcfa1fbfad8233bd8a5545ca6ff6bba6f4fd1`（`main`） | 仅调研对比 | 不直接复制源码 |
+| mindustry-mcp（横向对照） | https://github.com/zxsrxt-kebab-case/mindustry-mcp | [`MIT`](https://github.com/zxsrxt-kebab-case/mindustry-mcp/blob/27c6566f69ee2f8c16ba33387d6fb5795d0cc4be/LICENSE) | 2026-12-28 | `27c6566f69ee2f8c16ba33387d6fb5795d0cc4be`（`master`） | 仅调研对比 | 已核实根目录存在 MIT LICENSE；不直接复制源码 |
 
 ---
 
 ## 四、已从 Git 历史排除的外部资产（干净检出缺口声明）
 
 - **`schematics-library/`（722 个文件，清单记录 `totalValid=721`）**：本地清单标注来源包含 `550w`（22）、`cmdpack`（641）、`pixecoz`（58）三个外部蓝图包。因授权来源尚未逐一核清，已自首次基线提交起通过 `.gitignore` **完全排除出 Git 历史**（本地文件保留）。
-- **干净检出影响**（已逐行核实）：
-  - `mcp-server/src/index.ts`：`search_schematic_library`（L285、L300）、`place_library_schematic`（L381、L390、L401）直接读取 `schematics-library/`，Prompt 参考（L1005）；
+- **干净检出影响**（已逐行复核，含 `BRG-01` 合入后行号）：
+  - `mcp-server/src/index.ts`：`search_schematic_library` 读取 `catalog.json`（L338–339）、`place_library_schematic` 读取 `catalog.json` 与 `.msch`（L436–437、L447–448）；
   - `scripts/verify-smart-and-library.mjs`（L81–126）依赖上述两个工具，干净检出下会失败；
-  - `scripts/smoke-test.mjs` 零引用，**不受影响**。
+  - `scripts/smoke-test.mjs` 零引用，**不受影响**；
+  - 用户自有合法 `.msch` 可通过 `scripts/SchematicIndexer.java` 本地重建（先确认拥有使用权，输出目录仍被 `.gitignore` 排除）；无蓝图库时普通 `place_schematic`（Base64）仍可使用。
 - **后续事项**：正式开源发布前，须核清这三个蓝图包的原始授权，或提供合法的外部获取与使用 `scripts/SchematicIndexer.java` 本地重建说明。
 
 ---
