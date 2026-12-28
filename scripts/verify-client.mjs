@@ -73,13 +73,32 @@ async function main() {
     );
     console.log(`[INFO] 客户端放置 duo: ${JSON.stringify(placed)}`);
     assert.equal(placed.queued, true, "前台拟真模式必须走机甲 BuildPlan 建造队列！");
+    assert.equal(placed.placed, false, "BuildPlan 入队不代表建筑已经完成");
+    assert.equal(placed.status, "QUEUED");
+    assert.equal(placed.acceptedCount, 1);
+    assert.equal(placed.queuedCount, 1);
+    assert.equal(placed.completedCount, 0);
+    assert.equal(placed.failedCount, 0);
+    assert.equal(typeof placed.operationId, "string");
 
-    // 趁机甲飞过去建的瞬间先抓一张，再等建造队列清空确认建成！
+    // 等待机甲完成实际施工，再读取该操作的最终验收状态。
     await client.callTool({ name: "camera_look_at", arguments: { x: core.x + 2, y: core.y } });
-    await new Promise((r) => setTimeout(r, 3000));
-    const plansAfter = parseToolJson(await client.callTool({ name: "get_build_plans", arguments: {} }));
+    const buildWaitStart = Date.now();
+    let plansAfter = null;
+    while (Date.now() - buildWaitStart < 20_000) {
+      plansAfter = parseToolJson(await client.callTool({ name: "get_build_plans", arguments: {} }));
+      if (plansAfter.count === 0) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
     console.log(`[PASS] 机甲飞行激光施工完毕，剩余建造计划数=${plansAfter.count}`);
     assert.equal(plansAfter.count, 0, "预期 duo 已由本体机甲施工完成");
+    const completedOperation = parseToolJson(
+      await client.callTool({ name: "get_operation", arguments: { operationId: placed.operationId } }),
+    );
+    assert.equal(completedOperation.found, true, `未找到建造操作: ${JSON.stringify(completedOperation)}`);
+    assert.equal(completedOperation.operation.status, "COMPLETED");
+    assert.equal(completedOperation.operation.verified, true);
+    console.log(`[PASS] get_operation 已核实机甲施工完成: ${placed.operationId}`);
 
     // 4. 截取前台窗口画面
     const capRes = await client.callTool({

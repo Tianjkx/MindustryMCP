@@ -607,6 +607,107 @@ server.tool(
   wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_threats", params)),
 );
 
+// ---------- Wave 2B 观测、操作追踪与批处理工具 ----------
+
+server.tool(
+  "inspect_power_network",
+  "检查指定阵营的独立电网连通组件、供需与成员建筑；memberLimit 可设为 1..200。",
+  {
+    team: z.string().optional().describe("可选阵营名或编号，留空时使用当前 defaultTeam。"),
+    memberLimit: z.number().int().min(1).max(200).optional().describe("每个电网组件最多返回的成员数（1..200）。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("inspect_power_network", params)),
+);
+
+server.tool(
+  "get_factories",
+  "读取当前地图工厂、钻头和生产建筑状态，并返回当前客户端可见的建造队列摘要。",
+  {},
+  wrapTool(async () => await bridgeClient.callWithEnvelope("get_factories")),
+);
+
+server.tool(
+  "get_defense_status",
+  "读取指定阵营的炮台弹药、墙体与逐电网防御供电摘要；memberLimit 可设为 1..200。",
+  {
+    team: z.string().optional().describe("可选阵营名或编号，留空时使用当前 defaultTeam。"),
+    memberLimit: z.number().int().min(1).max(200).optional().describe("每个电网组件最多返回的成员数（1..200）。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_defense_status", params)),
+);
+
+server.tool(
+  "get_event_history",
+  "读取当前世界会话的近期建造、拆除、单位摧毁、波次与研究事件；切图后旧会话记录会清空。",
+  {
+    sinceSeq: z.number().int().min(0).optional().describe("只返回序号大于该值的事件。"),
+    eventType: z.string().optional().describe("可选事件类型：block_destroy、block_build_end、unit_destroy、wave、research。"),
+    limit: z.number().int().min(1).max(200).optional().describe("最多返回 1..200 条事件。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_event_history", params)),
+);
+
+server.tool(
+  "get_production_stats",
+  "读取当前世界会话的生产速率窗口、核心库存净变化与覆盖情况；精确逐次产出在桥接层不可用时会明确标记为 unavailable。",
+  {
+    windowTicks: z.number().int().optional().describe("统计窗口模拟 tick 数；省略时使用服务端默认值。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_production_stats", params)),
+);
+
+server.tool(
+  "get_operation",
+  "按 operationId 查询动作的最新状态、验收结果与失败原因；支持确认 QUEUED 操作后来是否真实完成。",
+  {
+    operationId: z.string().min(1).describe("动作回执中的 operationId。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_operation", params)),
+);
+
+server.tool(
+  "list_operations",
+  "按数量、世界会话或状态筛选近期动作记录。",
+  {
+    limit: z.number().int().min(0).optional().describe("最多返回的操作数；省略时使用服务端默认值。"),
+    worldSessionId: z.string().optional().describe("按世界会话 ID 筛选。"),
+    status: z.string().optional().describe("按操作状态筛选，如 QUEUED、RUNNING、COMPLETED、FAILED 或 UNKNOWN。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("list_operations", params)),
+);
+
+server.tool(
+  "batch_actions",
+  "按顺序执行 place_block、deconstruct、configure_block 动作并逐项返回状态。单批硬上限为 100 项；超过 100 项整批拒止且地图不变。",
+  {
+    actions: z.array(z.discriminatedUnion("type", [
+      z.object({
+        type: z.literal("place_block"),
+        block: z.string().min(1),
+        x: z.number().int(),
+        y: z.number().int(),
+        rotation: z.number().int().min(0).max(3).optional(),
+        team: z.string().optional(),
+        skipValidation: z.boolean().optional(),
+      }).passthrough(),
+      z.object({
+        type: z.literal("deconstruct"),
+        x: z.number().int(),
+        y: z.number().int(),
+        team: z.string().optional(),
+      }).passthrough(),
+      z.object({
+        type: z.literal("configure_block"),
+        x: z.number().int(),
+        y: z.number().int(),
+        value: z.string(),
+      }).passthrough(),
+    ])).min(1).describe("按顺序执行的动作数组；单批硬上限 100 项，超限由服务端整批拒止，不能静默截断。"),
+    stopOnError: z.boolean().optional().describe("失败后是否将后续项标记为未执行；默认 true。"),
+  },
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("batch_actions", params)),
+);
+
 server.tool(
   "get_content_info",
   "查询游戏百科数据：方块建造配方/尺寸/耗电/产能/钻头等级/炮台射程与弹药、单位属性、物品硬度/燃料属性或液体属性。",

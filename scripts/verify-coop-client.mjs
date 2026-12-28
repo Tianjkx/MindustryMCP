@@ -23,6 +23,10 @@ function sleep(ms) {
 }
 
 async function main() {
+  const requestedGamePort = process.env.MINDUSTRY_GAME_PORT?.trim() || "16567";
+  const gamePort = Number(requestedGamePort);
+  assert.ok(Number.isInteger(gamePort) && gamePort >= 1 && gamePort <= 65535, "MINDUSTRY_GAME_PORT 无效");
+
   // 1. 启动一个完全纯净、不装任何 Mod（零 Bridge）的官方 server-release.jar，模拟你的房间/公网服务器
   await fs.rm(vanillaHostDir, { recursive: true, force: true });
   await fs.mkdir(vanillaHostDir, { recursive: true });
@@ -45,6 +49,7 @@ async function main() {
   const transport = new StdioClientTransport({
     command: "node",
     args: [serverEntry],
+    env: { ...process.env, MINDUSTRY_GAME_PORT: String(gamePort) },
     stderr: "pipe",
   });
   const client = new Client({ name: "mindustry-mcp-coop-verify", version: "0.1.0" });
@@ -58,6 +63,8 @@ async function main() {
       await sleep(250);
     }
     assert.ok(hostLogs.some((l) => l.includes("Server loaded.")), "纯净无 Mod 服务端启动超时");
+    hostProc.stdin.write(`config port ${gamePort}\n`);
+    await sleep(150);
     hostProc.stdin.write("host Ancient_Caldera survival\n");
     const waitMapStart = Date.now();
     while (Date.now() - waitMapStart < 15_000) {
@@ -76,11 +83,11 @@ async function main() {
     assert.ok(!launchRes.isError, `launch_client 失败: ${launchRes.content?.[0]?.text}`);
     console.log("[PASS] AI 独立窗口账号已启动");
 
-    // 3. 改名为 AI-Mate 并以普通玩家身份直连零 Mod 房间 127.0.0.1:6567
+    // 3. 改名为 AI-Mate 并以普通玩家身份直连零 Mod 房间。
     const joinRes = parseToolJson(
       await client.callTool({
         name: "join_server",
-        arguments: { host: "127.0.0.1", port: 6567, name: "AI-Mate" },
+        arguments: { host: "127.0.0.1", port: gamePort, name: "AI-Mate" },
       }),
     );
     assert.equal(joinRes.connecting, true);
@@ -137,6 +144,13 @@ async function main() {
     );
     assert.equal(queuedDuo.clientMode, true, `预期走真实客户端建造队列: ${JSON.stringify(queuedDuo)}`);
     assert.equal(queuedDuo.queued, true);
+    assert.equal(queuedDuo.placed, false);
+    assert.equal(queuedDuo.status, "QUEUED");
+    assert.equal(queuedDuo.acceptedCount, 1);
+    assert.equal(queuedDuo.queuedCount, 1);
+    assert.equal(queuedDuo.completedCount, 0);
+    assert.equal(queuedDuo.failedCount, 0);
+    assert.equal(typeof queuedDuo.operationId, "string");
 
     const queuedWall = parseToolJson(
       await client.callTool({
@@ -145,8 +159,15 @@ async function main() {
       }),
     );
     assert.equal(queuedWall.clientMode, true);
+    assert.equal(queuedWall.status, "QUEUED");
+    assert.equal(queuedWall.placedCount, 0);
+    assert.ok(queuedWall.queuedCount > 0);
+    assert.equal(queuedWall.acceptedCount, queuedWall.queuedCount);
+    assert.equal(queuedWall.completedCount, 0);
+    assert.equal(queuedWall.failedCount, 0);
+    assert.equal(typeof queuedWall.operationId, "string");
     console.log(
-      `[PASS] 已向 AI 玩家建造队列排入 duo + ${queuedWall.placedCount} 格 copper-wall（零特权包）`,
+      `[PASS] 已向 AI 玩家建造队列排入 duo + ${queuedWall.queuedCount} 格 copper-wall（零特权包）`,
     );
 
     // 等待 AI 飞船自己飞过去发射激光建造完成！
@@ -158,6 +179,13 @@ async function main() {
       await sleep(300);
     }
     console.log(`[PASS] AI 玩家自动驾驶建造完毕，剩余计划数=${plans.count}`);
+    assert.equal(plans.count, 0, "等待超时后 AI 玩家仍有未完成建造计划");
+    const completedDuoOperation = parseToolJson(
+      await client.callTool({ name: "get_operation", arguments: { operationId: queuedDuo.operationId } }),
+    );
+    assert.equal(completedDuoOperation.found, true);
+    assert.equal(completedDuoOperation.operation.status, "COMPLETED");
+    assert.equal(completedDuoOperation.operation.verified, true);
 
     // 检查服务器端确实存在该 duo 建筑（证明真实通过网络同步建成了！）
     const area = parseToolJson(
