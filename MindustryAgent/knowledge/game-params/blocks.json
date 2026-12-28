@@ -1,0 +1,7676 @@
+[
+  {
+    "name": "additive-reconstructor",
+    "category": "units",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 80,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 200
+      },
+      {
+        "item": "lead",
+        "amount": 120
+      },
+      {
+        "item": "silicon",
+        "amount": 90
+      }
+    ],
+    "powerConsumePerSec": 180,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 40
+      },
+      {
+        "item": "graphite",
+        "amount": 40
+      }
+    ]
+  },
+  {
+    "name": "advanced-launch-pad",
+    "category": "effect",
+    "size": 4,
+    "health": 640,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 100,
+    "liquidCapacity": 40,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 350
+      },
+      {
+        "item": "lead",
+        "amount": 300
+      },
+      {
+        "item": "titanium",
+        "amount": 200
+      },
+      {
+        "item": "silicon",
+        "amount": 250
+      }
+    ],
+    "powerConsumePerSec": 480,
+    "inputLiquids": [
+      {
+        "liquid": "oil",
+        "amountPerSec": 9
+      }
+    ]
+  },
+  {
+    "name": "afflict",
+    "category": "turret",
+    "size": 4,
+    "health": 3520,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 250
+      },
+      {
+        "item": "silicon",
+        "amount": 200
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 100
+      },
+      {
+        "item": "oxide",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 300,
+    "rangeTiles": 46,
+    "reloadSeconds": 0.83,
+    "targetAir": true,
+    "targetGround": true
+  },
+  {
+    "name": "air-factory",
+    "category": "units",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 60,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 60
+      },
+      {
+        "item": "lead",
+        "amount": 70
+      },
+      {
+        "item": "silicon",
+        "amount": 60
+      }
+    ],
+    "powerConsumePerSec": 72
+  },
+  {
+    "name": "arc",
+    "category": "turret",
+    "size": 1,
+    "health": 260,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 50
+      },
+      {
+        "item": "lead",
+        "amount": 50
+      }
+    ],
+    "powerConsumePerSec": 198,
+    "rangeTiles": 11.25,
+    "reloadSeconds": 0.58,
+    "targetAir": false,
+    "targetGround": true
+  },
+  {
+    "name": "armored-conveyor",
+    "category": "distribution",
+    "size": 1,
+    "health": 280,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 3,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 1
+      },
+      {
+        "item": "thorium",
+        "amount": 1
+      },
+      {
+        "item": "plastanium",
+        "amount": 1
+      }
+    ],
+    "conveyorDisplayedSpeed": 10
+  },
+  {
+    "name": "armored-duct",
+    "category": "distribution",
+    "size": 1,
+    "health": 140,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 1,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 2
+      },
+      {
+        "item": "tungsten",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "atmospheric-concentrator",
+    "category": "crafting",
+    "size": 3,
+    "health": 755,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 0,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "beryllium",
+        "amount": 180
+      },
+      {
+        "item": "oxide",
+        "amount": 60
+      }
+    ],
+    "powerConsumePerSec": 120,
+    "craftTimeSeconds": 1.33,
+    "outputLiquids": [
+      {
+        "liquid": "nitrogen",
+        "amountPerSec": 16
+      }
+    ]
+  },
+  {
+    "name": "basic-assembler-module",
+    "category": "units",
+    "size": 5,
+    "health": 3050,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 500
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 400
+      },
+      {
+        "item": "oxide",
+        "amount": 250
+      },
+      {
+        "item": "carbide",
+        "amount": 300
+      }
+    ],
+    "powerConsumePerSec": 210
+  },
+  {
+    "name": "battery",
+    "category": "power",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 5
+      },
+      {
+        "item": "lead",
+        "amount": 20
+      }
+    ],
+    "powerBufferCapacity": 4000
+  },
+  {
+    "name": "battery-large",
+    "category": "power",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 50
+      },
+      {
+        "item": "titanium",
+        "amount": 20
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      }
+    ],
+    "powerBufferCapacity": 50000
+  },
+  {
+    "name": "beam-link",
+    "category": "power",
+    "size": 3,
+    "health": 1170,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 250
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 75
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 75
+      },
+      {
+        "item": "beryllium",
+        "amount": 250
+      },
+      {
+        "item": "oxide",
+        "amount": 150
+      },
+      {
+        "item": "carbide",
+        "amount": 75
+      }
+    ]
+  },
+  {
+    "name": "beam-node",
+    "category": "power",
+    "size": 1,
+    "health": 90,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 8
+      }
+    ],
+    "powerBufferCapacity": 1000
+  },
+  {
+    "name": "beam-tower",
+    "category": "power",
+    "size": 3,
+    "health": 810,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 10
+      },
+      {
+        "item": "beryllium",
+        "amount": 30
+      },
+      {
+        "item": "oxide",
+        "amount": 10
+      }
+    ],
+    "powerBufferCapacity": 40000
+  },
+  {
+    "name": "beryllium-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 520,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "beryllium-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 2080,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "blast-door",
+    "category": "defense",
+    "size": 2,
+    "health": 2800,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 24
+      },
+      {
+        "item": "tungsten",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "blast-drill",
+    "category": "production",
+    "size": 4,
+    "health": 765,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 20,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 65
+      },
+      {
+        "item": "titanium",
+        "amount": 50
+      },
+      {
+        "item": "thorium",
+        "amount": 75
+      },
+      {
+        "item": "silicon",
+        "amount": 60
+      }
+    ],
+    "powerConsumePerSec": 180,
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 6
+      }
+    ],
+    "drillTier": 5,
+    "drillTimeSeconds": 4.67,
+    "liquidBoostIntensity": 1.8
+  },
+  {
+    "name": "blast-mixer",
+    "category": "crafting",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 30
+      },
+      {
+        "item": "titanium",
+        "amount": 20
+      }
+    ],
+    "powerConsumePerSec": 24,
+    "inputItems": [
+      {
+        "item": "pyratite",
+        "amount": 1
+      },
+      {
+        "item": "spore-pod",
+        "amount": 1
+      }
+    ],
+    "craftTimeSeconds": 1.33,
+    "outputItems": [
+      {
+        "item": "blast-compound",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "breach",
+    "category": "turret",
+    "size": 3,
+    "health": 1620,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 125
+      },
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "beryllium",
+        "amount": 150
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 15
+      }
+    ],
+    "rangeTiles": 23.75,
+    "reloadSeconds": 0.67,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "beryllium",
+      "tungsten",
+      "carbide"
+    ]
+  },
+  {
+    "name": "bridge-conduit",
+    "category": "liquid",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 100,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 8
+      },
+      {
+        "item": "graphite",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "name": "bridge-conveyor",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 6
+      },
+      {
+        "item": "lead",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "build-tower",
+    "category": "effect",
+    "size": 3,
+    "health": 610,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 60
+      },
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "oxide",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 180,
+    "inputLiquids": [
+      {
+        "liquid": "nitrogen",
+        "amountPerSec": 3
+      }
+    ],
+    "rangeTiles": 25
+  },
+  {
+    "name": "build1",
+    "category": "distribution",
+    "size": 1,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build10",
+    "category": "distribution",
+    "size": 10,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build11",
+    "category": "distribution",
+    "size": 11,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build12",
+    "category": "distribution",
+    "size": 12,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build13",
+    "category": "distribution",
+    "size": 13,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build14",
+    "category": "distribution",
+    "size": 14,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build15",
+    "category": "distribution",
+    "size": 15,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build16",
+    "category": "distribution",
+    "size": 16,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build2",
+    "category": "distribution",
+    "size": 2,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build3",
+    "category": "distribution",
+    "size": 3,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build4",
+    "category": "distribution",
+    "size": 4,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build5",
+    "category": "distribution",
+    "size": 5,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build6",
+    "category": "distribution",
+    "size": 6,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build7",
+    "category": "distribution",
+    "size": 7,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build8",
+    "category": "distribution",
+    "size": 8,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "build9",
+    "category": "distribution",
+    "size": 9,
+    "health": 10,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "canvas",
+    "category": "logic",
+    "size": 2,
+    "health": 255,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 10
+      },
+      {
+        "item": "beryllium",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "carbide-crucible",
+    "category": "crafting",
+    "size": 3,
+    "health": 900,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 20,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 150
+      },
+      {
+        "item": "tungsten",
+        "amount": 110
+      },
+      {
+        "item": "oxide",
+        "amount": 60
+      }
+    ],
+    "powerConsumePerSec": 120,
+    "inputItems": [
+      {
+        "item": "tungsten",
+        "amount": 2
+      },
+      {
+        "item": "graphite",
+        "amount": 3
+      }
+    ],
+    "craftTimeSeconds": 0.56,
+    "outputItems": [
+      {
+        "item": "carbide",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "carbide-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 1080,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 6
+      },
+      {
+        "item": "carbide",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "carbide-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 4320,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 24
+      },
+      {
+        "item": "carbide",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "chemical-combustion-chamber",
+    "category": "power",
+    "size": 3,
+    "health": 825,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 100,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 40
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      },
+      {
+        "item": "tungsten",
+        "amount": 20
+      },
+      {
+        "item": "oxide",
+        "amount": 40
+      }
+    ],
+    "powerProductionPerSec": 550
+  },
+  {
+    "name": "cliff-crusher",
+    "category": "production",
+    "size": 2,
+    "health": 255,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 25
+      },
+      {
+        "item": "beryllium",
+        "amount": 20
+      }
+    ],
+    "powerConsumePerSec": 11
+  },
+  {
+    "name": "coal-centrifuge",
+    "category": "crafting",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 30
+      },
+      {
+        "item": "graphite",
+        "amount": 40
+      },
+      {
+        "item": "titanium",
+        "amount": 20
+      }
+    ],
+    "powerConsumePerSec": 42,
+    "inputLiquids": [
+      {
+        "liquid": "oil",
+        "amountPerSec": 6
+      }
+    ],
+    "craftTimeSeconds": 0.5,
+    "outputItems": [
+      {
+        "item": "coal",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "combustion-generator",
+    "category": "power",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 25
+      },
+      {
+        "item": "lead",
+        "amount": 15
+      }
+    ],
+    "powerProductionPerSec": 60
+  },
+  {
+    "name": "command-center",
+    "category": "distribution",
+    "size": 2,
+    "health": 160,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "conduit",
+    "category": "liquid",
+    "size": 1,
+    "health": 45,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "constructor",
+    "category": "units",
+    "size": 3,
+    "health": 860,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 50
+      },
+      {
+        "item": "beryllium",
+        "amount": 75
+      },
+      {
+        "item": "tungsten",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 150
+  },
+  {
+    "name": "container",
+    "category": "effect",
+    "size": 2,
+    "health": 220,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 300,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 100
+      }
+    ]
+  },
+  {
+    "name": "conveyor",
+    "category": "distribution",
+    "size": 1,
+    "health": 45,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 3,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 1
+      }
+    ],
+    "conveyorDisplayedSpeed": 5
+  },
+  {
+    "name": "copper-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 320,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "copper-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 1280,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "core-acropolis",
+    "category": "effect",
+    "size": 6,
+    "health": 30000,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 4000,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 5000
+      },
+      {
+        "item": "beryllium",
+        "amount": 6000
+      },
+      {
+        "item": "tungsten",
+        "amount": 5000
+      },
+      {
+        "item": "oxide",
+        "amount": 3000
+      },
+      {
+        "item": "carbide",
+        "amount": 3000
+      }
+    ]
+  },
+  {
+    "name": "core-bastion",
+    "category": "effect",
+    "size": 4,
+    "health": 4500,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 2000,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 1000
+      },
+      {
+        "item": "silicon",
+        "amount": 1000
+      },
+      {
+        "item": "beryllium",
+        "amount": 800
+      }
+    ]
+  },
+  {
+    "name": "core-citadel",
+    "category": "effect",
+    "size": 5,
+    "health": 16000,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 3000,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 4000
+      },
+      {
+        "item": "beryllium",
+        "amount": 4000
+      },
+      {
+        "item": "tungsten",
+        "amount": 3000
+      },
+      {
+        "item": "oxide",
+        "amount": 1000
+      }
+    ]
+  },
+  {
+    "name": "core-foundation",
+    "category": "effect",
+    "size": 4,
+    "health": 3500,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 9000,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 3000
+      },
+      {
+        "item": "lead",
+        "amount": 3000
+      },
+      {
+        "item": "silicon",
+        "amount": 2000
+      }
+    ]
+  },
+  {
+    "name": "core-nucleus",
+    "category": "effect",
+    "size": 5,
+    "health": 6000,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 13000,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 8000
+      },
+      {
+        "item": "lead",
+        "amount": 8000
+      },
+      {
+        "item": "thorium",
+        "amount": 4000
+      },
+      {
+        "item": "silicon",
+        "amount": 5000
+      }
+    ]
+  },
+  {
+    "name": "core-shard",
+    "category": "effect",
+    "size": 3,
+    "health": 1100,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 4000,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 1000
+      },
+      {
+        "item": "lead",
+        "amount": 800
+      }
+    ]
+  },
+  {
+    "name": "cryofluid-mixer",
+    "category": "crafting",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 36,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 65
+      },
+      {
+        "item": "titanium",
+        "amount": 60
+      },
+      {
+        "item": "silicon",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 60,
+    "inputItems": [
+      {
+        "item": "titanium",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 12
+      }
+    ],
+    "craftTimeSeconds": 2,
+    "outputLiquids": [
+      {
+        "liquid": "cryofluid",
+        "amountPerSec": 12
+      }
+    ]
+  },
+  {
+    "name": "cultivator",
+    "category": "production",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 80,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 25
+      },
+      {
+        "item": "lead",
+        "amount": 25
+      },
+      {
+        "item": "silicon",
+        "amount": 10
+      }
+    ],
+    "powerConsumePerSec": 80,
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 18
+      }
+    ],
+    "craftTimeSeconds": 1.67,
+    "outputItems": [
+      {
+        "item": "spore-pod",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "cyanogen-synthesizer",
+    "category": "crafting",
+    "size": 3,
+    "health": 1150,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 80,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 120
+      },
+      {
+        "item": "beryllium",
+        "amount": 140
+      },
+      {
+        "item": "oxide",
+        "amount": 40
+      },
+      {
+        "item": "carbide",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 120,
+    "inputItems": [
+      {
+        "item": "graphite",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "arkycite",
+        "amountPerSec": 160
+      }
+    ],
+    "craftTimeSeconds": 0.33,
+    "outputLiquids": [
+      {
+        "liquid": "cyanogen",
+        "amountPerSec": 12
+      }
+    ]
+  },
+  {
+    "name": "cyclone",
+    "category": "turret",
+    "size": 3,
+    "health": 1305,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 200
+      },
+      {
+        "item": "titanium",
+        "amount": 125
+      },
+      {
+        "item": "plastanium",
+        "amount": 80
+      }
+    ],
+    "rangeTiles": 25,
+    "reloadSeconds": 0.17,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "metaglass",
+      "blast-compound",
+      "plastanium",
+      "surge-alloy"
+    ]
+  },
+  {
+    "name": "deconstructor",
+    "category": "units",
+    "size": 5,
+    "health": 3195,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 320,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 250
+      },
+      {
+        "item": "beryllium",
+        "amount": 250
+      },
+      {
+        "item": "oxide",
+        "amount": 100
+      },
+      {
+        "item": "carbide",
+        "amount": 50
+      }
+    ],
+    "powerConsumePerSec": 180
+  },
+  {
+    "name": "differential-generator",
+    "category": "power",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 70
+      },
+      {
+        "item": "lead",
+        "amount": 100
+      },
+      {
+        "item": "metaglass",
+        "amount": 50
+      },
+      {
+        "item": "titanium",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 65
+      }
+    ],
+    "inputItems": [
+      {
+        "item": "pyratite",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "cryofluid",
+        "amountPerSec": 6
+      }
+    ],
+    "powerProductionPerSec": 1080
+  },
+  {
+    "name": "diffuse",
+    "category": "turret",
+    "size": 3,
+    "health": 1890,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 200
+      },
+      {
+        "item": "silicon",
+        "amount": 200
+      },
+      {
+        "item": "beryllium",
+        "amount": 150
+      },
+      {
+        "item": "tungsten",
+        "amount": 50
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 15
+      }
+    ],
+    "rangeTiles": 15.63,
+    "reloadSeconds": 0.5,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "graphite",
+      "oxide",
+      "silicon"
+    ]
+  },
+  {
+    "name": "diode",
+    "category": "power",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 10
+      },
+      {
+        "item": "silicon",
+        "amount": 10
+      },
+      {
+        "item": "plastanium",
+        "amount": 5
+      }
+    ]
+  },
+  {
+    "name": "disassembler",
+    "category": "crafting",
+    "size": 3,
+    "health": 465,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 20,
+    "liquidCapacity": 72,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 100
+      },
+      {
+        "item": "thorium",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "plastanium",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 240,
+    "inputItems": [
+      {
+        "item": "scrap",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "slag",
+        "amountPerSec": 7.2
+      }
+    ]
+  },
+  {
+    "name": "disperse",
+    "category": "turret",
+    "size": 4,
+    "health": 4480,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 200
+      },
+      {
+        "item": "beryllium",
+        "amount": 350
+      },
+      {
+        "item": "oxide",
+        "amount": 50
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 20
+      }
+    ],
+    "rangeTiles": 38.75,
+    "reloadSeconds": 0.15,
+    "targetAir": true,
+    "targetGround": false,
+    "ammoTypes": [
+      "tungsten",
+      "thorium",
+      "silicon",
+      "surge-alloy"
+    ]
+  },
+  {
+    "name": "distributor",
+    "category": "distribution",
+    "size": 2,
+    "health": 160,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 1,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 4
+      },
+      {
+        "item": "lead",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "name": "door",
+    "category": "defense",
+    "size": 1,
+    "health": 400,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 6
+      },
+      {
+        "item": "silicon",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "name": "door-large",
+    "category": "defense",
+    "size": 2,
+    "health": 1600,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 24
+      },
+      {
+        "item": "silicon",
+        "amount": 16
+      }
+    ]
+  },
+  {
+    "name": "duct",
+    "category": "distribution",
+    "size": 1,
+    "health": 90,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 1,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "duct-bridge",
+    "category": "distribution",
+    "size": 1,
+    "health": 90,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 4,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 15
+      }
+    ]
+  },
+  {
+    "name": "duct-router",
+    "category": "distribution",
+    "size": 1,
+    "health": 90,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 1,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "duct-unloader",
+    "category": "distribution",
+    "size": 1,
+    "health": 120,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 0,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 20
+      },
+      {
+        "item": "silicon",
+        "amount": 20
+      },
+      {
+        "item": "tungsten",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "duo",
+    "category": "turret",
+    "size": 1,
+    "health": 250,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 35
+      }
+    ],
+    "rangeTiles": 20,
+    "reloadSeconds": 0.33,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "copper",
+      "graphite",
+      "silicon"
+    ]
+  },
+  {
+    "name": "electric-heater",
+    "category": "crafting",
+    "size": 2,
+    "health": 460,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 0,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 30
+      },
+      {
+        "item": "tungsten",
+        "amount": 30
+      },
+      {
+        "item": "oxide",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 100,
+    "craftTimeSeconds": 1.33
+  },
+  {
+    "name": "electrolyzer",
+    "category": "crafting",
+    "size": 3,
+    "health": 860,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 0,
+    "liquidCapacity": 50,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 40
+      },
+      {
+        "item": "silicon",
+        "amount": 50
+      },
+      {
+        "item": "beryllium",
+        "amount": 130
+      },
+      {
+        "item": "tungsten",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 60,
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 10
+      }
+    ],
+    "craftTimeSeconds": 0.17,
+    "outputLiquids": [
+      {
+        "liquid": "ozone",
+        "amountPerSec": 4
+      }
+    ]
+  },
+  {
+    "name": "eruption-drill",
+    "category": "production",
+    "size": 5,
+    "health": 2500,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 60,
+    "liquidCapacity": 40,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 150
+      },
+      {
+        "item": "silicon",
+        "amount": 300
+      },
+      {
+        "item": "tungsten",
+        "amount": 250
+      },
+      {
+        "item": "oxide",
+        "amount": 20
+      }
+    ],
+    "powerConsumePerSec": 360,
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 4
+      },
+      {
+        "liquid": "cyanogen",
+        "amountPerSec": 0.75
+      }
+    ],
+    "drillTier": 7,
+    "drillTimeSeconds": 4.69,
+    "liquidBoostIntensity": 2
+  },
+  {
+    "name": "exponential-reconstructor",
+    "category": "units",
+    "size": 7,
+    "health": 3035,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 1700,
+    "liquidCapacity": 600,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 2000
+      },
+      {
+        "item": "titanium",
+        "amount": 2000
+      },
+      {
+        "item": "thorium",
+        "amount": 750
+      },
+      {
+        "item": "silicon",
+        "amount": 1000
+      },
+      {
+        "item": "plastanium",
+        "amount": 450
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 600
+      }
+    ],
+    "powerConsumePerSec": 780,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 850
+      },
+      {
+        "item": "titanium",
+        "amount": 750
+      },
+      {
+        "item": "plastanium",
+        "amount": 650
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "cryofluid",
+        "amountPerSec": 60
+      }
+    ]
+  },
+  {
+    "name": "flux-reactor",
+    "category": "power",
+    "size": 5,
+    "health": 2850,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 240
+      },
+      {
+        "item": "silicon",
+        "amount": 480
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 120
+      },
+      {
+        "item": "oxide",
+        "amount": 80
+      },
+      {
+        "item": "carbide",
+        "amount": 60
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "cyanogen",
+        "amountPerSec": 9
+      }
+    ],
+    "powerProductionPerSec": 18000
+  },
+  {
+    "name": "force-projector",
+    "category": "effect",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 100
+      },
+      {
+        "item": "titanium",
+        "amount": 75
+      },
+      {
+        "item": "silicon",
+        "amount": 125
+      }
+    ],
+    "powerConsumePerSec": 240,
+    "inputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "foreshadow",
+    "category": "turret",
+    "size": 4,
+    "health": 2400,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 1000
+      },
+      {
+        "item": "metaglass",
+        "amount": 600
+      },
+      {
+        "item": "silicon",
+        "amount": 600
+      },
+      {
+        "item": "plastanium",
+        "amount": 200
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 300
+      }
+    ],
+    "powerConsumePerSec": 600,
+    "rangeTiles": 62.5,
+    "reloadSeconds": 3.33,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "surge-alloy"
+    ]
+  },
+  {
+    "name": "fuse",
+    "category": "turret",
+    "size": 3,
+    "health": 1980,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 225
+      },
+      {
+        "item": "graphite",
+        "amount": 225
+      },
+      {
+        "item": "thorium",
+        "amount": 100
+      }
+    ],
+    "rangeTiles": 11.25,
+    "reloadSeconds": 0.58,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "titanium",
+      "thorium"
+    ]
+  },
+  {
+    "name": "graphite-press",
+    "category": "crafting",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 75
+      },
+      {
+        "item": "lead",
+        "amount": 30
+      }
+    ],
+    "inputItems": [
+      {
+        "item": "coal",
+        "amount": 2
+      }
+    ],
+    "craftTimeSeconds": 1.5,
+    "outputItems": [
+      {
+        "item": "graphite",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "ground-factory",
+    "category": "units",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 60,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 50
+      },
+      {
+        "item": "lead",
+        "amount": 120
+      },
+      {
+        "item": "silicon",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 72
+  },
+  {
+    "name": "hail",
+    "category": "turret",
+    "size": 1,
+    "health": 260,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 40
+      },
+      {
+        "item": "graphite",
+        "amount": 17
+      }
+    ],
+    "rangeTiles": 29.38,
+    "reloadSeconds": 1,
+    "targetAir": false,
+    "targetGround": true,
+    "ammoTypes": [
+      "graphite",
+      "silicon",
+      "pyratite"
+    ]
+  },
+  {
+    "name": "heat-reactor",
+    "category": "crafting",
+    "size": 3,
+    "health": 1005,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 20,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 20
+      },
+      {
+        "item": "thorium",
+        "amount": 80
+      },
+      {
+        "item": "oxide",
+        "amount": 70
+      },
+      {
+        "item": "carbide",
+        "amount": 10
+      }
+    ],
+    "inputItems": [
+      {
+        "item": "thorium",
+        "amount": 3
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "nitrogen",
+        "amountPerSec": 1
+      }
+    ],
+    "craftTimeSeconds": 10,
+    "outputItems": [
+      {
+        "item": "fissile-matter",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "heat-redirector",
+    "category": "crafting",
+    "size": 3,
+    "health": 645,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 10
+      },
+      {
+        "item": "tungsten",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "heat-router",
+    "category": "crafting",
+    "size": 3,
+    "health": 645,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 10
+      },
+      {
+        "item": "tungsten",
+        "amount": 15
+      }
+    ]
+  },
+  {
+    "name": "heat-source",
+    "category": "crafting",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 0,
+    "requirements": [],
+    "craftTimeSeconds": 1.33
+  },
+  {
+    "name": "hyper-processor",
+    "category": "logic",
+    "size": 3,
+    "health": 520,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 48,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 450
+      },
+      {
+        "item": "thorium",
+        "amount": 75
+      },
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 50
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "cryofluid",
+        "amountPerSec": 4.8
+      }
+    ]
+  },
+  {
+    "name": "illuminator",
+    "category": "effect",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 8
+      },
+      {
+        "item": "graphite",
+        "amount": 12
+      },
+      {
+        "item": "silicon",
+        "amount": 8
+      }
+    ],
+    "powerConsumePerSec": 3
+  },
+  {
+    "name": "impact-drill",
+    "category": "production",
+    "size": 4,
+    "health": 1020,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 40,
+    "liquidCapacity": 100,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 60
+      },
+      {
+        "item": "silicon",
+        "amount": 70
+      },
+      {
+        "item": "beryllium",
+        "amount": 90
+      }
+    ],
+    "powerConsumePerSec": 160,
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 10
+      },
+      {
+        "liquid": "ozone",
+        "amountPerSec": 3
+      }
+    ],
+    "drillTier": 6,
+    "drillTimeSeconds": 12,
+    "liquidBoostIntensity": 1.75
+  },
+  {
+    "name": "impact-reactor",
+    "category": "power",
+    "size": 4,
+    "health": 900,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 80,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 500
+      },
+      {
+        "item": "metaglass",
+        "amount": 250
+      },
+      {
+        "item": "graphite",
+        "amount": 400
+      },
+      {
+        "item": "thorium",
+        "amount": 100
+      },
+      {
+        "item": "silicon",
+        "amount": 300
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 250
+      }
+    ],
+    "powerConsumePerSec": 1500,
+    "inputItems": [
+      {
+        "item": "blast-compound",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "cryofluid",
+        "amountPerSec": 15
+      }
+    ],
+    "powerProductionPerSec": 7800
+  },
+  {
+    "name": "impulse-pump",
+    "category": "liquid",
+    "size": 3,
+    "health": 430,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 200,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 80
+      },
+      {
+        "item": "metaglass",
+        "amount": 90
+      },
+      {
+        "item": "titanium",
+        "amount": 40
+      },
+      {
+        "item": "thorium",
+        "amount": 35
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 78
+  },
+  {
+    "name": "incinerator",
+    "category": "crafting",
+    "size": 1,
+    "health": 90,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 15
+      },
+      {
+        "item": "graphite",
+        "amount": 5
+      }
+    ],
+    "powerConsumePerSec": 30
+  },
+  {
+    "name": "interplanetary-accelerator",
+    "category": "effect",
+    "size": 7,
+    "health": 3920,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 25000,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 16000
+      },
+      {
+        "item": "titanium",
+        "amount": 12000
+      },
+      {
+        "item": "thorium",
+        "amount": 13000
+      },
+      {
+        "item": "silicon",
+        "amount": 11000
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 5000
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 6000
+      }
+    ],
+    "powerConsumePerSec": 600,
+    "inputItems": [
+      {
+        "item": "copper",
+        "amount": 8000
+      },
+      {
+        "item": "lead",
+        "amount": 8000
+      },
+      {
+        "item": "thorium",
+        "amount": 4000
+      },
+      {
+        "item": "silicon",
+        "amount": 5000
+      }
+    ]
+  },
+  {
+    "name": "inverted-sorter",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 2
+      },
+      {
+        "item": "lead",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "name": "item-source",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "requirements": []
+  },
+  {
+    "name": "item-void",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "junction",
+    "category": "distribution",
+    "size": 1,
+    "health": 30,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "name": "kiln",
+    "category": "crafting",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 60
+      },
+      {
+        "item": "lead",
+        "amount": 30
+      },
+      {
+        "item": "graphite",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 36,
+    "inputItems": [
+      {
+        "item": "lead",
+        "amount": 1
+      },
+      {
+        "item": "sand",
+        "amount": 1
+      }
+    ],
+    "craftTimeSeconds": 0.5,
+    "outputItems": [
+      {
+        "item": "metaglass",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "lancer",
+    "category": "turret",
+    "size": 2,
+    "health": 1120,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 60
+      },
+      {
+        "item": "lead",
+        "amount": 70
+      },
+      {
+        "item": "titanium",
+        "amount": 30
+      },
+      {
+        "item": "silicon",
+        "amount": 60
+      }
+    ],
+    "powerConsumePerSec": 360,
+    "rangeTiles": 20.63,
+    "reloadSeconds": 1.33,
+    "targetAir": false,
+    "targetGround": true
+  },
+  {
+    "name": "landing-pad",
+    "category": "effect",
+    "size": 4,
+    "health": 640,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 100,
+    "liquidCapacity": 3000,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 200
+      },
+      {
+        "item": "graphite",
+        "amount": 100
+      },
+      {
+        "item": "titanium",
+        "amount": 100
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 90000
+      }
+    ]
+  },
+  {
+    "name": "large-canvas",
+    "category": "logic",
+    "size": 3,
+    "health": 665,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 15
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 5
+      },
+      {
+        "item": "beryllium",
+        "amount": 15
+      }
+    ]
+  },
+  {
+    "name": "large-cliff-crusher",
+    "category": "production",
+    "size": 3,
+    "health": 950,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 20,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 80
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 15
+      },
+      {
+        "item": "beryllium",
+        "amount": 100
+      },
+      {
+        "item": "tungsten",
+        "amount": 50
+      }
+    ],
+    "powerConsumePerSec": 60,
+    "inputItems": [
+      {
+        "item": "graphite",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 1
+      }
+    ]
+  },
+  {
+    "name": "large-constructor",
+    "category": "units",
+    "size": 5,
+    "health": 2500,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "tungsten",
+        "amount": 200
+      },
+      {
+        "item": "oxide",
+        "amount": 100
+      }
+    ],
+    "powerConsumePerSec": 300
+  },
+  {
+    "name": "large-logic-display",
+    "category": "logic",
+    "size": 6,
+    "health": 1800,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 200
+      },
+      {
+        "item": "metaglass",
+        "amount": 100
+      },
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 75
+      }
+    ]
+  },
+  {
+    "name": "large-payload-mass-driver",
+    "category": "units",
+    "size": 5,
+    "health": 2550,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 60
+      },
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 10
+      },
+      {
+        "item": "tungsten",
+        "amount": 120
+      },
+      {
+        "item": "oxide",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 180
+  },
+  {
+    "name": "large-plasma-bore",
+    "category": "production",
+    "size": 3,
+    "health": 1040,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 20,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 100
+      },
+      {
+        "item": "beryllium",
+        "amount": 100
+      },
+      {
+        "item": "tungsten",
+        "amount": 70
+      },
+      {
+        "item": "oxide",
+        "amount": 25
+      }
+    ],
+    "powerConsumePerSec": 48,
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 0.5
+      },
+      {
+        "liquid": "nitrogen",
+        "amountPerSec": 3
+      }
+    ]
+  },
+  {
+    "name": "large-shield-projector",
+    "category": "effect",
+    "size": 4,
+    "health": 640,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [],
+    "powerConsumePerSec": 300
+  },
+  {
+    "name": "laser-drill",
+    "category": "production",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 48,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 35
+      },
+      {
+        "item": "graphite",
+        "amount": 30
+      },
+      {
+        "item": "titanium",
+        "amount": 20
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 66,
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 4.8
+      }
+    ],
+    "drillTier": 4,
+    "drillTimeSeconds": 4.67,
+    "liquidBoostIntensity": 1.6
+  },
+  {
+    "name": "launch-pad",
+    "category": "effect",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 100,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 350
+      },
+      {
+        "item": "lead",
+        "amount": 200
+      },
+      {
+        "item": "titanium",
+        "amount": 150
+      },
+      {
+        "item": "silicon",
+        "amount": 140
+      }
+    ],
+    "powerConsumePerSec": 240
+  },
+  {
+    "name": "legacy-mech-pad",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": []
+  },
+  {
+    "name": "legacy-unit-factory",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": []
+  },
+  {
+    "name": "legacy-unit-factory-air",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": []
+  },
+  {
+    "name": "legacy-unit-factory-ground",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": []
+  },
+  {
+    "name": "liquid-container",
+    "category": "liquid",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 700,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 15
+      },
+      {
+        "item": "titanium",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "liquid-junction",
+    "category": "liquid",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 8
+      },
+      {
+        "item": "graphite",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "name": "liquid-router",
+    "category": "liquid",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 120,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 2
+      },
+      {
+        "item": "graphite",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "name": "liquid-source",
+    "category": "liquid",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 10000,
+    "requirements": []
+  },
+  {
+    "name": "liquid-tank",
+    "category": "liquid",
+    "size": 3,
+    "health": 500,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 1800,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 40
+      },
+      {
+        "item": "titanium",
+        "amount": 30
+      }
+    ]
+  },
+  {
+    "name": "liquid-void",
+    "category": "liquid",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 10000,
+    "requirements": []
+  },
+  {
+    "name": "logic-display",
+    "category": "logic",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 100
+      },
+      {
+        "item": "metaglass",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 50
+      }
+    ]
+  },
+  {
+    "name": "logic-processor",
+    "category": "logic",
+    "size": 2,
+    "health": 190,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 320
+      },
+      {
+        "item": "graphite",
+        "amount": 60
+      },
+      {
+        "item": "thorium",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 80
+      }
+    ]
+  },
+  {
+    "name": "lustre",
+    "category": "turret",
+    "size": 4,
+    "health": 3360,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 200
+      },
+      {
+        "item": "silicon",
+        "amount": 250
+      },
+      {
+        "item": "oxide",
+        "amount": 50
+      },
+      {
+        "item": "carbide",
+        "amount": 90
+      }
+    ],
+    "powerConsumePerSec": 200,
+    "inputLiquids": [
+      {
+        "liquid": "nitrogen",
+        "amountPerSec": 6
+      }
+    ],
+    "rangeTiles": 31.25,
+    "reloadSeconds": 0.17,
+    "targetAir": true,
+    "targetGround": true
+  },
+  {
+    "name": "malign",
+    "category": "turret",
+    "size": 5,
+    "health": 9250,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 500
+      },
+      {
+        "item": "silicon",
+        "amount": 500
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 200
+      },
+      {
+        "item": "beryllium",
+        "amount": 1000
+      },
+      {
+        "item": "carbide",
+        "amount": 200
+      }
+    ],
+    "powerConsumePerSec": 2400,
+    "rangeTiles": 51.25,
+    "reloadSeconds": 0.06,
+    "targetAir": true,
+    "targetGround": true
+  },
+  {
+    "name": "mass-driver",
+    "category": "distribution",
+    "size": 3,
+    "health": 430,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 120,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 125
+      },
+      {
+        "item": "titanium",
+        "amount": 125
+      },
+      {
+        "item": "thorium",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 75
+      }
+    ],
+    "powerConsumePerSec": 105
+  },
+  {
+    "name": "mech-assembler",
+    "category": "units",
+    "size": 5,
+    "health": 3600,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 120,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 600
+      },
+      {
+        "item": "silicon",
+        "amount": 1000
+      },
+      {
+        "item": "tungsten",
+        "amount": 550
+      },
+      {
+        "item": "oxide",
+        "amount": 200
+      },
+      {
+        "item": "carbide",
+        "amount": 200
+      }
+    ],
+    "powerConsumePerSec": 180,
+    "inputLiquids": [
+      {
+        "liquid": "cyanogen",
+        "amountPerSec": 12
+      }
+    ]
+  },
+  {
+    "name": "mech-fabricator",
+    "category": "units",
+    "size": 3,
+    "health": 860,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 140,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 200
+      },
+      {
+        "item": "beryllium",
+        "amount": 250
+      },
+      {
+        "item": "tungsten",
+        "amount": 10
+      }
+    ],
+    "powerConsumePerSec": 90
+  },
+  {
+    "name": "mech-refabricator",
+    "category": "units",
+    "size": 3,
+    "health": 860,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 100,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "beryllium",
+        "amount": 250
+      },
+      {
+        "item": "tungsten",
+        "amount": 175
+      }
+    ],
+    "powerConsumePerSec": 150,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 50
+      },
+      {
+        "item": "tungsten",
+        "amount": 40
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 3
+      }
+    ]
+  },
+  {
+    "name": "mechanical-drill",
+    "category": "production",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 12
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 3
+      }
+    ],
+    "drillTier": 2,
+    "drillTimeSeconds": 10,
+    "liquidBoostIntensity": 1.6
+  },
+  {
+    "name": "mechanical-pump",
+    "category": "liquid",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 15
+      },
+      {
+        "item": "metaglass",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "meltdown",
+    "category": "turret",
+    "size": 4,
+    "health": 3200,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 1200
+      },
+      {
+        "item": "lead",
+        "amount": 350
+      },
+      {
+        "item": "graphite",
+        "amount": 300
+      },
+      {
+        "item": "silicon",
+        "amount": 325
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 325
+      }
+    ],
+    "powerConsumePerSec": 1020,
+    "rangeTiles": 24.38,
+    "reloadSeconds": 1.5,
+    "targetAir": true,
+    "targetGround": true
+  },
+  {
+    "name": "melter",
+    "category": "crafting",
+    "size": 1,
+    "health": 200,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 30
+      },
+      {
+        "item": "lead",
+        "amount": 35
+      },
+      {
+        "item": "graphite",
+        "amount": 45
+      }
+    ],
+    "powerConsumePerSec": 60,
+    "inputItems": [
+      {
+        "item": "scrap",
+        "amount": 1
+      }
+    ],
+    "craftTimeSeconds": 0.17,
+    "outputLiquids": [
+      {
+        "liquid": "slag",
+        "amountPerSec": 12
+      }
+    ]
+  },
+  {
+    "name": "memory-bank",
+    "category": "logic",
+    "size": 2,
+    "health": 200,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 30
+      },
+      {
+        "item": "graphite",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 80
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 30
+      }
+    ]
+  },
+  {
+    "name": "memory-cell",
+    "category": "logic",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 30
+      },
+      {
+        "item": "graphite",
+        "amount": 30
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      }
+    ]
+  },
+  {
+    "name": "mend-projector",
+    "category": "effect",
+    "size": 2,
+    "health": 320,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 50
+      },
+      {
+        "item": "lead",
+        "amount": 100
+      },
+      {
+        "item": "titanium",
+        "amount": 25
+      },
+      {
+        "item": "silicon",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 90,
+    "inputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "mender",
+    "category": "effect",
+    "size": 1,
+    "health": 80,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 25
+      },
+      {
+        "item": "lead",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 18,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "message",
+    "category": "logic",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 5
+      },
+      {
+        "item": "graphite",
+        "amount": 5
+      }
+    ]
+  },
+  {
+    "name": "micro-processor",
+    "category": "logic",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 90
+      },
+      {
+        "item": "lead",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 50
+      }
+    ]
+  },
+  {
+    "name": "multi-press",
+    "category": "crafting",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 20,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 100
+      },
+      {
+        "item": "graphite",
+        "amount": 50
+      },
+      {
+        "item": "titanium",
+        "amount": 100
+      },
+      {
+        "item": "silicon",
+        "amount": 25
+      }
+    ],
+    "powerConsumePerSec": 108,
+    "inputItems": [
+      {
+        "item": "coal",
+        "amount": 3
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 6
+      }
+    ],
+    "craftTimeSeconds": 0.5,
+    "outputItems": [
+      {
+        "item": "graphite",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "name": "multiplicative-reconstructor",
+    "category": "units",
+    "size": 5,
+    "health": 1200,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 260,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 650
+      },
+      {
+        "item": "titanium",
+        "amount": 350
+      },
+      {
+        "item": "thorium",
+        "amount": 650
+      },
+      {
+        "item": "silicon",
+        "amount": 450
+      }
+    ],
+    "powerConsumePerSec": 360,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 130
+      },
+      {
+        "item": "titanium",
+        "amount": 80
+      },
+      {
+        "item": "metaglass",
+        "amount": 40
+      }
+    ]
+  },
+  {
+    "name": "naval-factory",
+    "category": "units",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 70,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 150
+      },
+      {
+        "item": "lead",
+        "amount": 130
+      },
+      {
+        "item": "metaglass",
+        "amount": 120
+      }
+    ],
+    "powerConsumePerSec": 72
+  },
+  {
+    "name": "neoplasia-reactor",
+    "category": "power",
+    "size": 5,
+    "health": 3900,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 80,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 500
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 150
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 200
+      },
+      {
+        "item": "tungsten",
+        "amount": 750
+      },
+      {
+        "item": "oxide",
+        "amount": 150
+      },
+      {
+        "item": "carbide",
+        "amount": 300
+      }
+    ],
+    "inputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "arkycite",
+        "amountPerSec": 80
+      },
+      {
+        "liquid": "water",
+        "amountPerSec": 10
+      }
+    ],
+    "powerProductionPerSec": 8400
+  },
+  {
+    "name": "oil-extractor",
+    "category": "production",
+    "size": 3,
+    "health": 430,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 40,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 150
+      },
+      {
+        "item": "lead",
+        "amount": 115
+      },
+      {
+        "item": "graphite",
+        "amount": 175
+      },
+      {
+        "item": "thorium",
+        "amount": 115
+      },
+      {
+        "item": "silicon",
+        "amount": 75
+      }
+    ],
+    "powerConsumePerSec": 180,
+    "inputItems": [
+      {
+        "item": "sand",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 9
+      }
+    ]
+  },
+  {
+    "name": "overdrive-dome",
+    "category": "effect",
+    "size": 3,
+    "health": 485,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 200
+      },
+      {
+        "item": "titanium",
+        "amount": 130
+      },
+      {
+        "item": "silicon",
+        "amount": 130
+      },
+      {
+        "item": "plastanium",
+        "amount": 80
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 120
+      }
+    ],
+    "powerConsumePerSec": 600,
+    "inputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      },
+      {
+        "item": "silicon",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "overdrive-projector",
+    "category": "effect",
+    "size": 2,
+    "health": 175,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 100
+      },
+      {
+        "item": "titanium",
+        "amount": 75
+      },
+      {
+        "item": "silicon",
+        "amount": 75
+      },
+      {
+        "item": "plastanium",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 210,
+    "inputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "overflow-duct",
+    "category": "distribution",
+    "size": 1,
+    "health": 90,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 1,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 8
+      },
+      {
+        "item": "beryllium",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "name": "overflow-gate",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 0,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 4
+      },
+      {
+        "item": "lead",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "name": "oxidation-chamber",
+    "category": "crafting",
+    "size": 3,
+    "health": 860,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 100
+      },
+      {
+        "item": "beryllium",
+        "amount": 120
+      },
+      {
+        "item": "tungsten",
+        "amount": 120
+      }
+    ],
+    "powerConsumePerSec": 30,
+    "inputItems": [
+      {
+        "item": "beryllium",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "ozone",
+        "amountPerSec": 2
+      }
+    ],
+    "craftTimeSeconds": 2,
+    "outputItems": [
+      {
+        "item": "oxide",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "parallax",
+    "category": "turret",
+    "size": 2,
+    "health": 640,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 50
+      },
+      {
+        "item": "titanium",
+        "amount": 110
+      },
+      {
+        "item": "silicon",
+        "amount": 160
+      }
+    ],
+    "powerConsumePerSec": 198,
+    "rangeTiles": 37.5
+  },
+  {
+    "name": "payload-conveyor",
+    "category": "units",
+    "size": 3,
+    "health": 360,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 10
+      },
+      {
+        "item": "graphite",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "payload-loader",
+    "category": "units",
+    "size": 3,
+    "health": 645,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 100,
+    "liquidCapacity": 100,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 160
+      },
+      {
+        "item": "tungsten",
+        "amount": 90
+      }
+    ],
+    "powerConsumePerSec": 0
+  },
+  {
+    "name": "payload-mass-driver",
+    "category": "units",
+    "size": 3,
+    "health": 645,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 20
+      },
+      {
+        "item": "silicon",
+        "amount": 50
+      },
+      {
+        "item": "tungsten",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 30
+  },
+  {
+    "name": "payload-router",
+    "category": "units",
+    "size": 3,
+    "health": 360,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 10
+      },
+      {
+        "item": "graphite",
+        "amount": 15
+      }
+    ]
+  },
+  {
+    "name": "payload-source",
+    "category": "units",
+    "size": 5,
+    "health": 1000,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "payload-unloader",
+    "category": "units",
+    "size": 3,
+    "health": 645,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 100,
+    "liquidCapacity": 100,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 140
+      },
+      {
+        "item": "silicon",
+        "amount": 220
+      },
+      {
+        "item": "tungsten",
+        "amount": 180
+      }
+    ],
+    "powerConsumePerSec": 120
+  },
+  {
+    "name": "payload-void",
+    "category": "units",
+    "size": 5,
+    "health": 1000,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "phase-conduit",
+    "category": "liquid",
+    "size": 1,
+    "health": 50,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 100,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 20
+      },
+      {
+        "item": "titanium",
+        "amount": 10
+      },
+      {
+        "item": "silicon",
+        "amount": 7
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 5
+      }
+    ],
+    "powerConsumePerSec": 18
+  },
+  {
+    "name": "phase-conveyor",
+    "category": "distribution",
+    "size": 1,
+    "health": 50,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 10
+      },
+      {
+        "item": "graphite",
+        "amount": 10
+      },
+      {
+        "item": "silicon",
+        "amount": 7
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 5
+      }
+    ],
+    "powerConsumePerSec": 18
+  },
+  {
+    "name": "phase-heater",
+    "category": "crafting",
+    "size": 2,
+    "health": 510,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 30
+      },
+      {
+        "item": "oxide",
+        "amount": 30
+      },
+      {
+        "item": "carbide",
+        "amount": 30
+      }
+    ],
+    "inputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      }
+    ],
+    "craftTimeSeconds": 8
+  },
+  {
+    "name": "phase-synthesizer",
+    "category": "crafting",
+    "size": 3,
+    "health": 1115,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 40,
+    "liquidCapacity": 40,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 100
+      },
+      {
+        "item": "silicon",
+        "amount": 100
+      },
+      {
+        "item": "tungsten",
+        "amount": 200
+      },
+      {
+        "item": "carbide",
+        "amount": 90
+      }
+    ],
+    "powerConsumePerSec": 480,
+    "inputItems": [
+      {
+        "item": "thorium",
+        "amount": 2
+      },
+      {
+        "item": "sand",
+        "amount": 6
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "ozone",
+        "amountPerSec": 8
+      }
+    ],
+    "craftTimeSeconds": 0.5,
+    "outputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "phase-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 600,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "phase-fabric",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "phase-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 2400,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "phase-fabric",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "phase-weaver",
+    "category": "crafting",
+    "size": 2,
+    "health": 190,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 30,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 120
+      },
+      {
+        "item": "thorium",
+        "amount": 75
+      },
+      {
+        "item": "silicon",
+        "amount": 130
+      }
+    ],
+    "powerConsumePerSec": 300,
+    "inputItems": [
+      {
+        "item": "thorium",
+        "amount": 4
+      },
+      {
+        "item": "sand",
+        "amount": 10
+      }
+    ],
+    "craftTimeSeconds": 2,
+    "outputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "plasma-bore",
+    "category": "production",
+    "size": 2,
+    "health": 255,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 9,
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 0.25
+      }
+    ]
+  },
+  {
+    "name": "plastanium-compressor",
+    "category": "crafting",
+    "size": 2,
+    "health": 320,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 115
+      },
+      {
+        "item": "graphite",
+        "amount": 60
+      },
+      {
+        "item": "titanium",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 180,
+    "inputItems": [
+      {
+        "item": "titanium",
+        "amount": 2
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "oil",
+        "amountPerSec": 15
+      }
+    ],
+    "craftTimeSeconds": 1,
+    "outputItems": [
+      {
+        "item": "plastanium",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "plastanium-conveyor",
+    "category": "distribution",
+    "size": 1,
+    "health": 90,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 1
+      },
+      {
+        "item": "silicon",
+        "amount": 1
+      },
+      {
+        "item": "plastanium",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "plastanium-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 500,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 2
+      },
+      {
+        "item": "plastanium",
+        "amount": 5
+      }
+    ]
+  },
+  {
+    "name": "plastanium-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 2000,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 8
+      },
+      {
+        "item": "plastanium",
+        "amount": 20
+      }
+    ]
+  },
+  {
+    "name": "plated-conduit",
+    "category": "liquid",
+    "size": 1,
+    "health": 220,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 50,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 1
+      },
+      {
+        "item": "thorium",
+        "amount": 2
+      },
+      {
+        "item": "plastanium",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "pneumatic-drill",
+    "category": "production",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 35,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 18
+      },
+      {
+        "item": "graphite",
+        "amount": 10
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 3.5
+      }
+    ],
+    "drillTier": 3,
+    "drillTimeSeconds": 6.67,
+    "liquidBoostIntensity": 1.6
+  },
+  {
+    "name": "power-node",
+    "category": "power",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 2
+      },
+      {
+        "item": "lead",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "power-node-large",
+    "category": "power",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 10
+      },
+      {
+        "item": "titanium",
+        "amount": 5
+      },
+      {
+        "item": "silicon",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "name": "power-source",
+    "category": "power",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": []
+  },
+  {
+    "name": "power-void",
+    "category": "power",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [],
+    "powerConsumePerSec": 21474836
+  },
+  {
+    "name": "prime-refabricator",
+    "category": "units",
+    "size": 5,
+    "health": 2500,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 200,
+    "liquidCapacity": 100,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 250
+      },
+      {
+        "item": "silicon",
+        "amount": 400
+      },
+      {
+        "item": "tungsten",
+        "amount": 200
+      },
+      {
+        "item": "oxide",
+        "amount": 200
+      }
+    ],
+    "powerConsumePerSec": 270,
+    "inputItems": [
+      {
+        "item": "thorium",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 100
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "nitrogen",
+        "amountPerSec": 10
+      }
+    ]
+  },
+  {
+    "name": "pulse-conduit",
+    "category": "liquid",
+    "size": 1,
+    "health": 90,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 40,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 1
+      },
+      {
+        "item": "titanium",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "name": "pulverizer",
+    "category": "crafting",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 30
+      },
+      {
+        "item": "lead",
+        "amount": 25
+      }
+    ],
+    "powerConsumePerSec": 30,
+    "inputItems": [
+      {
+        "item": "scrap",
+        "amount": 1
+      }
+    ],
+    "craftTimeSeconds": 0.67,
+    "outputItems": [
+      {
+        "item": "sand",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "pyratite-mixer",
+    "category": "crafting",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 50
+      },
+      {
+        "item": "lead",
+        "amount": 25
+      }
+    ],
+    "powerConsumePerSec": 12,
+    "inputItems": [
+      {
+        "item": "coal",
+        "amount": 1
+      },
+      {
+        "item": "lead",
+        "amount": 2
+      },
+      {
+        "item": "sand",
+        "amount": 2
+      }
+    ],
+    "craftTimeSeconds": 1.33,
+    "outputItems": [
+      {
+        "item": "pyratite",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "pyrolysis-generator",
+    "category": "power",
+    "size": 3,
+    "health": 935,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 150,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 100
+      },
+      {
+        "item": "silicon",
+        "amount": 100
+      },
+      {
+        "item": "oxide",
+        "amount": 60
+      },
+      {
+        "item": "carbide",
+        "amount": 60
+      }
+    ],
+    "powerProductionPerSec": 1400
+  },
+  {
+    "name": "radar",
+    "category": "effect",
+    "size": 1,
+    "health": 60,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 60
+      },
+      {
+        "item": "beryllium",
+        "amount": 10
+      }
+    ],
+    "powerConsumePerSec": 36
+  },
+  {
+    "name": "regen-projector",
+    "category": "effect",
+    "size": 3,
+    "health": 1040,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 80
+      },
+      {
+        "item": "beryllium",
+        "amount": 80
+      },
+      {
+        "item": "tungsten",
+        "amount": 60
+      },
+      {
+        "item": "oxide",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 60,
+    "inputItems": [
+      {
+        "item": "phase-fabric",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 1
+      }
+    ]
+  },
+  {
+    "name": "reinforced-bridge-conduit",
+    "category": "liquid",
+    "size": 1,
+    "health": 250,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 120,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 8
+      },
+      {
+        "item": "beryllium",
+        "amount": 20
+      }
+    ]
+  },
+  {
+    "name": "reinforced-conduit",
+    "category": "liquid",
+    "size": 1,
+    "health": 250,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 50,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "name": "reinforced-container",
+    "category": "effect",
+    "size": 2,
+    "health": 480,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 160,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 40
+      },
+      {
+        "item": "tungsten",
+        "amount": 30
+      }
+    ]
+  },
+  {
+    "name": "reinforced-liquid-container",
+    "category": "liquid",
+    "size": 2,
+    "health": 400,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 1000,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 16
+      },
+      {
+        "item": "tungsten",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "reinforced-liquid-junction",
+    "category": "liquid",
+    "size": 1,
+    "health": 250,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 4
+      },
+      {
+        "item": "beryllium",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "name": "reinforced-liquid-router",
+    "category": "liquid",
+    "size": 1,
+    "health": 250,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 150,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 8
+      },
+      {
+        "item": "beryllium",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "name": "reinforced-liquid-tank",
+    "category": "liquid",
+    "size": 3,
+    "health": 900,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 2700,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 50
+      },
+      {
+        "item": "tungsten",
+        "amount": 40
+      }
+    ]
+  },
+  {
+    "name": "reinforced-message",
+    "category": "logic",
+    "size": 1,
+    "health": 100,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 10
+      },
+      {
+        "item": "beryllium",
+        "amount": 5
+      }
+    ]
+  },
+  {
+    "name": "reinforced-payload-conveyor",
+    "category": "units",
+    "size": 3,
+    "health": 800,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "tungsten",
+        "amount": 10
+      }
+    ]
+  },
+  {
+    "name": "reinforced-payload-router",
+    "category": "units",
+    "size": 3,
+    "health": 800,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "tungsten",
+        "amount": 15
+      }
+    ]
+  },
+  {
+    "name": "reinforced-pump",
+    "category": "liquid",
+    "size": 2,
+    "health": 380,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 160,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 20
+      },
+      {
+        "item": "beryllium",
+        "amount": 40
+      },
+      {
+        "item": "tungsten",
+        "amount": 30
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 1.5
+      }
+    ]
+  },
+  {
+    "name": "reinforced-surge-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 1000,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "surge-alloy",
+        "amount": 6
+      },
+      {
+        "item": "tungsten",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "name": "reinforced-surge-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 4000,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "surge-alloy",
+        "amount": 24
+      },
+      {
+        "item": "tungsten",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "name": "reinforced-vault",
+    "category": "effect",
+    "size": 3,
+    "health": 1080,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 900,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 70
+      },
+      {
+        "item": "beryllium",
+        "amount": 100
+      },
+      {
+        "item": "tungsten",
+        "amount": 125
+      }
+    ]
+  },
+  {
+    "name": "repair-point",
+    "category": "units",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 30
+      },
+      {
+        "item": "lead",
+        "amount": 30
+      },
+      {
+        "item": "silicon",
+        "amount": 20
+      }
+    ],
+    "powerConsumePerSec": 60
+  },
+  {
+    "name": "repair-turret",
+    "category": "units",
+    "size": 2,
+    "health": 205,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 96,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 90
+      },
+      {
+        "item": "plastanium",
+        "amount": 60
+      }
+    ],
+    "powerConsumePerSec": 300
+  },
+  {
+    "name": "ripple",
+    "category": "turret",
+    "size": 3,
+    "health": 1170,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 150
+      },
+      {
+        "item": "graphite",
+        "amount": 135
+      },
+      {
+        "item": "titanium",
+        "amount": 60
+      }
+    ],
+    "rangeTiles": 36.25,
+    "reloadSeconds": 2,
+    "targetAir": false,
+    "targetGround": true,
+    "ammoTypes": [
+      "graphite",
+      "silicon",
+      "pyratite",
+      "blast-compound",
+      "plastanium"
+    ]
+  },
+  {
+    "name": "rotary-pump",
+    "category": "liquid",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 80,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 70
+      },
+      {
+        "item": "metaglass",
+        "amount": 50
+      },
+      {
+        "item": "titanium",
+        "amount": 35
+      },
+      {
+        "item": "silicon",
+        "amount": 20
+      }
+    ],
+    "powerConsumePerSec": 18
+  },
+  {
+    "name": "router",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 1,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "name": "rtg-generator",
+    "category": "power",
+    "size": 2,
+    "health": 245,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 100
+      },
+      {
+        "item": "thorium",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 75
+      },
+      {
+        "item": "plastanium",
+        "amount": 75
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 25
+      }
+    ],
+    "powerProductionPerSec": 270
+  },
+  {
+    "name": "salvo",
+    "category": "turret",
+    "size": 2,
+    "health": 960,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 100
+      },
+      {
+        "item": "graphite",
+        "amount": 80
+      },
+      {
+        "item": "titanium",
+        "amount": 50
+      }
+    ],
+    "rangeTiles": 23.75,
+    "reloadSeconds": 0.48,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "copper",
+      "graphite",
+      "pyratite",
+      "silicon",
+      "thorium"
+    ]
+  },
+  {
+    "name": "scathe",
+    "category": "turret",
+    "size": 4,
+    "health": 3520,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 400
+      },
+      {
+        "item": "silicon",
+        "amount": 450
+      },
+      {
+        "item": "tungsten",
+        "amount": 500
+      },
+      {
+        "item": "oxide",
+        "amount": 100
+      },
+      {
+        "item": "carbide",
+        "amount": 200
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 15
+      }
+    ],
+    "rangeTiles": 168.75,
+    "reloadSeconds": 10,
+    "targetAir": false,
+    "targetGround": true,
+    "ammoTypes": [
+      "carbide",
+      "phase-fabric",
+      "surge-alloy"
+    ]
+  },
+  {
+    "name": "scatter",
+    "category": "turret",
+    "size": 2,
+    "health": 800,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 85
+      },
+      {
+        "item": "lead",
+        "amount": 45
+      }
+    ],
+    "rangeTiles": 27.5,
+    "reloadSeconds": 0.3,
+    "targetAir": true,
+    "targetGround": false,
+    "ammoTypes": [
+      "scrap",
+      "lead",
+      "metaglass"
+    ]
+  },
+  {
+    "name": "scorch",
+    "category": "turret",
+    "size": 1,
+    "health": 400,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 25
+      },
+      {
+        "item": "graphite",
+        "amount": 22
+      }
+    ],
+    "rangeTiles": 7.5,
+    "reloadSeconds": 0.1,
+    "targetAir": false,
+    "targetGround": true,
+    "ammoTypes": [
+      "coal",
+      "pyratite"
+    ]
+  },
+  {
+    "name": "scrap-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 240,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "scrap",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "scrap-wall-gigantic",
+    "category": "defense",
+    "size": 4,
+    "health": 3840,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "scrap",
+        "amount": 96
+      }
+    ]
+  },
+  {
+    "name": "scrap-wall-huge",
+    "category": "defense",
+    "size": 3,
+    "health": 2160,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "scrap",
+        "amount": 54
+      }
+    ]
+  },
+  {
+    "name": "scrap-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 960,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "scrap",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "segment",
+    "category": "turret",
+    "size": 2,
+    "health": 1000,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 40
+      },
+      {
+        "item": "thorium",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 130
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 40
+      }
+    ],
+    "powerConsumePerSec": 480,
+    "rangeTiles": 22.5,
+    "reloadSeconds": 0.13
+  },
+  {
+    "name": "separator",
+    "category": "crafting",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 40,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 30
+      },
+      {
+        "item": "titanium",
+        "amount": 25
+      }
+    ],
+    "powerConsumePerSec": 66,
+    "inputLiquids": [
+      {
+        "liquid": "slag",
+        "amountPerSec": 4
+      }
+    ]
+  },
+  {
+    "name": "shield-projector",
+    "category": "effect",
+    "size": 3,
+    "health": 360,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [],
+    "powerConsumePerSec": 300
+  },
+  {
+    "name": "shielded-wall",
+    "category": "defense",
+    "size": 2,
+    "health": 4160,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "phase-fabric",
+        "amount": 20
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 12
+      },
+      {
+        "item": "beryllium",
+        "amount": 12
+      }
+    ],
+    "powerConsumePerSec": 3
+  },
+  {
+    "name": "ship-assembler",
+    "category": "units",
+    "size": 5,
+    "health": 3600,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 120,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 400
+      },
+      {
+        "item": "silicon",
+        "amount": 900
+      },
+      {
+        "item": "tungsten",
+        "amount": 550
+      },
+      {
+        "item": "oxide",
+        "amount": 200
+      },
+      {
+        "item": "carbide",
+        "amount": 100
+      }
+    ],
+    "powerConsumePerSec": 150,
+    "inputLiquids": [
+      {
+        "liquid": "cyanogen",
+        "amountPerSec": 12
+      }
+    ]
+  },
+  {
+    "name": "ship-fabricator",
+    "category": "units",
+    "size": 3,
+    "health": 575,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 140,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 250
+      },
+      {
+        "item": "beryllium",
+        "amount": 200
+      }
+    ],
+    "powerConsumePerSec": 90
+  },
+  {
+    "name": "ship-refabricator",
+    "category": "units",
+    "size": 3,
+    "health": 1040,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 120,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "beryllium",
+        "amount": 250
+      },
+      {
+        "item": "tungsten",
+        "amount": 120
+      },
+      {
+        "item": "oxide",
+        "amount": 15
+      }
+    ],
+    "powerConsumePerSec": 150,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 60
+      },
+      {
+        "item": "tungsten",
+        "amount": 40
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 3
+      }
+    ]
+  },
+  {
+    "name": "shock-mine",
+    "category": "effect",
+    "size": 1,
+    "health": 50,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 25
+      },
+      {
+        "item": "silicon",
+        "amount": 12
+      }
+    ]
+  },
+  {
+    "name": "shockwave-tower",
+    "category": "effect",
+    "size": 3,
+    "health": 915,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 15,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 150
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 50
+      },
+      {
+        "item": "tungsten",
+        "amount": 100
+      },
+      {
+        "item": "oxide",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 100
+  },
+  {
+    "name": "silicon-arc-furnace",
+    "category": "crafting",
+    "size": 3,
+    "health": 575,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 30,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 80
+      },
+      {
+        "item": "beryllium",
+        "amount": 70
+      }
+    ],
+    "powerConsumePerSec": 300,
+    "inputItems": [
+      {
+        "item": "graphite",
+        "amount": 1
+      },
+      {
+        "item": "sand",
+        "amount": 4
+      }
+    ],
+    "craftTimeSeconds": 0.83,
+    "outputItems": [
+      {
+        "item": "silicon",
+        "amount": 4
+      }
+    ]
+  },
+  {
+    "name": "silicon-crucible",
+    "category": "crafting",
+    "size": 3,
+    "health": 395,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 30,
+    "requirements": [
+      {
+        "item": "metaglass",
+        "amount": 80
+      },
+      {
+        "item": "titanium",
+        "amount": 120
+      },
+      {
+        "item": "silicon",
+        "amount": 60
+      },
+      {
+        "item": "plastanium",
+        "amount": 35
+      }
+    ],
+    "powerConsumePerSec": 240,
+    "inputItems": [
+      {
+        "item": "coal",
+        "amount": 4
+      },
+      {
+        "item": "sand",
+        "amount": 6
+      },
+      {
+        "item": "pyratite",
+        "amount": 1
+      }
+    ],
+    "craftTimeSeconds": 1.5,
+    "outputItems": [
+      {
+        "item": "silicon",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "name": "silicon-smelter",
+    "category": "crafting",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 30
+      },
+      {
+        "item": "lead",
+        "amount": 25
+      }
+    ],
+    "powerConsumePerSec": 30,
+    "inputItems": [
+      {
+        "item": "coal",
+        "amount": 1
+      },
+      {
+        "item": "sand",
+        "amount": 2
+      }
+    ],
+    "craftTimeSeconds": 0.67,
+    "outputItems": [
+      {
+        "item": "silicon",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "slag-centrifuge",
+    "category": "crafting",
+    "size": 3,
+    "health": 935,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 80,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 60
+      },
+      {
+        "item": "silicon",
+        "amount": 40
+      },
+      {
+        "item": "oxide",
+        "amount": 40
+      },
+      {
+        "item": "carbide",
+        "amount": 70
+      }
+    ],
+    "powerConsumePerSec": 2,
+    "inputItems": [
+      {
+        "item": "sand",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "slag",
+        "amountPerSec": 40
+      }
+    ],
+    "craftTimeSeconds": 2,
+    "outputLiquids": [
+      {
+        "liquid": "gallium",
+        "amountPerSec": 1
+      }
+    ]
+  },
+  {
+    "name": "slag-heater",
+    "category": "crafting",
+    "size": 3,
+    "health": 1040,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 0,
+    "liquidCapacity": 120,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 20
+      },
+      {
+        "item": "tungsten",
+        "amount": 50
+      },
+      {
+        "item": "oxide",
+        "amount": 20
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "slag",
+        "amountPerSec": 40
+      }
+    ],
+    "craftTimeSeconds": 1.33
+  },
+  {
+    "name": "slag-incinerator",
+    "category": "crafting",
+    "size": 1,
+    "health": 70,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "tungsten",
+        "amount": 15
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "slag",
+        "amountPerSec": 0
+      }
+    ]
+  },
+  {
+    "name": "small-deconstructor",
+    "category": "units",
+    "size": 3,
+    "health": 755,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 100,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 50
+      },
+      {
+        "item": "silicon",
+        "amount": 70
+      },
+      {
+        "item": "beryllium",
+        "amount": 70
+      },
+      {
+        "item": "oxide",
+        "amount": 25
+      }
+    ],
+    "powerConsumePerSec": 60
+  },
+  {
+    "name": "small-heat-redirector",
+    "category": "crafting",
+    "size": 2,
+    "health": 200,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 8
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "name": "smite",
+    "category": "turret",
+    "size": 5,
+    "health": 8750,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 800
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 300
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 400
+      },
+      {
+        "item": "oxide",
+        "amount": 200
+      },
+      {
+        "item": "carbide",
+        "amount": 500
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 15
+      }
+    ],
+    "rangeTiles": 37.5,
+    "reloadSeconds": 1.67,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "surge-alloy"
+    ]
+  },
+  {
+    "name": "solar-panel",
+    "category": "power",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 10
+      },
+      {
+        "item": "silicon",
+        "amount": 8
+      }
+    ],
+    "powerProductionPerSec": 7.2
+  },
+  {
+    "name": "solar-panel-large",
+    "category": "power",
+    "size": 3,
+    "health": 450,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 60
+      },
+      {
+        "item": "silicon",
+        "amount": 70
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 15
+      }
+    ],
+    "powerProductionPerSec": 96
+  },
+  {
+    "name": "sorter",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 2
+      },
+      {
+        "item": "lead",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "name": "spectre",
+    "category": "turret",
+    "size": 4,
+    "health": 2560,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 120,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 900
+      },
+      {
+        "item": "graphite",
+        "amount": 300
+      },
+      {
+        "item": "thorium",
+        "amount": 250
+      },
+      {
+        "item": "plastanium",
+        "amount": 175
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 250
+      }
+    ],
+    "rangeTiles": 32.5,
+    "reloadSeconds": 0.12,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "graphite",
+      "thorium",
+      "pyratite"
+    ]
+  },
+  {
+    "name": "spore-press",
+    "category": "crafting",
+    "size": 2,
+    "health": 320,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 35
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 42,
+    "inputItems": [
+      {
+        "item": "spore-pod",
+        "amount": 1
+      }
+    ],
+    "craftTimeSeconds": 0.33,
+    "outputLiquids": [
+      {
+        "liquid": "oil",
+        "amountPerSec": 18
+      }
+    ]
+  },
+  {
+    "name": "steam-generator",
+    "category": "power",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 35
+      },
+      {
+        "item": "lead",
+        "amount": 40
+      },
+      {
+        "item": "graphite",
+        "amount": 25
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 6
+      }
+    ],
+    "powerProductionPerSec": 330
+  },
+  {
+    "name": "sublimate",
+    "category": "turret",
+    "size": 3,
+    "health": 1890,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 50,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 200
+      },
+      {
+        "item": "beryllium",
+        "amount": 400
+      },
+      {
+        "item": "tungsten",
+        "amount": 150
+      },
+      {
+        "item": "oxide",
+        "amount": 40
+      }
+    ],
+    "rangeTiles": 16.25,
+    "reloadSeconds": 0.17,
+    "targetAir": true,
+    "targetGround": true
+  },
+  {
+    "name": "surge-conveyor",
+    "category": "distribution",
+    "size": 1,
+    "health": 130,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "surge-alloy",
+        "amount": 1
+      },
+      {
+        "item": "tungsten",
+        "amount": 1
+      }
+    ],
+    "powerConsumePerSec": 1
+  },
+  {
+    "name": "surge-crucible",
+    "category": "crafting",
+    "size": 3,
+    "health": 825,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 20,
+    "liquidCapacity": 400,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 80
+      },
+      {
+        "item": "silicon",
+        "amount": 100
+      },
+      {
+        "item": "tungsten",
+        "amount": 80
+      },
+      {
+        "item": "oxide",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 90,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 3
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "slag",
+        "amountPerSec": 160
+      }
+    ],
+    "craftTimeSeconds": 0.75,
+    "outputItems": [
+      {
+        "item": "surge-alloy",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "surge-router",
+    "category": "distribution",
+    "size": 1,
+    "health": 130,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "requirements": [
+      {
+        "item": "surge-alloy",
+        "amount": 5
+      },
+      {
+        "item": "tungsten",
+        "amount": 1
+      }
+    ],
+    "powerConsumePerSec": 3
+  },
+  {
+    "name": "surge-smelter",
+    "category": "crafting",
+    "size": 3,
+    "health": 430,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 20,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 80
+      },
+      {
+        "item": "thorium",
+        "amount": 70
+      },
+      {
+        "item": "silicon",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 240,
+    "inputItems": [
+      {
+        "item": "copper",
+        "amount": 3
+      },
+      {
+        "item": "lead",
+        "amount": 4
+      },
+      {
+        "item": "titanium",
+        "amount": 2
+      },
+      {
+        "item": "silicon",
+        "amount": 3
+      }
+    ],
+    "craftTimeSeconds": 1.25,
+    "outputItems": [
+      {
+        "item": "surge-alloy",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "name": "surge-tower",
+    "category": "power",
+    "size": 2,
+    "health": 200,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 10
+      },
+      {
+        "item": "titanium",
+        "amount": 7
+      },
+      {
+        "item": "silicon",
+        "amount": 15
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 15
+      }
+    ]
+  },
+  {
+    "name": "surge-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 920,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "surge-alloy",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "surge-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 3680,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "surge-alloy",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "swarmer",
+    "category": "turret",
+    "size": 2,
+    "health": 1200,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 35
+      },
+      {
+        "item": "titanium",
+        "amount": 35
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      },
+      {
+        "item": "plastanium",
+        "amount": 45
+      }
+    ],
+    "rangeTiles": 30,
+    "reloadSeconds": 0.57,
+    "targetAir": true,
+    "targetGround": true,
+    "ammoTypes": [
+      "blast-compound",
+      "pyratite",
+      "surge-alloy"
+    ]
+  },
+  {
+    "name": "switch",
+    "category": "logic",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 5
+      },
+      {
+        "item": "graphite",
+        "amount": 5
+      }
+    ]
+  },
+  {
+    "name": "tank-assembler",
+    "category": "units",
+    "size": 5,
+    "health": 2800,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 10,
+    "liquidCapacity": 90,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 500
+      },
+      {
+        "item": "silicon",
+        "amount": 650
+      },
+      {
+        "item": "oxide",
+        "amount": 150
+      },
+      {
+        "item": "carbide",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 150,
+    "inputLiquids": [
+      {
+        "liquid": "cyanogen",
+        "amountPerSec": 9
+      }
+    ]
+  },
+  {
+    "name": "tank-fabricator",
+    "category": "units",
+    "size": 3,
+    "health": 575,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": true,
+    "itemCapacity": 100,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 200
+      },
+      {
+        "item": "beryllium",
+        "amount": 150
+      }
+    ],
+    "powerConsumePerSec": 90
+  },
+  {
+    "name": "tank-refabricator",
+    "category": "units",
+    "size": 3,
+    "health": 860,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 80,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 100
+      },
+      {
+        "item": "beryllium",
+        "amount": 200
+      },
+      {
+        "item": "tungsten",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 180,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 40
+      },
+      {
+        "item": "tungsten",
+        "amount": 30
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 3
+      }
+    ]
+  },
+  {
+    "name": "target-dummy",
+    "category": "defense",
+    "size": 2,
+    "health": 160,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "tetrative-reconstructor",
+    "category": "units",
+    "size": 9,
+    "health": 5830,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 2000,
+    "liquidCapacity": 1800,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 4000
+      },
+      {
+        "item": "thorium",
+        "amount": 1000
+      },
+      {
+        "item": "silicon",
+        "amount": 3000
+      },
+      {
+        "item": "plastanium",
+        "amount": 600
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 600
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 800
+      }
+    ],
+    "powerConsumePerSec": 1500,
+    "inputItems": [
+      {
+        "item": "silicon",
+        "amount": 1000
+      },
+      {
+        "item": "plastanium",
+        "amount": 600
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 500
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 350
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "cryofluid",
+        "amountPerSec": 180
+      }
+    ]
+  },
+  {
+    "name": "thermal-generator",
+    "category": "power",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": true,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 40
+      },
+      {
+        "item": "lead",
+        "amount": 50
+      },
+      {
+        "item": "metaglass",
+        "amount": 40
+      },
+      {
+        "item": "graphite",
+        "amount": 35
+      },
+      {
+        "item": "silicon",
+        "amount": 35
+      }
+    ],
+    "powerProductionPerSec": 108
+  },
+  {
+    "name": "thorium-reactor",
+    "category": "power",
+    "size": 3,
+    "health": 1400,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 30,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 300
+      },
+      {
+        "item": "metaglass",
+        "amount": 50
+      },
+      {
+        "item": "graphite",
+        "amount": 150
+      },
+      {
+        "item": "thorium",
+        "amount": 150
+      },
+      {
+        "item": "silicon",
+        "amount": 200
+      }
+    ],
+    "inputItems": [
+      {
+        "item": "thorium",
+        "amount": 1
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "cryofluid",
+        "amountPerSec": 2.4
+      }
+    ],
+    "powerProductionPerSec": 900
+  },
+  {
+    "name": "thorium-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 800,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "thorium-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 3200,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "thruster",
+    "category": "defense",
+    "size": 4,
+    "health": 3520,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "scrap",
+        "amount": 96
+      }
+    ]
+  },
+  {
+    "name": "tile-logic-display",
+    "category": "logic",
+    "size": 1,
+    "health": 50,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 8
+      },
+      {
+        "item": "metaglass",
+        "amount": 8
+      },
+      {
+        "item": "silicon",
+        "amount": 8
+      },
+      {
+        "item": "phase-fabric",
+        "amount": 3
+      }
+    ]
+  },
+  {
+    "name": "titan",
+    "category": "turret",
+    "size": 4,
+    "health": 4000,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": false,
+    "itemCapacity": 10,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "thorium",
+        "amount": 400
+      },
+      {
+        "item": "silicon",
+        "amount": 300
+      },
+      {
+        "item": "tungsten",
+        "amount": 250
+      }
+    ],
+    "inputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 30
+      },
+      {
+        "liquid": "hydrogen",
+        "amountPerSec": 5
+      }
+    ],
+    "rangeTiles": 48.75,
+    "reloadSeconds": 2.3,
+    "targetAir": false,
+    "targetGround": true,
+    "ammoTypes": [
+      "thorium",
+      "carbide",
+      "oxide"
+    ]
+  },
+  {
+    "name": "titanium-conveyor",
+    "category": "distribution",
+    "size": 1,
+    "health": 65,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 3,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 1
+      },
+      {
+        "item": "lead",
+        "amount": 1
+      },
+      {
+        "item": "titanium",
+        "amount": 1
+      }
+    ],
+    "conveyorDisplayedSpeed": 10
+  },
+  {
+    "name": "titanium-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 440,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "titanium-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 1760,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "tsunami",
+    "category": "turret",
+    "size": 3,
+    "health": 2250,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 40,
+    "requirements": [
+      {
+        "item": "lead",
+        "amount": 400
+      },
+      {
+        "item": "metaglass",
+        "amount": 100
+      },
+      {
+        "item": "titanium",
+        "amount": 250
+      },
+      {
+        "item": "thorium",
+        "amount": 100
+      }
+    ],
+    "rangeTiles": 23.75,
+    "reloadSeconds": 0.05,
+    "targetAir": true,
+    "targetGround": true
+  },
+  {
+    "name": "tungsten-wall",
+    "category": "defense",
+    "size": 1,
+    "health": 720,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "tungsten",
+        "amount": 6
+      }
+    ]
+  },
+  {
+    "name": "tungsten-wall-large",
+    "category": "defense",
+    "size": 2,
+    "health": 2880,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": [
+      {
+        "item": "tungsten",
+        "amount": 24
+      }
+    ]
+  },
+  {
+    "name": "turbine-condenser",
+    "category": "power",
+    "size": 3,
+    "health": 575,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 20,
+    "requirements": [
+      {
+        "item": "beryllium",
+        "amount": 60
+      }
+    ],
+    "powerProductionPerSec": 20
+  },
+  {
+    "name": "underflow-duct",
+    "category": "distribution",
+    "size": 1,
+    "health": 90,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 1,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 8
+      },
+      {
+        "item": "beryllium",
+        "amount": 8
+      }
+    ]
+  },
+  {
+    "name": "underflow-gate",
+    "category": "distribution",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 0,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 4
+      },
+      {
+        "item": "lead",
+        "amount": 2
+      }
+    ]
+  },
+  {
+    "name": "unit-cargo-loader",
+    "category": "distribution",
+    "size": 3,
+    "health": 630,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 200,
+    "liquidCapacity": 100,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 80
+      },
+      {
+        "item": "surge-alloy",
+        "amount": 50
+      },
+      {
+        "item": "oxide",
+        "amount": 20
+      }
+    ],
+    "powerConsumePerSec": 8,
+    "inputLiquids": [
+      {
+        "liquid": "nitrogen",
+        "amountPerSec": 10
+      }
+    ]
+  },
+  {
+    "name": "unit-cargo-unload-point",
+    "category": "distribution",
+    "size": 2,
+    "health": 285,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 100,
+    "requirements": [
+      {
+        "item": "silicon",
+        "amount": 60
+      },
+      {
+        "item": "tungsten",
+        "amount": 60
+      }
+    ]
+  },
+  {
+    "name": "unit-repair-tower",
+    "category": "units",
+    "size": 2,
+    "health": 285,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 30,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 90
+      },
+      {
+        "item": "silicon",
+        "amount": 90
+      },
+      {
+        "item": "tungsten",
+        "amount": 80
+      }
+    ],
+    "powerConsumePerSec": 60,
+    "inputLiquids": [
+      {
+        "liquid": "ozone",
+        "amountPerSec": 3
+      }
+    ]
+  },
+  {
+    "name": "unloader",
+    "category": "distribution",
+    "size": 1,
+    "health": 70,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 0,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 25
+      },
+      {
+        "item": "silicon",
+        "amount": 30
+      }
+    ]
+  },
+  {
+    "name": "vault",
+    "category": "effect",
+    "size": 3,
+    "health": 495,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": false,
+    "hasPower": false,
+    "itemCapacity": 1000,
+    "requirements": [
+      {
+        "item": "titanium",
+        "amount": 250
+      },
+      {
+        "item": "thorium",
+        "amount": 125
+      }
+    ]
+  },
+  {
+    "name": "vent-condenser",
+    "category": "production",
+    "size": 3,
+    "health": 575,
+    "solid": true,
+    "hasItems": true,
+    "hasLiquids": true,
+    "hasPower": true,
+    "itemCapacity": 0,
+    "liquidCapacity": 60,
+    "requirements": [
+      {
+        "item": "graphite",
+        "amount": 20
+      },
+      {
+        "item": "beryllium",
+        "amount": 60
+      }
+    ],
+    "powerConsumePerSec": 30,
+    "craftTimeSeconds": 2,
+    "outputLiquids": [
+      {
+        "liquid": "water",
+        "amountPerSec": 30
+      }
+    ]
+  },
+  {
+    "name": "water-extractor",
+    "category": "production",
+    "size": 2,
+    "health": 160,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": true,
+    "liquidCapacity": 40,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 30
+      },
+      {
+        "item": "lead",
+        "amount": 30
+      },
+      {
+        "item": "metaglass",
+        "amount": 30
+      },
+      {
+        "item": "graphite",
+        "amount": 30
+      }
+    ],
+    "powerConsumePerSec": 90
+  },
+  {
+    "name": "wave",
+    "category": "turret",
+    "size": 2,
+    "health": 1000,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": true,
+    "hasPower": false,
+    "liquidCapacity": 10,
+    "requirements": [
+      {
+        "item": "copper",
+        "amount": 25
+      },
+      {
+        "item": "lead",
+        "amount": 75
+      },
+      {
+        "item": "metaglass",
+        "amount": 45
+      }
+    ],
+    "rangeTiles": 13.75,
+    "reloadSeconds": 0.05,
+    "targetAir": true,
+    "targetGround": true
+  },
+  {
+    "name": "world-cell",
+    "category": "logic",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "world-message",
+    "category": "logic",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "world-processor",
+    "category": "logic",
+    "size": 1,
+    "health": 40,
+    "solid": true,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  },
+  {
+    "name": "world-switch",
+    "category": "logic",
+    "size": 1,
+    "health": 40,
+    "solid": false,
+    "hasItems": false,
+    "hasLiquids": false,
+    "hasPower": false,
+    "requirements": []
+  }
+]

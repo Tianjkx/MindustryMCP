@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-27",
+  "gameVersion": "v8-160.9",
+  "categories": [
+    { "id": "01-mining", "name": "采矿工程" },
+    { "id": "02-logistics", "name": "物流工程" },
+    { "id": "03-industry", "name": "工业工程" },
+    { "id": "04-power", "name": "能源工程" },
+    { "id": "05-fluid", "name": "流体工程" },
+    { "id": "06-defense", "name": "国防工程" },
+    { "id": "07-military", "name": "军事行动" },
+    { "id": "08-campaign", "name": "战役战略" }
+  ],
+  "skills": [
+    {
+      "id": "MINING-001",
+      "name": "矿簇梳状集运",
+      "category": "01-mining",
+      "status": "candidate",
+      "path": "skills/01-mining/MINING-001-comb-corridor.md",
+      "tags": ["mining", "drill", "comb", "corridor", "ore-coverage", "belt", "bridge-conveyor"]
+    },
+    {
+      "id": "LOGI-001",
+      "name": "定向喂料、分流与防堵",
+      "category": "02-logistics",
+      "status": "candidate",
+      "path": "skills/02-logistics/LOGI-001-belt-routing-and-separation.md",
+      "tags": ["logistics", "conveyor", "router", "junction", "backflow", "throughput", "separation"]
+    },
+    {
+      "id": "IND-001",
+      "name": "煤炭转石墨基础产线",
+      "category": "03-industry",
+      "status": "candidate",
+      "path": "skills/03-industry/IND-001-coal-to-graphite.md",
+      "tags": ["industry", "coal", "graphite", "graphite-press", "ratio", "capacity"]
+    },
+    {
+      "id": "PWR-001",
+      "name": "火力发电与基础电网",
+      "category": "04-power",
+      "status": "candidate",
+      "path": "skills/04-power/PWR-001-combustion-power-grid.md",
+      "tags": ["power", "coal", "combustion-generator", "power-node", "mender", "grid"]
+    },
+    {
+      "id": "DEF-001",
+      "name": "刷怪红圈规避与漏斗诱导防线",
+      "category": "06-defense",
+      "status": "candidate",
+      "path": "skills/06-defense/DEF-001-dropzone-and-funnel-wall.md",
+      "tags": ["defense", "dropzone", "funnel", "wall", "copper-wall-large", "mace", "safe-economy"]
+    },
+    {
+      "id": "DEF-002",
+      "name": "防空预警、弹药验收与波间拆修",
+      "category": "06-defense",
+      "status": "candidate",
+      "path": "skills/06-defense/DEF-002-anti-air-and-repair.md",
+      "tags": ["defense", "anti-air", "scatter", "flare", "ammo", "repair", "mender", "wave-check"]
+    },
+    {
+      "id": "CAMP-001",
+      "name": "开局检查、科技树节奏与安全落盘",
+      "category": "08-campaign",
+      "status": "candidate",
+      "path": "skills/08-campaign/CAMP-001-tech-tree-timing.md",
+      "tags": ["campaign", "opening", "tech-tree", "research", "hints", "limitMapArea", "save"]
+    }
+  ]
+}

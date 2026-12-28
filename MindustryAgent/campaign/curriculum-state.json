@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-27",
+  "currentStage": 2,
+  "stages": [
+    {
+      "stage": 1,
+      "name": "基础工业与塔防",
+      "referenceSector": "groundZero",
+      "tests": {
+        "teaching_practice": "passed",
+        "independent_repro": "pending",
+        "novel_env": "pending",
+        "cross_session": "pending"
+      }
+    },
+    {
+      "stage": 2,
+      "name": "初级工业化",
+      "referenceSector": "frozenForest",
+      "tests": {
+        "teaching_practice": "in_progress",
+        "independent_repro": "pending",
+        "novel_env": "pending",
+        "cross_session": "pending"
+      }
+    },
+    {
+      "stage": 3,
+      "name": "多原料生产体系",
+      "referenceSector": "craters_or_ruins",
+      "tests": {
+        "teaching_practice": "pending",
+        "independent_repro": "pending",
+        "novel_env": "pending",
+        "cross_session": "pending"
+      }
+    },
+    {
+      "stage": 4,
+      "name": "重工业与能源升级",
+      "referenceSector": "stainedMountains_or_saltFlats",
+      "tests": {
+        "teaching_practice": "pending",
+        "independent_repro": "pending",
+        "novel_env": "pending",
+        "cross_session": "pending"
+      }
+    },
+    {
+      "stage": 5,
+      "name": "现代化综合防御",
+      "referenceSector": "tbd_by_campaign_state",
+      "tests": {
+        "teaching_practice": "pending",
+        "independent_repro": "pending",
+        "novel_env": "pending",
+        "cross_session": "pending"
+      }
+    },
+    {
+      "stage": 6,
+      "name": "主动军事行动",
+      "referenceSector": "tbd_by_campaign_state",
+      "tests": {
+        "teaching_practice": "pending",
+        "independent_repro": "pending",
+        "novel_env": "pending",
+        "cross_session": "pending"
+      }
+    },
+    {
+      "stage": 7,
+      "name": "星球级战略",
+      "referenceSector": "serpulo_global",
+      "tests": {
+        "teaching_practice": "pending",
+        "independent_repro": "pending",
+        "novel_env": "pending",
+        "cross_session": "pending"
+      }
+    },
+    {
+      "stage": 8,
+      "name": "毕业考核",
+      "referenceSector": "new_campaign_run",
+      "tests": {
+        "teaching_practice": "not_applicable",
+        "independent_repro": "pending",
+        "novel_env": "pending",
+        "cross_session": "pending"
+      }
+    }
+  ]
+}

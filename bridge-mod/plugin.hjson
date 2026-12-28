@@ -1,0 +1,9 @@
+displayName: "Mindustry MCP Bridge"
+name: "mindustry-mcp-bridge"
+author: "MindustryMCP"
+main: "mindustrymcp.MindustryMcpPlugin"
+description: "Localhost JSON-RPC bridge plugin/mod for AI agents playing Mindustry via MCP."
+version: "0.1.0"
+minGameVersion: 160.3
+java: true
+hidden: true

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "planet": "serpulo",
+  "updatedAt": "2026-12-27",
+  "notes": "记录已实践与当前推进中的 Serpulo 扇区，不替代运行时 list_sectors 查询。",
+  "sectors": {
+    "groundZero": {
+      "displayName": "零号地区 (Ground Zero)",
+      "stage": 1,
+      "status": "practiced",
+      "highlights": [
+        "完成铜铅采矿、梳状走廊示范、漏斗大墙防线与基础防空实践",
+        "暴露并沉淀前置钻头被拆导致断弹、孤立 1x1 小墙吸引重装弱点等关键反例"
+      ]
+    },
+    "frozenForest": {
+      "displayName": "冰冻森林 (Frozen Forest)",
+      "stage": 2,
+      "status": "in_progress",
+      "highlights": [
+        "进入煤炭、石墨、火力发电、电网与定量产能规划教学阶段",
+        "待使用 atomic 工具模式完成无指导独立复现与新会话盲测"
+      ]
+    }
+  }
+}

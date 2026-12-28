@@ -1,0 +1,13 @@
+{
+  "version": "release build 160.9",
+  "number": 8,
+  "build": 160,
+  "exportedAt": "2026-12-27T14:54:50.839Z",
+  "counts": {
+    "blocks": 282,
+    "items": 22,
+    "liquids": 11,
+    "units": 70
+  },
+  "source": "MindustryMCP get_content_info (isolated headless server)"
+}

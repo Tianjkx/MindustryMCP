@@ -1,0 +1,41 @@
+# 运行时隔离目录与官方游戏 Jar（不提交进仓库）
+runtime/
+
+# 本地私人配置（账号池、本机主控会话地址等，严禁提交进开源仓库）
+.local/
+
+# 外部蓝图库（含第三方蓝图包，待核清授权前不进入 Git 历史，本地保留）
+schematics-library/
+
+# Gradle 与 Java 构建产物
+bridge-mod/.gradle/
+bridge-mod/build/
+*.class
+
+# Node / TypeScript 构建产物
+mcp-server/node_modules/
+mcp-server/dist/
+agent-runner/node_modules/
+agent-runner/dist/
+agent-runner/.env
+
+# 临时与日志
+*.log
+tmp/
+.env
+.env.*
+!agent-runner/.env.example
+bridge-info.json
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# MindustryAgent 运行期可变快照（保留目录结构与可复用知识）
+MindustryAgent/world_state/*
+!MindustryAgent/world_state/.gitkeep
+MindustryAgent/tasks/checkpoints/*
+!MindustryAgent/tasks/checkpoints/.gitkeep
+MindustryAgent/tasks/active-*.json

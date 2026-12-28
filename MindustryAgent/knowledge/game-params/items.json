@@ -1,0 +1,200 @@
+[
+  {
+    "name": "beryllium",
+    "hardness": 3,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "blast-compound",
+    "hardness": 0,
+    "buildable": false,
+    "flammability": 0.4,
+    "explosiveness": 1.2,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "carbide",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "coal",
+    "hardness": 2,
+    "buildable": false,
+    "flammability": 1,
+    "explosiveness": 0.2,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "copper",
+    "hardness": 1,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "dormant-cyst",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0.1,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "fissile-matter",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 1.5,
+    "charge": 0
+  },
+  {
+    "name": "graphite",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "lead",
+    "hardness": 1,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "metaglass",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "oxide",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "phase-fabric",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0.6,
+    "charge": 0
+  },
+  {
+    "name": "plastanium",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0.1,
+    "explosiveness": 0.2,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "pyratite",
+    "hardness": 0,
+    "buildable": false,
+    "flammability": 1.4,
+    "explosiveness": 0.4,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "sand",
+    "hardness": 0,
+    "buildable": false,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "scrap",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "silicon",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "spore-pod",
+    "hardness": 0,
+    "buildable": false,
+    "flammability": 1.15,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "surge-alloy",
+    "hardness": 0,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0.75
+  },
+  {
+    "name": "thorium",
+    "hardness": 4,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0.2,
+    "radioactivity": 1,
+    "charge": 0
+  },
+  {
+    "name": "titanium",
+    "hardness": 3,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  },
+  {
+    "name": "tungsten",
+    "hardness": 5,
+    "buildable": true,
+    "flammability": 0,
+    "explosiveness": 0,
+    "radioactivity": 0,
+    "charge": 0
+  }
+]
