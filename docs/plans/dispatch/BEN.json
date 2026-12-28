@@ -42,53 +42,6 @@
           "blocker": null
         },
         {
-          "cardId": "BEN-01-02",
-          "title": "memoryStore.ts、任务检查点与新会话实况校准",
-          "state": "OPEN",
-          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
-          "dependsOn": [
-            "BRG-01-03",
-            "OBS-01-03"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        },
-        {
-          "cardId": "BEN-01-03",
-          "title": "projectStateMachine.ts 与 7 类工程客观验收",
-          "state": "OPEN",
-          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
-          "dependsOn": [
-            "OBS-01-03",
-            "LOG-01-02",
-            "PWR-01-02",
-            "OBS-01-04"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        },
-        {
-          "cardId": "BEN-01-04",
-          "title": "emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复）",
-          "state": "OPEN",
-          "from": "docs/plans/2026-12-27-continual-learning-agent-plan.md",
-          "dependsOn": [
-            "OBS-01-04",
-            "BEN-01-02"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        },
-        {
           "cardId": "BEN-01-05",
           "title": "episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁）",
           "state": "OPEN",
@@ -170,6 +123,114 @@
             "BEN-02-03"
           ],
           "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-01A",
+      "subsetId": "BEN-LOOP",
+      "planDoc": "docs/plans/draft/wave4-cmp-ben-plan.md",
+      "reviewDoc": "docs/plans/wave4-cmp-ben-gate2.md",
+      "goal": "agent-runner 闭环独立核心模块",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "90bb6f099c2feca226140f211485310ee5995c30:docs/plans/wave4-cmp-ben-gate2.md#ben-01a",
+        "approvedPlanBlob": "c87ae14e9e8c3a7e19a063692be10afc32f6bea8",
+        "approvals": [
+          {
+            "cardId": "BEN-01-02",
+            "writeSetDigest": "0ac7bbdfe602b52386bfda1fa2b8b64b35e34b7ff02b703dc51eec32f645017a"
+          },
+          {
+            "cardId": "BEN-01-03",
+            "writeSetDigest": "01e0a975438c65928e24d0a20ec2fd8daa94e456f1ca31647c9161bdcd197d9e"
+          },
+          {
+            "cardId": "BEN-01-04",
+            "writeSetDigest": "fbbe0184bb4b6a432d16beaf5065b35bdeeb6fdfa42b35a61788389266f9ed9f"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-01-02",
+          "title": "memoryStore.ts、任务检查点与新会话实况校准",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
+          "dependsOn": [
+            "BRG-01-03",
+            "OBS-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/memoryStore.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/memoryStore.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-01-03",
+          "title": "projectStateMachine.ts 与 7 类工程客观验收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
+          "dependsOn": [
+            "OBS-01-03",
+            "LOG-01-02",
+            "PWR-01-02",
+            "OBS-01-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/projectStateMachine.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/projectStateMachine.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-01-04",
+          "title": "emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
+          "dependsOn": [
+            "OBS-01-04",
+            "BEN-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/emergencyGuard.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/emergencyGuard.test.mjs",
+              "result": "create"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,

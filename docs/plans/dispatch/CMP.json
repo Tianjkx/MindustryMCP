@@ -28,34 +28,6 @@
       "gate2": null,
       "cards": [
         {
-          "cardId": "CMP-01-01",
-          "title": "确定性生产需求计算器（对接 KNW 配方图，只算不建）",
-          "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
-          "dependsOn": [
-            "KNW-01-04"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        },
-        {
-          "cardId": "CMP-01-02",
-          "title": "矿簇多方案覆盖率评估器（只返候选方案不自动建）",
-          "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
-          "dependsOn": [
-            "KNW-01-04"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        },
-        {
           "cardId": "CMP-01-03",
           "title": "建筑与蓝图全项合法性预检（含精确失败原因）",
           "state": "OPEN",
@@ -106,6 +78,80 @@
             "PWR-01-02"
           ],
           "exactWriteSet": [],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-01A",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/wave4-cmp-ben-plan.md",
+      "reviewDoc": "docs/plans/wave4-cmp-ben-gate2.md",
+      "goal": "确定性计算与矿脉多方案核心",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "90bb6f099c2feca226140f211485310ee5995c30:docs/plans/wave4-cmp-ben-gate2.md#cmp-01a",
+        "approvedPlanBlob": "c87ae14e9e8c3a7e19a063692be10afc32f6bea8",
+        "approvals": [
+          {
+            "cardId": "CMP-01-01",
+            "writeSetDigest": "75ba447d2aca9460ec49e34ba8d2b82efa90812df01d58d74503500ff6ef0493"
+          },
+          {
+            "cardId": "CMP-01-02",
+            "writeSetDigest": "32cc1ae6c73ca04398ae1f94eac8b27581e063558cb0dc4c623ed2a0cc3fdc15"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "CMP-01-01",
+          "title": "确定性生产需求计算器（对接 KNW 配方图，只算不建）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
+          "dependsOn": [
+            "KNW-01-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/cmp/productionDemand.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/productionDemand.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-01-02",
+          "title": "矿簇多方案覆盖率评估器（只返候选方案不自动建）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
+          "dependsOn": [
+            "KNW-01-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/DrillLayoutEvaluator.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "THIRD_PARTY_NOTICES.md",
+              "result": "update"
+            }
+          ],
           "owner": null,
           "startedAt": null,
           "evidence": null,
