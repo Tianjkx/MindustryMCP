@@ -23,22 +23,6 @@
       "gate2": null,
       "cards": [
         {
-          "cardId": "GOV-01-02",
-          "title": "补齐工具文档、游戏版本兼容矩阵与已知问题清单",
-          "state": "OPEN",
-          "from": "docs/plans/draft/roadmap-task-cards.md",
-          "dependsOn": [
-            "KNW-01-04",
-            "ACT-01-03",
-            "CMP-02-02"
-          ],
-          "exactWriteSet": [],
-          "owner": null,
-          "startedAt": null,
-          "evidence": null,
-          "blocker": null
-        },
-        {
           "cardId": "GOV-01-03",
           "title": "可复现构建说明与开源前最终隐私/提交树全量审计",
           "state": "OPEN",
@@ -133,6 +117,53 @@
               "docs/guides/quickstart.en.md"
             ]
           },
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "GOV-01B",
+      "subsetId": "GOV-RELEASE",
+      "planDoc": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
+      "reviewDoc": "docs/plans/gov-01-02-gate2.md",
+      "goal": "83 工具完整文档、游戏版本兼容矩阵与已知问题清单",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "dfdb326630fa651a56d2aaccca4a829e0a583971:docs/plans/gov-01-02-gate2.md#gov-01-02",
+        "approvedPlanBlob": "b1d2f42266c2692cc71a2611d5422f5dbc378666",
+        "approvals": [
+          {
+            "cardId": "GOV-01-02",
+            "writeSetDigest": "e57c3567dc811f97c472c7c66f2d432e4bcc4e0b5afb60f70790213bad616a21"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "GOV-01-02",
+          "title": "补齐工具文档、游戏版本兼容矩阵与已知问题清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
+          "dependsOn": [
+            "KNW-01-04",
+            "ACT-01-03",
+            "CMP-02-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "docs/reference/mcp-tools.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/reference/compatibility-and-known-issues.md",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
           "blocker": null
         }
       ]
