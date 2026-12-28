@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "lastUpdated": "2026-12-28",
+  "generatedHeader": "<!-- GENERATED: schemas/docs/agent-model-policy.example.json -->",
+  "providers": [
+    {
+      "providerInstanceId": "example_primary_codex",
+      "driverKind": "codex",
+      "displayName": "示例主账号（占位）",
+      "series": "example-primary",
+      "enabled": true,
+      "models": [
+        "example-coding-model"
+      ],
+      "defaultOptions": {
+        "reasoningEffort": "medium",
+        "serviceTier": "default"
+      },
+      "notes": "占位示例。请复制到 .local/agent-model-policy.json 并按你本机的实际供应商能力表填写。"
+    },
+    {
+      "providerInstanceId": "example_review_provider",
+      "driverKind": "codex",
+      "displayName": "示例审查账号（占位）",
+      "series": "example-review",
+      "enabled": true,
+      "models": [
+        "example-review-model"
+      ],
+      "defaultOptions": {
+        "reasoningEffort": "high"
+      },
+      "notes": "占位示例。建议只读审查与实现账号保持分离，防止自写自审。"
+    },
+    {
+      "providerInstanceId": "example_disabled_provider",
+      "driverKind": "disabled",
+      "displayName": "示例禁用实例（占位）",
+      "series": "disabled",
+      "enabled": false,
+      "models": [],
+      "defaultOptions": {},
+      "notes": "禁用实例仅用于目录记录，不可被任何任务类别选中。"
+    }
+  ],
+  "poolScopes": {
+    "single": "单账号指定：仅在明确指定的 1 个已启用 providerInstanceId 上运行。",
+    "series": "系列号池：在同一 series 下的全部已启用账号之间统一调度与轮换。",
+    "all": "全量池：允许跨全部已启用且支持目标模型的供应商实例调度。"
+  },
+  "categories": [
+    {
+      "id": "ordinary",
+      "name": "普通任务",
+      "summary": "明确写集内的原子开发卡、常规脚本与测试补充、局部文档更新。",
+      "boundaryExamples": [
+        "单个模块内的常规接口增强与对应单元测试",
+        "局部脚本修复、配置校验与文档格式同步"
+      ],
+      "poolScope": "series",
+      "series": "example-primary",
+      "providerIds": [
+        "example_primary_codex"
+      ],
+      "model": "example-coding-model",
+      "options": {
+        "reasoningEffort": "high",
+        "serviceTier": "default"
+      },
+      "fallbackNote": "目标不可用时如实报告阻塞，严禁未经项目所有者同意静默降低推理强度或切出授权号池。"
+    },
+    {
+      "id": "complex",
+      "name": "复杂任务",
+      "summary": "跨模块架构设计、公共接口定义、多轮 Act 2 独立评审与难定位故障排查。",
+      "boundaryExamples": [
+        "跨 bridge-mod 与 mcp-server 的数据契约重构与线程安全排障",
+        "Act 2 跨模型深度只读计划评审（最多 5 轮）"
+      ],
+      "poolScope": "series",
+      "series": "example-primary",
+      "providerIds": [
+        "example_primary_codex"
+      ],
+      "model": "example-coding-model",
+      "options": {
+        "reasoningEffort": "high",
+        "serviceTier": "default"
+      },
+      "fallbackNote": "目标不可用时如实报告阻塞，严禁私自切换档位或切出授权号池。"
+    },
+    {
+      "id": "readonly_review",
+      "name": "只读审查",
+      "summary": "纯只读源码巡检、第三方仓库调研、Diff 一致性检查与轻中量核对。",
+      "boundaryExamples": [
+        "核查 API、行号、许可证与依赖边界（严禁修改仓内任何文件）",
+        "常规单卡 Diff 巡检与文档一致性核查"
+      ],
+      "poolScope": "single",
+      "providerIds": [
+        "example_review_provider"
+      ],
+      "model": "example-review-model",
+      "options": {
+        "reasoningEffort": "high"
+      },
+      "fallbackNote": "仅在获得预先授权的同池备选时切换；否则如实报告阻塞。"
+    }
+  ],
+  "broadcastRule": {
+    "authorityDoc": ".local/agent-model-policy.md",
+    "callbackConfigPath": ".local/dispatch-controller.json",
+    "notifyTarget": "变更本地私人策略真源并通过 --check 后，新建子代理与新会话直接读取 .local/agent-model-policy.md；如项目有在途协作会话，主控须通过消息工具同步通告最新变更。真实账号与会话 ID 严禁提交入公开仓库。"
+  }
+}

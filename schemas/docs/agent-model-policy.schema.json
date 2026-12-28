@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mindustrymcp.agent-model-policy.v1",
+  "title": "项目 Agent 会话与子代理模型号池策略",
+  "description": "定义开发期协作中已登记供应商实例、账号系列与号池范围（single/series/all），以及普通/复杂/只读审查三类任务所选用的模型、选项与边界；本 Schema 仅用于开发协作，不是游戏运行时依赖。",
+  "type": "object",
+  "required": [
+    "version",
+    "lastUpdated",
+    "generatedHeader",
+    "providers",
+    "poolScopes",
+    "categories",
+    "broadcastRule"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lastUpdated": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "generatedHeader": {
+      "type": "string",
+      "minLength": 1
+    },
+    "providers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "providerInstanceId",
+          "driverKind",
+          "displayName",
+          "series",
+          "enabled",
+          "models",
+          "defaultOptions",
+          "notes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "providerInstanceId": { "type": "string", "minLength": 1 },
+          "driverKind": { "type": "string", "minLength": 1 },
+          "displayName": { "type": "string", "minLength": 1 },
+          "series": { "type": "string", "minLength": 1 },
+          "enabled": { "type": "boolean" },
+          "models": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "defaultOptions": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "poolScopes": {
+      "type": "object",
+      "required": ["single", "series", "all"],
+      "additionalProperties": false,
+      "properties": {
+        "single": { "type": "string", "minLength": 1 },
+        "series": { "type": "string", "minLength": 1 },
+        "all": { "type": "string", "minLength": 1 }
+      }
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "boundaryExamples",
+          "poolScope",
+          "providerIds",
+          "model",
+          "options",
+          "fallbackNote"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["ordinary", "complex", "readonly_review"]
+          },
+          "name": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 },
+          "boundaryExamples": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "poolScope": {
+            "type": "string",
+            "enum": ["single", "series", "all"]
+          },
+          "series": { "type": "string", "minLength": 1 },
+          "providerIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "model": { "type": "string", "minLength": 1 },
+          "options": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "type": "string" }
+          },
+          "fallbackNote": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "broadcastRule": {
+      "type": "object",
+      "required": ["authorityDoc", "callbackConfigPath", "notifyTarget"],
+      "additionalProperties": false,
+      "properties": {
+        "authorityDoc": { "type": "string", "minLength": 1 },
+        "callbackConfigPath": { "type": "string", "minLength": 1 },
+        "notifyTarget": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
