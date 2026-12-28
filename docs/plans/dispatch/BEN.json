@@ -289,7 +289,7 @@
         {
           "cardId": "BEN-01-01",
           "title": "toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave5-pwr-log-ben-plan.md",
           "dependsOn": [
             "ACT-01-03"
@@ -326,13 +326,31 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:02c211eba5ae406f3bb43e2c14c2e8724554a1d276c1e1080fa7603bbb16721b",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-tool-profile-hardeni-82249f348394e392",
-            "branch": "t3/tool-profile-hardening"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "6ce2c1ff2fa8a21fdaa5e1994dc8a2165a7e815c",
+            "commits": [
+              "e4714d71a88dd98bf6c467eaf32d172e3461ed15",
+              "6ce2c1ff2fa8a21fdaa5e1994dc8a2165a7e815c"
+            ],
+            "checks": [
+              {
+                "command": "agent-runner: npm run build && npm test (25/25 pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "git diff --check 2154e87..t3/tool-profile-hardening",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave5-pwr-log-ben-gate2.md",
+              "docs/plans/draft/wave5-pwr-log-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T10:40:02.201799Z",
-          "evidence": null,
           "blocker": null
         }
       ]
