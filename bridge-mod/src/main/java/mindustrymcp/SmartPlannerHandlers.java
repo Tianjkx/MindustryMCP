@@ -1,6 +1,5 @@
 package mindustrymcp;
 
-import arc.struct.IntSet;
 import arc.struct.ObjectIntMap;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
@@ -50,7 +49,7 @@ public final class SmartPlannerHandlers {
     public static void registerAll(BridgeDispatcher dispatcher) {
         dispatcher.register("route_conveyor", params -> routeConveyor(dispatcher, params));
         dispatcher.register("auto_mine_vein", params -> autoMineVein(dispatcher, params));
-        dispatcher.register("inspect_logistics", SmartPlannerHandlers::inspectLogistics);
+        dispatcher.register("inspect_logistics", params -> inspectLogistics(dispatcher, params));
     }
 
     private record Node(int x, int y, int dir, float g, float f, boolean isJunction, Node parent) {}
@@ -365,96 +364,12 @@ public final class SmartPlannerHandlers {
         return res;
     }
 
-    private static Jval inspectLogistics(Jval params) {
+    private static Jval inspectLogistics(BridgeDispatcher dispatcher, Jval params) {
         ensureInGame();
         String teamName = JsonUtil.getString(params, "team", "");
         Team team = resolveTeam(teamName);
-        int limit = Math.max(10, Math.min(200, JsonUtil.getInt(params, "limit", 60)));
-
-        Jval drillNoOutput = JsonUtil.arr();
-        Jval deadEndBelts = JsonUtil.arr();
-        Jval unfedTurrets = JsonUtil.arr();
-        Jval powerStarved = JsonUtil.arr();
-
-        int totalDrills = 0;
-        int totalBelts = 0;
-        int totalTurrets = 0;
-        int totalCrafters = 0;
-
-        IntSet seen = new IntSet();
-        for (Building b : Groups.build) {
-            if (b.team != team || !seen.add(b.id)) continue;
-
-            if (b.block instanceof Drill) {
-                totalDrills++;
-                boolean hasReceiver = false;
-                for (Building prox : b.proximity) {
-                    if (prox != null && prox.team == team && isValidBeltReceiver(prox)) {
-                        hasReceiver = true;
-                        break;
-                    }
-                }
-                if (!hasReceiver && drillNoOutput.asArray().size < limit) {
-                    addIssue(drillNoOutput, b, "DRILL_NO_OUTPUT", "钻头四周没有传送带/核心/容器接收产出");
-                }
-            } else if (b.block instanceof Conveyor) {
-                totalBelts++;
-                int nx = b.tileX() + DX[b.rotation & 3];
-                int ny = b.tileY() + DY[b.rotation & 3];
-                Tile next = Vars.world.tile(nx, ny);
-                boolean ok = next != null && next.build != null && next.build.team == team && isValidBeltReceiver(next.build);
-                // 检查对顶传送带
-                boolean headOn = ok
-                    && next.build.block instanceof Conveyor
-                    && ((next.build.rotation & 3) == ((b.rotation + 2) & 3));
-                if ((!ok || headOn) && deadEndBelts.asArray().size < limit) {
-                    addIssue(
-                        deadEndBelts,
-                        b,
-                        headOn ? "BELT_HEAD_ON" : "BELT_DEAD_END",
-                        headOn ? "传送带与前方传送带迎面对顶" : "传送带前方悬空或撞墙（目标坐标 " + nx + "," + ny + "）"
-                    );
-                }
-            } else if (b.block instanceof ItemTurret) {
-                totalTurrets++;
-                boolean empty = (b instanceof Turret.TurretBuild tb)
-                    ? (tb.totalAmmo <= 0 && !tb.hasAmmo())
-                    : (b.items == null || b.items.total() == 0);
-                if (empty && unfedTurrets.asArray().size < limit) {
-                    addIssue(unfedTurrets, b, "TURRET_NO_AMMO", "炮台当前 0 弹药，需接入弹药线或手动装弹");
-                }
-            } else if (b.block instanceof GenericCrafter) {
-                totalCrafters++;
-                if (b.block.hasPower && b.power != null && b.power.status < 0.25f && powerStarved.asArray().size < limit) {
-                    addIssue(powerStarved, b, "LOW_POWER", "工厂供电严重不足 (status=" + round2(b.power.status) + ")");
-                }
-            }
-        }
-
-        Jval summary = JsonUtil.obj();
-        summary.put("drills", totalDrills);
-        summary.put("belts", totalBelts);
-        summary.put("turrets", totalTurrets);
-        summary.put("crafters", totalCrafters);
-        summary.put("drillNoOutputCount", drillNoOutput.asArray().size);
-        summary.put("deadEndBeltCount", deadEndBelts.asArray().size);
-        summary.put("unfedTurretCount", unfedTurrets.asArray().size);
-        summary.put("powerStarvedCount", powerStarved.asArray().size);
-
-        Jval res = JsonUtil.obj();
-        res.put("team", team.name);
-        res.put("healthy",
-            drillNoOutput.asArray().size == 0
-                && deadEndBelts.asArray().size == 0
-                && unfedTurrets.asArray().size == 0
-                && powerStarved.asArray().size == 0
-        );
-        res.put("summary", summary);
-        res.put("drillNoOutput", drillNoOutput);
-        res.put("deadEndBelts", deadEndBelts);
-        res.put("unfedTurrets", unfedTurrets);
-        res.put("powerStarvedBuildings", powerStarved);
-        return res;
+        int limit = JsonUtil.getInt(params, "limit", LogisticsInspector.DEFAULT_LIMIT);
+        return LogisticsInspector.inspect(team, limit, dispatcher.getSessionSnapshot());
     }
 
     /** 带转向惩罚、虚拟占位避撞、防迎面对顶与交叉器识别的 A* 布线搜索。 */
@@ -1397,16 +1312,6 @@ public final class SmartPlannerHandlers {
             }
         }
         return false;
-    }
-
-    private static void addIssue(Jval arr, Building b, String code, String message) {
-        Jval row = JsonUtil.obj();
-        row.put("code", code);
-        row.put("block", b.block.name);
-        row.put("x", b.tileX());
-        row.put("y", b.tileY());
-        row.put("message", message);
-        arr.add(row);
     }
 
     /** BFS 找出距离搜索中心最近的一整片连通矿簇（至少 3 格）。 */
