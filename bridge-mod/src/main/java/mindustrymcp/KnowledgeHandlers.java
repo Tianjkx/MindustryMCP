@@ -5,6 +5,7 @@ import mindustrymcp.knowledge.KnowledgeProvider;
 import mindustrymcp.knowledge.ProductionDependencyGraph;
 import mindustrymcp.knowledge.Recipe;
 import mindustrymcp.knowledge.ResourceClassifier;
+import mindustrymcp.knowledge.TmiKnowledgeProvider;
 import mindustrymcp.knowledge.VanillaKnowledgeProvider;
 
 import java.util.LinkedHashMap;
@@ -17,7 +18,7 @@ import java.util.OptionalInt;
 /** 注册原版只读知识查询 Bridge 方法。 */
 public final class KnowledgeHandlers {
     private static final Map<String, ResourceClassifier> CLASSIFIERS = new LinkedHashMap<>();
-    private static VanillaKnowledgeProvider provider;
+    private static KnowledgeProvider provider;
 
     private KnowledgeHandlers() {}
 
@@ -45,7 +46,7 @@ public final class KnowledgeHandlers {
         int maxDepth = Math.min(requestedDepth, ProductionDependencyGraph.HARD_MAX_DEPTH);
         int maxNodes = Math.min(requestedNodes, ProductionDependencyGraph.HARD_MAX_NODES);
 
-        VanillaKnowledgeProvider knowledgeProvider = provider();
+        KnowledgeProvider knowledgeProvider = provider();
         String resourceId = resolveResourceId(knowledgeProvider, name, kind);
         KnowledgeProvider.ResourceInfo resource = knowledgeProvider.resourceDetails(resourceId)
             .orElseThrow(() -> new BridgeDispatcher.BridgeException(
@@ -75,8 +76,11 @@ public final class KnowledgeHandlers {
     }
 
     /** 延迟创建提供器，保证内容表已由 Mindustry 完成初始化。 */
-    private static VanillaKnowledgeProvider provider() {
-        if (provider == null) provider = new VanillaKnowledgeProvider();
+    private static KnowledgeProvider provider() {
+        if (provider == null) {
+            VanillaKnowledgeProvider vanilla = new VanillaKnowledgeProvider();
+            provider = new TmiKnowledgeProvider(vanilla);
+        }
         return provider;
     }
 
@@ -86,7 +90,7 @@ public final class KnowledgeHandlers {
     }
 
     /** 按明确 kind 或 item/liquid/unit 顺序解析资源内部名。 */
-    private static String resolveResourceId(VanillaKnowledgeProvider knowledgeProvider, String name, String kind) {
+    private static String resolveResourceId(KnowledgeProvider knowledgeProvider, String name, String kind) {
         if (name.contains(":")) {
             Optional<KnowledgeProvider.ResourceInfo> exact = knowledgeProvider.resourceDetails(name);
             if (exact.isPresent() && (kind.isEmpty() || exact.get().type().name().equalsIgnoreCase(kind))) {
@@ -194,14 +198,24 @@ public final class KnowledgeHandlers {
         return json;
     }
 
-    /** 标出原版知识提供器和当前没有加载的 TMI 扩展。 */
-    private static Jval capabilitiesJson(VanillaKnowledgeProvider knowledgeProvider) {
+    /** 标出当前知识来源与 TMI 降级状态。 */
+    private static Jval capabilitiesJson(KnowledgeProvider knowledgeProvider) {
+        Map<String, String> capabilities = knowledgeProvider.capabilities();
+        String source = capabilities.getOrDefault("source", TmiKnowledgeProvider.VANILLA_SOURCE);
+        String vanillaSource = capabilities.getOrDefault("vanillaSource", "Mindustry v160.9 Vars.content 原版注册表");
+        String degradedReason = capabilities.get("degradedReason");
         Jval json = JsonUtil.obj();
-        json.put("provider", "vanilla-v8");
-        json.put("tmiAvailable", false);
-        json.put("tmiReason", "当前仅读取 Vars.content 原版注册表，未注册 TMI 知识适配器");
+        json.put("provider", source);
+        json.put("source", source);
+        json.put("tmiAvailable", TmiKnowledgeProvider.TMI_SOURCE.equals(source));
+        putNullable(json, "degradedReason", degradedReason);
+        putNullable(json, "tmiReason", degradedReason);
         Jval vanilla = JsonUtil.obj();
-        for (Map.Entry<String, String> entry : knowledgeProvider.capabilities().entrySet()) {
+        vanilla.put("source", vanillaSource);
+        for (Map.Entry<String, String> entry : capabilities.entrySet()) {
+            if (entry.getKey().equals("source") || entry.getKey().equals("vanillaSource")
+                || entry.getKey().equals("tmiAvailable") || entry.getKey().equals("degradedReason")
+                || entry.getKey().equals("tmiRecipeCount")) continue;
             vanilla.put(entry.getKey(), entry.getValue());
         }
         json.put("vanilla", vanilla);
