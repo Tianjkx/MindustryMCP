@@ -16,6 +16,44 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, "..", "..");
 
+const schematicLibraryRoot = path.join(repoRoot, "schematics-library");
+const schematicLibraryRebuildGuidance =
+  "请将自己有权使用的 .msch 文件按来源放入 .local/schematic-sources/<来源名>/，使用 JDK 17 和匹配版本的 runtime/jars/server-release.jar 重新编译并运行 scripts/SchematicIndexer.java，先输出到新的暂存目录，不要覆盖已有本地库。索引器不会审核版权或授权；没有蓝图库时，普通 place_schematic 的 Base64 接口仍可用。";
+
+/** 从本地蓝图库读取文件，并为缺库或缺失的索引文件提供重建指引。 */
+async function readSchematicLibraryFile(relativePath: string): Promise<Buffer> {
+  try {
+    return await fs.readFile(path.join(schematicLibraryRoot, relativePath));
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      if (relativePath === "catalog.json") {
+        throw new Error(
+          `本地蓝图库 catalog.json 不存在（${path.join(schematicLibraryRoot, relativePath)}）。${schematicLibraryRebuildGuidance}`,
+        );
+      }
+      throw new Error(
+        `蓝图库索引记录的 .msch 文件不存在（${relativePath}）。${schematicLibraryRebuildGuidance}`,
+      );
+    }
+    throw error;
+  }
+}
+
+/** 读取并解析本地蓝图库索引。 */
+async function readSchematicLibraryCatalog<T>(): Promise<T> {
+  const raw = await readSchematicLibraryFile("catalog.json");
+  try {
+    return JSON.parse(raw.toString("utf8")) as T;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error(
+        `本地蓝图库 catalog.json 的 JSON 格式损坏（${path.join(schematicLibraryRoot, "catalog.json")}）。${schematicLibraryRebuildGuidance}`,
+      );
+    }
+    throw error;
+  }
+}
+
 const runtimePaths = resolveRuntimePaths(repoRoot);
 const runtimeManager = new RuntimeManager(runtimePaths);
 const bridgeClient = new BridgeClient([
@@ -321,7 +359,7 @@ server.tool(
 
 server.tool(
   "search_schematic_library",
-  "检索本地已校验的原版精品蓝图库（schematics-library/catalog.json），支持按分类、关键词、尺寸筛选，以及过滤当前核心买得起/当前科技树已解锁的蓝图。",
+  "检索本地蓝图库（schematics-library/catalog.json），支持按分类、关键词、尺寸筛选，以及过滤当前核心买得起/当前科技树已解锁的蓝图。",
   {
     category: z
       .string()
@@ -335,9 +373,7 @@ server.tool(
     limit: z.number().int().min(1).max(50).default(15),
   },
   wrapTool(async ({ category, query, maxWidth, maxHeight, onlyAffordable, onlyUnlocked, limit }) => {
-    const catalogPath = path.join(repoRoot, "schematics-library", "catalog.json");
-    const raw = await fs.readFile(catalogPath, "utf8");
-    const catalog = JSON.parse(raw) as {
+    const catalog = await readSchematicLibraryCatalog<{
       totalValid: number;
       generatedAt: string;
       items: Array<{
@@ -352,7 +388,7 @@ server.tool(
         requirements: Record<string, number>;
         file: string;
       }>;
-    };
+    }>();
 
     let coreItems: Record<string, number> | null = null;
     let bridgeSession: BridgeSessionEnvelope | null = null;
@@ -433,19 +469,16 @@ server.tool(
     team: z.string().optional(),
   },
   wrapTool(async ({ id, x, y, team }) => {
-    const catalogPath = path.join(repoRoot, "schematics-library", "catalog.json");
-    const raw = await fs.readFile(catalogPath, "utf8");
-    const catalog = JSON.parse(raw) as {
+    const catalog = await readSchematicLibraryCatalog<{
       items: Array<{ id: string; name: string; file: string; base64?: string }>;
-    };
+    }>();
     const found = catalog.items.find((item) => item.id === id);
     if (!found) {
       throw new Error(`未在蓝图库中找到 id: ${id}`);
     }
     let b64 = found.base64;
     if (!b64) {
-      const mschPath = path.join(repoRoot, "schematics-library", found.file);
-      const buf = await fs.readFile(mschPath);
+      const buf = await readSchematicLibraryFile(found.file);
       b64 = buf.toString("base64");
     }
     return await bridgeClient.callWithEnvelope("place_schematic", { base64: b64, x, y, ...(team ? { team } : {}) });
