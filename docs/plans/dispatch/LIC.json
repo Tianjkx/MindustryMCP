@@ -132,7 +132,7 @@
         {
           "cardId": "LIC-01-03",
           "title": "核查 schematics-library 来源并制定合法获取或本地重建指南",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/roadmap-task-cards.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -147,8 +147,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:90a0b322-29b6-40d6-9f91-d57d84b8dfc2",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-1f39cb71-8a7fb6e6e5f67855",
+            "branch": "t3/1f39cb71"
+          },
+          "startedAt": "2026-12-28T08:01:07.989009Z",
           "evidence": null,
           "blocker": null
         }
