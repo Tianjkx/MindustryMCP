@@ -34,7 +34,7 @@
         {
           "cardId": "LOG-01-01",
           "title": "定义标准异常诊断信封（已确认 vs 推测原因分离）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave3-log-knw-plan.md",
           "dependsOn": [
             "BRG-01-03"
@@ -46,8 +46,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:bbfd9799-3d76-4bc0-b4ff-52961ee09b17",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-836deb9e-221b1c7a380ed628",
+            "branch": "t3/diagnostic-envelope"
+          },
+          "startedAt": "2026-12-28T09:25:25.697672Z",
           "evidence": null,
           "blocker": null
         },
