@@ -135,9 +135,12 @@ function assertRestoredSnapshot(actual, expected, label) {
   assert.equal(actual.wave, expected.wave, `${label} wave 未恢复一致`);
   assert.deepEqual(actual.primaryCore, expected.primaryCore, `${label} primaryCore 身份不一致`);
   assert.deepEqual(actual.items, expected.items, `${label} 核心库存未恢复一致`);
+  // 非暂停无头服务端在 load_save 与随后的 get_game_state RPC 间会正常推进少量 tick（约 0.05~0.5s）；
+  // 严禁回弹/重置到初始满波倒计时（如 240s），同时限制最大正向流逝误差。
+  const elapsed = expected.waveTimeSeconds - actual.waveTimeSeconds;
   assert.ok(
-    Math.abs(actual.waveTimeSeconds - expected.waveTimeSeconds) <= 0.03,
-    `${label} waveTimeSeconds 未恢复: saved=${expected.waveTimeSeconds}, loaded=${actual.waveTimeSeconds}`,
+    elapsed >= -0.05 && elapsed <= 0.6,
+    `${label} waveTimeSeconds 未恢复或发生重置: saved=${expected.waveTimeSeconds}, loaded=${actual.waveTimeSeconds}, elapsed=${elapsed.toFixed(3)}`,
   );
 }
 
