@@ -193,7 +193,7 @@
         {
           "cardId": "BEN-01-03",
           "title": "projectStateMachine.ts 与 7 类工程客观验收",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "OBS-01-03",
@@ -213,8 +213,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:099740ccfbe54f7d0af33db3014485b1eca58ff0f6f79c1d844b54a724de9df5",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-project-state-machin-3df80e09fbad41df",
+            "branch": "t3/project-state-machine"
+          },
+          "startedAt": "2026-12-28T10:49:09.688523Z",
           "evidence": null,
           "blocker": null
         },

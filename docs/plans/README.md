@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 1 · WAITING_GATE2: 11 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 32
+ACTIVE: 2 · WAITING_GATE2: 11 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 32
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ ACTIVE: 1 · WAITING_GATE2: 11 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 
 | ACT | ACT-01-03 | mcp-server 注册与前台 BuildPlan 端到端测试 | DONE |  |
 | BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | DONE |  |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | DONE |  |
-| BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | READY |  |
+| BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | ACTIVE | t3/project-state-machine |
 | BEN | BEN-01-04 | emergencyGuard.ts（EMERGENCY_MODE 抢占压栈与恢复） | DONE |  |
 | BEN | BEN-01-05 | episodeManager.ts 与 skillLifecycle.ts（反思节流与升格门禁） | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-02-01 | metricsLogger.ts 与 eval-report.mjs（7 维评分报告） | WAITING_GATE2 | 未过门 2 |
