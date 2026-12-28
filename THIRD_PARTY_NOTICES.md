@@ -45,6 +45,7 @@
 | Mindustry-MCP（横向对照） | https://github.com/DeterMination-Wind/Mindustry-MCP | [`MIT`](https://github.com/DeterMination-Wind/Mindustry-MCP/blob/1f894e5c36803af360e8ffa87b8f5fdcfbf4a2d9/LICENSE) | 2026-12-28 | `1f894e5c36803af360e8ffa87b8f5fdcfbf4a2d9`（`main`） | 仅调研对比 | 不直接复制源码 |
 | MindustryX（横向对照） | https://github.com/TinyLake/MindustryX | [`GPL-3.0`](https://github.com/TinyLake/MindustryX/blob/84fbcfa1fbfad8233bd8a5545ca6ff6bba6f4fd1/LICENSE) | 2026-12-28 | `84fbcfa1fbfad8233bd8a5545ca6ff6bba6f4fd1`（`main`） | 仅调研对比 | 不直接复制源码 |
 | mindustry-mcp（横向对照） | https://github.com/zxsrxt-kebab-case/mindustry-mcp | [`MIT`](https://github.com/zxsrxt-kebab-case/mindustry-mcp/blob/27c6566f69ee2f8c16ba33387d6fb5795d0cc4be/LICENSE) | 2026-12-28 | `27c6566f69ee2f8c16ba33387d6fb5795d0cc4be`（`master`） | 仅调研对比 | 已核实根目录存在 MIT LICENSE；不直接复制源码 |
+| AutoDrill-Reworked- | https://github.com/Daniil15DDD/AutoDrill-Reworked- | [`GPL-3.0`](https://github.com/Daniil15DDD/AutoDrill-Reworked-/blob/a01950b4140d22b5ea5f4e4baf68502e62191e00/LICENSE)（与本项目 `GPL-3.0-only` 兼容） | 2026-12-28 | `a01950b4140d22b5ea5f4e4baf68502e62191e00` | **已局部复用并改写（`bridge-mod/src/main/java/mindustrymcp/DrillLayoutEvaluator.java`）** | 原作者 `Pointifix, Daniil15DDD`（据 `mod.hjson`）。仅复用并改写 `src/autodrill/filler/OptimizationDrill.java`（`recursiveMaxSearch`）、`Util.java`（`getConnectedTiles`、`expandArea`、`getBlockRect`、`countOre`）与 `BridgeDrill.java`（`isDrillTile`、`isBridgeTile`）的无 UI 搜索与几何算法段；已彻底剥离全部 UI、HUD、`Core.settings`、`bundle`、`BuildPlan` 自动放置与 `player` 调用，保留版权与 `GPL-3.0-only` 声明及修改说明 |
 
 ---
 
