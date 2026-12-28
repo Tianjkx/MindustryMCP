@@ -110,7 +110,7 @@
         {
           "cardId": "CMP-01-01",
           "title": "确定性生产需求计算器（对接 KNW 配方图，只算不建）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave4-cmp-ben-plan.md",
           "dependsOn": [
             "KNW-01-04"
@@ -127,13 +127,31 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:9f64c19d-d9a4-4703-963f-d0c744ae4c74",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-3f83d552-2f07ff5d8a22b409",
-            "branch": "t3/production-demand-solver"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "d08373f3d5b4cf8bf3ed5e08078ed184ecd12132",
+            "commits": [
+              "b06d79830f6911b6a77010f74d77fc1339350907",
+              "d08373f3d5b4cf8bf3ed5e08078ed184ecd12132"
+            ],
+            "checks": [
+              {
+                "command": "mcp-server: npm run typecheck && npm run build && npm test (12/12 pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "git diff --check e4de0c4..t3/production-demand-solver",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave4-cmp-ben-gate2.md",
+              "docs/plans/draft/wave4-cmp-ben-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T10:15:13.308819Z",
-          "evidence": null,
           "blocker": null
         },
         {
