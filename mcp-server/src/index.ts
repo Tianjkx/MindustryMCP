@@ -4,7 +4,12 @@ import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { BridgeClient, BridgeRpcError } from "./bridgeClient.js";
+import {
+  BridgeClient,
+  BridgeRpcError,
+  type BridgeRpcReply,
+  type BridgeSessionEnvelope,
+} from "./bridgeClient.js";
 import { resolveRuntimePaths, RuntimeManager } from "./runtimeManager.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -23,16 +28,42 @@ const server = new McpServer({
   version: "0.1.0",
 });
 
-/** 统一把结果包装为 MCP JSON 文本响应。 */
-function jsonResult(data: unknown) {
+/** 只在普通业务对象没有同名字段时附加顶层会话信封。 */
+function attachBridgeSession(data: unknown, session: BridgeSessionEnvelope | null): unknown {
+  if (!session || data === null || typeof data !== "object" || Array.isArray(data)) return data;
+  const prototype = Object.getPrototypeOf(data);
+  if (prototype !== Object.prototype && prototype !== null) return data;
+  if (Object.prototype.hasOwnProperty.call(data, "bridgeSession")) return data;
+  return { ...data, bridgeSession: session };
+}
+
+/** 统一把结果包装为 MCP JSON 文本响应，并透传 Bridge 会话信封。 */
+export function jsonResult(data: unknown) {
+  let output = data;
+  if (isBridgeRpcReply(data)) {
+    output = attachBridgeSession(data.result, data.session);
+  }
   return {
     content: [
       {
         type: "text" as const,
-        text: JSON.stringify(data, null, 2),
+        text: JSON.stringify(output, null, 2),
       },
     ],
   };
+}
+
+/** 识别 bridgeClient.callWithEnvelope 返回的传输包装。 */
+function isBridgeRpcReply(data: unknown): data is BridgeRpcReply<unknown> {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  if (!("result" in data) || !("session" in data)) return false;
+  const session = (data as { session?: unknown }).session;
+  return session === null || (
+    typeof session === "object" &&
+    !Array.isArray(session) &&
+    typeof (session as BridgeSessionEnvelope).worldSessionId === "string" &&
+    typeof (session as BridgeSessionEnvelope).timestamp === "string"
+  );
 }
 
 /** 统一错误返回。 */
@@ -43,12 +74,19 @@ function errorResult(err: unknown) {
       : err instanceof Error
         ? err.message
         : String(err);
+  const errorData: { ok: false; error: string; bridgeSession?: BridgeSessionEnvelope } = {
+    ok: false,
+    error: message,
+  };
+  if (err instanceof BridgeRpcError && err.session) {
+    errorData.bridgeSession = err.session;
+  }
   return {
     isError: true,
     content: [
       {
         type: "text" as const,
-        text: JSON.stringify({ ok: false, error: message }, null, 2),
+        text: JSON.stringify(errorData, null, 2),
       },
     ],
   };
@@ -129,21 +167,21 @@ server.tool(
   "ping_bridge",
   "检查与 Mindustry 游戏内 Bridge 插件的连接、版本、是否 headless、当前 godMode 状态以及已注册方法列表。",
   {},
-  wrapTool(async () => await bridgeClient.call("ping")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("ping")),
 );
 
 server.tool(
   "get_status",
   "获取当前游戏状态摘要（menu/playing/paused、模式、地图名、波次、倒计时、敌方数量、核心血量与位置、是否开启 godMode）。",
   {},
-  wrapTool(async () => await bridgeClient.call("get_status")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("get_status")),
 );
 
 server.tool(
   "get_game_state",
   "获取详细对局状态（含 rules、各阵营核心/建筑/单位计数、以及接下来 4 波的敌军刷新预报）。",
   {},
-  wrapTool(async () => await bridgeClient.call("get_game_state")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("get_game_state")),
 );
 
 server.tool(
@@ -155,7 +193,7 @@ server.tool(
       .optional()
       .describe("可选阵营名称（如 sharded、crux）或编号，留空则取 defaultTeam。"),
   },
-  wrapTool(async ({ team }) => await bridgeClient.call("get_resources", team ? { team } : {})),
+  wrapTool(async ({ team }) => await bridgeClient.callWithEnvelope("get_resources", team ? { team } : {})),
 );
 
 server.tool(
@@ -167,7 +205,7 @@ server.tool(
       .default("all")
       .describe("筛选地图类型：all / default / custom。"),
   },
-  wrapTool(async ({ filter }) => await bridgeClient.call("list_maps", { filter })),
+  wrapTool(async ({ filter }) => await bridgeClient.callWithEnvelope("list_maps", { filter })),
 );
 
 server.tool(
@@ -180,7 +218,7 @@ server.tool(
       .default("survival")
       .describe("游戏模式，默认 survival（适合 Serpulo 生存塔防开荒）。"),
   },
-  wrapTool(async ({ mapName, mode }) => await bridgeClient.call("load_map", { mapName, mode })),
+  wrapTool(async ({ mapName, mode }) => await bridgeClient.callWithEnvelope("load_map", { mapName, mode })),
 );
 
 server.tool(
@@ -189,7 +227,7 @@ server.tool(
   {
     planet: z.string().optional().describe("可选行星名筛选（如 serpulo、erekir）。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("list_sectors", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("list_sectors", params)),
 );
 
 server.tool(
@@ -199,7 +237,7 @@ server.tool(
     name: z.string().default("groundZero").describe("扇区预设名，如 groundZero、frozenForest、craters。"),
     resetSave: z.boolean().optional().describe("是否删除该扇区已有隔离存档并全新开荒。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("play_sector", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("play_sector", params)),
 );
 
 server.tool(
@@ -211,7 +249,7 @@ server.tool(
     query: z.string().optional().describe("名称包含关键字（如 drill、conveyor、duo、scatter）。"),
     limit: z.number().int().min(1).max(200).optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("get_tech_tree", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_tech_tree", params)),
 );
 
 server.tool(
@@ -220,14 +258,14 @@ server.tool(
   {
     name: z.string().min(1).describe("科技节点内容名（如 mechanical-drill、conveyor、duo、scatter）。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("research_tech", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("research_tech", params)),
 );
 
 server.tool(
   "dismiss_hints",
   "[客户端模式] 清空并隐藏原版新手教学提示框，避免教学提示遮挡画面或反复触发自动暂停。",
   {},
-  wrapTool(async () => await bridgeClient.call("dismiss_hints")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("dismiss_hints")),
 );
 
 // ---------- Phase 7 智能产线规划、物流自检与本地蓝图库工具 ----------
@@ -245,7 +283,7 @@ server.tool(
     dryRun: z.boolean().default(false).describe("仅计算并预览路径长度，不实际放置。"),
     team: z.string().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("route_conveyor", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("route_conveyor", params)),
 );
 
 server.tool(
@@ -268,7 +306,7 @@ server.tool(
     searchRadius: z.number().int().min(12).max(80).optional(),
     team: z.string().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("auto_mine_vein", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("auto_mine_vein", params)),
 );
 
 server.tool(
@@ -278,7 +316,7 @@ server.tool(
     team: z.string().optional(),
     limit: z.number().int().min(10).max(200).optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("inspect_logistics", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("inspect_logistics", params)),
 );
 
 server.tool(
@@ -317,9 +355,12 @@ server.tool(
     };
 
     let coreItems: Record<string, number> | null = null;
+    let bridgeSession: BridgeSessionEnvelope | null = null;
     if (onlyAffordable) {
       try {
-        const res = await bridgeClient.call<{ items?: Record<string, number> }>("get_resources");
+        const reply = await bridgeClient.callWithEnvelope<{ items?: Record<string, number> }>("get_resources");
+        const res = reply.result;
+        bridgeSession = reply.session;
         coreItems = res.items ?? {};
       } catch {
         coreItems = null;
@@ -329,10 +370,12 @@ server.tool(
     let unlockedSet: Set<string> | null = null;
     if (onlyUnlocked) {
       try {
-        const tech = await bridgeClient.call<{ nodes?: Array<{ name: string }> }>("get_tech_tree", {
+        const reply = await bridgeClient.callWithEnvelope<{ nodes?: Array<{ name: string }> }>("get_tech_tree", {
           status: "unlocked",
           limit: 200,
         });
+        const tech = reply.result;
+        bridgeSession = reply.session ?? bridgeSession;
         unlockedSet = new Set((tech.nodes ?? []).map((n) => n.name));
       } catch {
         unlockedSet = null;
@@ -369,10 +412,13 @@ server.tool(
     // 默认优先紧凑实用蓝图
     matched.sort((a, b) => a.width * a.height - b.width * b.height);
     return {
-      totalCatalog: catalog.totalValid,
-      matchedCount: matched.length,
-      returnedCount: Math.min(limit, matched.length),
-      items: matched.slice(0, limit),
+      result: {
+        totalCatalog: catalog.totalValid,
+        matchedCount: matched.length,
+        returnedCount: Math.min(limit, matched.length),
+        items: matched.slice(0, limit),
+      },
+      session: bridgeSession,
     };
   }),
 );
@@ -402,7 +448,7 @@ server.tool(
       const buf = await fs.readFile(mschPath);
       b64 = buf.toString("base64");
     }
-    return await bridgeClient.call("place_schematic", { base64: b64, x, y, ...(team ? { team } : {}) });
+    return await bridgeClient.callWithEnvelope("place_schematic", { base64: b64, x, y, ...(team ? { team } : {}) });
   }),
 );
 
@@ -412,7 +458,7 @@ server.tool(
   {
     paused: z.boolean().describe("true 为暂停，false 为继续。"),
   },
-  wrapTool(async ({ paused }) => await bridgeClient.call("set_paused", { paused })),
+  wrapTool(async ({ paused }) => await bridgeClient.callWithEnvelope("set_paused", { paused })),
 );
 
 server.tool(
@@ -421,21 +467,21 @@ server.tool(
   {
     enabled: z.boolean().describe("是否开启 godMode。"),
   },
-  wrapTool(async ({ enabled }) => await bridgeClient.call("set_god_mode", { enabled })),
+  wrapTool(async ({ enabled }) => await bridgeClient.callWithEnvelope("set_god_mode", { enabled })),
 );
 
 server.tool(
   "god_skip_wave",
   "[需开启 godMode] 立即跳过当前波次倒计时并触发下一波。",
   {},
-  wrapTool(async () => await bridgeClient.call("god_skip_wave")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("god_skip_wave")),
 );
 
 server.tool(
   "get_server_info",
   "获取运行环境详情（数据目录、Mod 目录、已加载 Mod 列表、游戏端口、在线玩家列表），用于确认环境隔离状态。",
   {},
-  wrapTool(async () => await bridgeClient.call("get_server_info")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("get_server_info")),
 );
 
 // ---------- Phase 2 空间感知与内容百科工具 ----------
@@ -466,7 +512,7 @@ server.tool(
       .optional()
       .describe("每种矿物最多返回多少个最近矿脉聚类（默认 5）。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("get_map_overview", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_map_overview", params)),
 );
 
 server.tool(
@@ -482,7 +528,7 @@ server.tool(
       .default("summary")
       .describe("summary 返回聚合+建筑清单，full 额外返回逐格地板/矿脉明细。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("query_area", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("query_area", params)),
 );
 
 server.tool(
@@ -499,7 +545,7 @@ server.tool(
     height: z.number().int().min(1).optional(),
     limit: z.number().int().min(1).max(300).optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("get_buildings", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_buildings", params)),
 );
 
 server.tool(
@@ -510,7 +556,7 @@ server.tool(
     unitType: z.string().optional().describe("单位类型包含关键字（如 dagger、flare）。"),
     limit: z.number().int().min(1).max(300).optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("get_units", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_units", params)),
 );
 
 server.tool(
@@ -525,7 +571,7 @@ server.tool(
       .optional()
       .describe("预告未来波次数（默认 5）。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("get_threats", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_threats", params)),
 );
 
 server.tool(
@@ -538,7 +584,7 @@ server.tool(
     includeAll: z.boolean().optional().describe("是否包含当前地图禁用或非当前行星环境的方块。"),
     limit: z.number().int().min(1).max(200).optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("get_content_info", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_content_info", params)),
 );
 
 // ---------- Phase 3 拟真建造、配置、mlog、联机聊天与调试工具 ----------
@@ -553,7 +599,7 @@ server.tool(
     rotation: z.number().int().min(0).max(3).default(0).describe("朝向：0=东, 1=北, 2=西, 3=南。"),
     team: z.string().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("can_place", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("can_place", params)),
 );
 
 server.tool(
@@ -567,7 +613,7 @@ server.tool(
     team: z.string().optional(),
     skipValidation: z.boolean().optional().describe("仅 godMode 开启后可用：跳过建造合法性检查。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("place_block", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("place_block", params)),
 );
 
 server.tool(
@@ -583,7 +629,7 @@ server.tool(
     rotation: z.number().int().min(0).max(3).optional().describe("可选固定朝向；省略时自动沿路径方向指向下一格。"),
     team: z.string().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("place_line", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("place_line", params)),
 );
 
 server.tool(
@@ -596,7 +642,7 @@ server.tool(
     height: z.number().int().min(1).max(20).default(1),
     team: z.string().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("deconstruct_area", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("deconstruct_area", params)),
 );
 
 server.tool(
@@ -607,7 +653,7 @@ server.tool(
     y: z.number().int(),
     value: z.string().describe("配置值表达式，例如 item:copper、str:Hello、clear。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("configure_block", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("configure_block", params)),
 );
 
 server.tool(
@@ -618,7 +664,7 @@ server.tool(
     y: z.number().int(),
     code: z.string().describe("完整的 mlog 源码。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("write_logic", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("write_logic", params)),
 );
 
 server.tool(
@@ -628,7 +674,7 @@ server.tool(
     x: z.number().int(),
     y: z.number().int(),
   },
-  wrapTool(async (params) => await bridgeClient.call("read_logic", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("read_logic", params)),
 );
 
 server.tool(
@@ -641,7 +687,7 @@ server.tool(
     targetY: z.number().int().describe("目标建筑 y 坐标。"),
     linkName: z.string().optional().describe("可选自定义链接名，留空自动命名（如 duo1）。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("link_logic", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("link_logic", params)),
 );
 
 server.tool(
@@ -651,7 +697,7 @@ server.tool(
     message: z.string().min(1),
     sender: z.string().optional().describe("显示名称，默认 AI。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("send_chat", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("send_chat", params)),
 );
 
 server.tool(
@@ -660,7 +706,7 @@ server.tool(
   {
     limit: z.number().int().min(1).max(100).optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("get_chat_history", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_chat_history", params)),
 );
 
 server.tool(
@@ -669,7 +715,7 @@ server.tool(
   {
     ticks: z.number().int().min(1).max(1800).default(60),
   },
-  wrapTool(async (params) => await bridgeClient.call("wait_ticks", params, 60_000)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("wait_ticks", params, 60_000)),
 );
 
 server.tool(
@@ -682,7 +728,7 @@ server.tool(
     y: z.number().int(),
     team: z.string().optional().describe("阵营名（默认 defaultTeam，测敌军传 crux）。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("god_spawn_unit", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("god_spawn_unit", params)),
 );
 
 server.tool(
@@ -693,7 +739,7 @@ server.tool(
     amount: z.number().int().min(0),
     team: z.string().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("god_set_items", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("god_set_items", params)),
 );
 
 // ---------- Phase 4 AI 虚拟化身、蓝图、RTS 指挥与存档/回档工具 ----------
@@ -707,14 +753,14 @@ server.tool(
       .optional()
       .describe("可选机体名；拟真模式下必须匹配当前核心机体，开启 godMode 可指定任意单位。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("avatar_spawn", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("avatar_spawn", params)),
 );
 
 server.tool(
   "avatar_status",
   "查看当前 AI 虚拟化身的坐标、血量、手持物品、正在开采的矿脉及当前任务模式。",
   {},
-  wrapTool(async () => await bridgeClient.call("avatar_status")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("avatar_status")),
 );
 
 server.tool(
@@ -724,7 +770,7 @@ server.tool(
     x: z.number().int(),
     y: z.number().int(),
   },
-  wrapTool(async (params) => await bridgeClient.call("avatar_move", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("avatar_move", params)),
 );
 
 server.tool(
@@ -735,7 +781,7 @@ server.tool(
     x: z.number().int().optional(),
     y: z.number().int().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("avatar_mine", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("avatar_mine", params)),
 );
 
 server.tool(
@@ -746,14 +792,14 @@ server.tool(
     x: z.number().int().optional(),
     y: z.number().int().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("avatar_command", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("avatar_command", params)),
 );
 
 server.tool(
   "avatar_despawn",
   "移除当前绑定的 AI 虚拟化身飞船。",
   {},
-  wrapTool(async () => await bridgeClient.call("avatar_despawn")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("avatar_despawn")),
 );
 
 server.tool(
@@ -762,7 +808,7 @@ server.tool(
   {
     query: z.string().optional().describe("按名称包含关键字筛选。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("list_schematics", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("list_schematics", params)),
 );
 
 server.tool(
@@ -775,7 +821,7 @@ server.tool(
     y: z.number().int(),
     team: z.string().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("place_schematic", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("place_schematic", params)),
 );
 
 server.tool(
@@ -789,7 +835,7 @@ server.tool(
     y: z.number().int().optional(),
     team: z.string().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("command_units", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("command_units", params)),
 );
 
 server.tool(
@@ -802,7 +848,7 @@ server.tool(
     targetY: z.number().int().describe("集结点 y 坐标。"),
     command: z.enum(["move", "repair", "rebuild", "assist", "mine"]).optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("command_factory", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("command_factory", params)),
 );
 
 server.tool(
@@ -811,7 +857,7 @@ server.tool(
   {
     slot: z.string().min(1).default("mcp-checkpoint"),
   },
-  wrapTool(async (params) => await bridgeClient.call("save_game", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("save_game", params)),
 );
 
 server.tool(
@@ -820,14 +866,14 @@ server.tool(
   {
     slot: z.string().min(1),
   },
-  wrapTool(async (params) => await bridgeClient.call("load_save", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("load_save", params)),
 );
 
 server.tool(
   "list_saves",
   "列出隔离 saves/ 目录中的全部存档槽位及其大小与有效性。",
   {},
-  wrapTool(async () => await bridgeClient.call("list_saves")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("list_saves")),
 );
 
 // ---------- Phase 5 客户端视觉截图与视角控制工具 ----------
@@ -841,18 +887,19 @@ server.tool(
   },
   async ({ outputPath, returnImage }) => {
     try {
-      const meta = await bridgeClient.call<{
+      const reply = await bridgeClient.callWithEnvelope<{
         captured: boolean;
         path: string;
         width: number;
         height: number;
         sizeBytes: number;
       }>("capture_viewport", outputPath ? { outputPath } : {});
+      const meta = reply.result;
 
       const content: Array<
         | { type: "text"; text: string }
         | { type: "image"; data: string; mimeType: string }
-      > = [{ type: "text", text: JSON.stringify(meta, null, 2) }];
+      > = [{ type: "text", text: JSON.stringify(attachBridgeSession(meta, reply.session), null, 2) }];
 
       if (returnImage && meta.path) {
         const buf = await fs.readFile(meta.path);
@@ -876,7 +923,7 @@ server.tool(
     x: z.number().int(),
     y: z.number().int(),
   },
-  wrapTool(async (params) => await bridgeClient.call("camera_look_at", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("camera_look_at", params)),
 );
 
 // ---------- Phase 6 真·独立玩家账号客户端联机工具（可加入零 Mod 服务器/局域网房间） ----------
@@ -887,7 +934,7 @@ server.tool(
   {
     name: z.string().min(1).max(32),
   },
-  wrapTool(async (params) => await bridgeClient.call("set_player_name", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("set_player_name", params)),
 );
 
 server.tool(
@@ -898,21 +945,21 @@ server.tool(
     port: z.number().int().min(1).max(65535).default(6567),
     name: z.string().optional().describe("可选：进服前顺手修改 AI 玩家昵称。"),
   },
-  wrapTool(async (params) => await bridgeClient.call("join_server", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("join_server", params)),
 );
 
 server.tool(
   "leave_server",
   "[客户端模式] 断开当前多人服务器连接。",
   {},
-  wrapTool(async () => await bridgeClient.call("leave_server")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("leave_server")),
 );
 
 server.tool(
   "player_status",
   "[客户端模式] 查看 AI 独立玩家账号状态（昵称、是否连入远程服务器、机体坐标、血量、手持物品、建造队列数、自动驾驶模式）。",
   {},
-  wrapTool(async () => await bridgeClient.call("player_status")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("player_status")),
 );
 
 server.tool(
@@ -922,7 +969,7 @@ server.tool(
     x: z.number().int(),
     y: z.number().int(),
   },
-  wrapTool(async (params) => await bridgeClient.call("player_move", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("player_move", params)),
 );
 
 server.tool(
@@ -933,28 +980,28 @@ server.tool(
     x: z.number().int().optional(),
     y: z.number().int().optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("player_mine", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("player_mine", params)),
 );
 
 server.tool(
   "player_stop",
   "[客户端模式] 停止 AI 玩家当前自动驾驶移动、采矿与射击。",
   {},
-  wrapTool(async () => await bridgeClient.call("player_stop")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("player_stop")),
 );
 
 server.tool(
   "get_build_plans",
   "[客户端模式] 查看 AI 玩家当前的真实建造/拆除队列（BuildPlan）。",
   {},
-  wrapTool(async () => await bridgeClient.call("get_build_plans")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("get_build_plans")),
 );
 
 server.tool(
   "clear_build_plans",
   "[客户端模式] 清空 AI 玩家当前的建造/拆除队列。",
   {},
-  wrapTool(async () => await bridgeClient.call("clear_build_plans")),
+  wrapTool(async () => await bridgeClient.callWithEnvelope("clear_build_plans")),
 );
 
 server.tool(
@@ -967,7 +1014,7 @@ server.tool(
     item: z.string().optional(),
     amount: z.number().int().min(1).optional(),
   },
-  wrapTool(async (params) => await bridgeClient.call("player_transfer_items", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("player_transfer_items", params)),
 );
 
 server.tool(
@@ -978,7 +1025,7 @@ server.tool(
     y: z.number().int().optional(),
     enabled: z.boolean().default(true),
   },
-  wrapTool(async (params) => await bridgeClient.call("player_shoot_at", params)),
+  wrapTool(async (params) => await bridgeClient.callWithEnvelope("player_shoot_at", params)),
 );
 
 // ---------- Phase 5 内置 MCP Prompts（AI 策略引导） ----------
@@ -1034,21 +1081,24 @@ server.prompt(
   }),
 );
 
-// 优雅退出时回收受控子进程
-for (const sig of ["SIGINT", "SIGTERM"] as const) {
-  process.on(sig, async () => {
-    bridgeClient.disconnect();
-    await runtimeManager.stop("all");
-    process.exit(0);
-  });
-}
-
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
 
-main().catch((err) => {
-  console.error("[mindustry-mcp] 启动失败:", err);
-  process.exit(1);
-});
+// 仅直接启动时连接 stdio，导入 jsonResult 做单测不会启动服务器进程。
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  // 优雅退出时回收受控子进程。
+  for (const sig of ["SIGINT", "SIGTERM"] as const) {
+    process.on(sig, async () => {
+      bridgeClient.disconnect();
+      await runtimeManager.stop("all");
+      process.exit(0);
+    });
+  }
+
+  main().catch((err) => {
+    console.error("[mindustry-mcp] 启动失败:", err);
+    process.exit(1);
+  });
+}

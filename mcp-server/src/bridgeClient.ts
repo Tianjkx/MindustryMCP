@@ -17,21 +17,55 @@ export interface BridgeInfo {
   startedAt: string;
 }
 
-/** Bridge 返回的错误结构。 */
+/** Bridge 响应携带的世界会话快照。 */
+export interface BridgeSessionEnvelope {
+  worldSessionId: string;
+  tick: number | null;
+  sectorId: number | null;
+  timestamp: string;
+}
+
+/** 保留业务结果并附带 Bridge 会话快照。 */
+export interface BridgeRpcReply<T> {
+  result: T;
+  session: BridgeSessionEnvelope | null;
+}
+
+/** Bridge 错误来源，区分远端业务错误和本地传输错误。 */
+export type BridgeRpcErrorSource = "bridge" | "client";
+
+/** Bridge 或本地传输错误，保留机器可读的调用上下文。 */
 export class BridgeRpcError extends Error {
+  public readonly detailMessage: string;
+
   constructor(
     public readonly code: string,
     message: string,
+    public readonly source: BridgeRpcErrorSource = "client",
+    public readonly method?: string,
+    public readonly timeoutMs?: number,
+    public readonly session: BridgeSessionEnvelope | null = null,
   ) {
     super(`[${code}] ${message}`);
     this.name = "BridgeRpcError";
+    this.detailMessage = message;
   }
 }
 
 interface PendingRequest {
-  resolve: (value: unknown) => void;
+  resolve: (value: BridgeRpcReply<unknown>) => void;
   reject: (err: Error) => void;
   timer: NodeJS.Timeout;
+  method: string;
+  timeoutMs: number;
+}
+
+interface WireReply {
+  id?: number;
+  ok?: boolean;
+  result?: unknown;
+  session?: unknown;
+  error?: { code?: string; message?: string };
 }
 
 /**
@@ -75,15 +109,30 @@ export class BridgeClient {
     );
   }
 
-  /** 调用 Bridge 方法。 */
+  /** 兼容旧调用方，只返回原有业务结果。 */
   async call<T = unknown>(
     method: string,
     params: Record<string, unknown> = {},
     timeoutMs = 15_000,
   ): Promise<T> {
-    const info = await this.ensureConnected();
-    const id = this.nextId++;
+    const reply = await this.callWithEnvelope<T>(method, params, timeoutMs);
+    return reply.result;
+  }
 
+  /** 调用 Bridge 方法并保留顶层世界会话信封。 */
+  async callWithEnvelope<T = unknown>(
+    method: string,
+    params: Record<string, unknown> = {},
+    timeoutMs = 15_000,
+  ): Promise<BridgeRpcReply<T>> {
+    let info: BridgeInfo;
+    try {
+      info = await this.ensureConnected();
+    } catch (err) {
+      throw this.withCallContext(err, method, timeoutMs);
+    }
+
+    const id = this.nextId++;
     const payload = JSON.stringify({
       id,
       token: info.token,
@@ -91,22 +140,24 @@ export class BridgeClient {
       params,
     });
 
-    return await new Promise<T>((resolve, reject) => {
+    return await new Promise<BridgeRpcReply<T>>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new BridgeRpcError("TIMEOUT", `调用 '${method}' 超时 (${timeoutMs}ms)`));
+        reject(new BridgeRpcError("TIMEOUT", `调用 '${method}' 超时 (${timeoutMs}ms)`, "client", method, timeoutMs));
       }, timeoutMs);
 
       this.pending.set(id, {
-        resolve: (v) => resolve(v as T),
+        resolve: (reply) => resolve(reply as BridgeRpcReply<T>),
         reject,
         timer,
+        method,
+        timeoutMs,
       });
 
       if (!this.socket || this.socket.destroyed) {
         clearTimeout(timer);
         this.pending.delete(id);
-        reject(new BridgeRpcError("CONNECTION_LOST", "Bridge 连接已断开"));
+        reject(new BridgeRpcError("CONNECTION_LOST", "Bridge 连接已断开", "client", method, timeoutMs));
         return;
       }
 
@@ -115,7 +166,7 @@ export class BridgeClient {
           clearTimeout(timer);
           this.pending.delete(id);
           this.disconnect();
-          reject(new BridgeRpcError("WRITE_FAILED", err.message));
+          reject(new BridgeRpcError("WRITE_FAILED", err.message, "client", method, timeoutMs));
         }
       });
     });
@@ -132,9 +183,14 @@ export class BridgeClient {
     }
     for (const [id, req] of this.pending.entries()) {
       clearTimeout(req.timer);
-      req.reject(new BridgeRpcError("CONNECTION_CLOSED", "Bridge 连接已关闭"));
+      req.reject(new BridgeRpcError("CONNECTION_CLOSED", "Bridge 连接已关闭", "client", req.method, req.timeoutMs));
       this.pending.delete(id);
     }
+  }
+
+  private withCallContext(err: unknown, method: string, timeoutMs: number): Error {
+    if (!(err instanceof BridgeRpcError) || err.method) return err instanceof Error ? err : new Error(String(err));
+    return new BridgeRpcError(err.code, err.detailMessage, err.source, method, timeoutMs, err.session);
   }
 
   private async ensureConnected(): Promise<BridgeInfo> {
@@ -170,6 +226,7 @@ export class BridgeClient {
           new BridgeRpcError(
             "CONNECT_FAILED",
             `无法连接 Bridge (${info.host}:${info.port}): ${err.message}`,
+            "client",
           ),
         );
       };
@@ -222,15 +279,10 @@ export class BridgeClient {
   }
 
   private handleLine(line: string): void {
-    let msg: {
-      id?: number;
-      ok?: boolean;
-      result?: unknown;
-      error?: { code?: string; message?: string };
-    };
+    let msg: WireReply;
 
     try {
-      msg = JSON.parse(line);
+      msg = JSON.parse(line) as WireReply;
     } catch {
       return;
     }
@@ -243,14 +295,38 @@ export class BridgeClient {
     clearTimeout(req.timer);
 
     if (msg.ok) {
-      req.resolve(msg.result);
+      req.resolve({ result: msg.result, session: parseSessionEnvelope(msg.session) });
     } else {
       req.reject(
         new BridgeRpcError(
           msg.error?.code ?? "RPC_ERROR",
           msg.error?.message ?? "未知 Bridge 错误",
+          "bridge",
+          req.method,
+          req.timeoutMs,
+          parseSessionEnvelope(msg.session),
         ),
       );
     }
   }
+}
+
+/** 只接受字段完整的会话快照，兼容尚未升级的旧 Bridge。 */
+function parseSessionEnvelope(value: unknown): BridgeSessionEnvelope | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const session = value as Partial<BridgeSessionEnvelope>;
+  if (
+    typeof session.worldSessionId !== "string" ||
+    !(session.tick === null || typeof session.tick === "number") ||
+    !(session.sectorId === null || typeof session.sectorId === "number") ||
+    typeof session.timestamp !== "string"
+  ) {
+    return null;
+  }
+  return {
+    worldSessionId: session.worldSessionId,
+    tick: session.tick,
+    sectorId: session.sectorId,
+    timestamp: session.timestamp,
+  };
 }
