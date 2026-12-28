@@ -34,7 +34,7 @@
         {
           "cardId": "ACT-01-01",
           "title": "统一操作状态机与异步操作 ID 查询（禁 QUEUED 伪报完成）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave2b-obs-pwr-act-plan.md",
           "dependsOn": [
             "BRG-01-02"
@@ -46,13 +46,25 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-delegated:c6c0fda4-7549-426f-be53-0054491d99c2",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-effa549f-91dbfb8fe9c55e2f",
-            "branch": "t3/add-operation-tracker"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "9b9b68dcea2efbe23d93576978956b8363590712",
+            "commits": [
+              "c2d3ddf96fb9794186f092e1cc043bde7f6267a9",
+              "9b9b68dcea2efbe23d93576978956b8363590712"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod compileJava jar (main-verify)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave2b-lic01-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-28T07:40:24.211533Z",
-          "evidence": null,
           "blocker": null
         },
         {
