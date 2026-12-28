@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 4 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 40
+ACTIVE: 1 · WAITING_GATE2: 4 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 41
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -42,7 +42,7 @@ ACTIVE: 2 · WAITING_GATE2: 4 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
-| CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | ACTIVE | t3/campaign-save-regression |
+| CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |
 | CMP | CMP-01-01 | 确定性生产需求计算器（对接 KNW 配方图，只算不建） | DONE |  |
 | CMP | CMP-01-02 | 矿簇多方案覆盖率评估器（只返候选方案不自动建） | DONE |  |
 | CMP | CMP-01-03 | 建筑与蓝图全项合法性预检（含精确失败原因） | DONE |  |

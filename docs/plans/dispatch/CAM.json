@@ -161,7 +161,7 @@
         {
           "cardId": "CAM-01-03",
           "title": "战役与回档全场景回归测试套件",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave3-phase2-plan.md",
           "dependsOn": [
             "CAM-01-02",
@@ -174,13 +174,25 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:72a96adf-1147-4619-90e9-3a7b87446993",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-c7bd3ef6-6eea9c6c2e0c4368",
-            "branch": "t3/campaign-save-regression"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "ae704acb7378dce8be8528e92cc74892dc562713",
+            "commits": [
+              "0acad4eefb4eff2d2b57ff08d44e36377b85812d",
+              "ae704acb7378dce8be8528e92cc74892dc562713"
+            ],
+            "checks": [
+              {
+                "command": "MINDUSTRY_GAME_PORT=16568 node scripts/cam-01-regression.mjs (PASS=7 SKIP=1 FAIL=0)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/cam-01-forensics.md"
+            ]
           },
-          "startedAt": "2026-12-28T09:55:13.324162Z",
-          "evidence": null,
           "blocker": null
         }
       ]
