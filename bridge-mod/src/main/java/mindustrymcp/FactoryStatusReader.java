@@ -250,12 +250,13 @@ public final class FactoryStatusReader {
             if (itemOutputs != null && itemOutputs.length > 0) {
                 for (ItemStack stack : itemOutputs) {
                     if (stack != null && stack.item != null) {
-                        addOutputRate(rates, "item", stack.item.name, stack.amount, crafter.craftTime, building.efficiency);
+                        addOutputRate(rates, "item", stack.item.name, stack.amount, crafter.craftTime,
+                            building.efficiency, RateBasis.PER_CRAFT);
                     }
                 }
             } else if (crafter.outputItem != null && crafter.outputItem.item != null) {
                 addOutputRate(rates, "item", crafter.outputItem.item.name, crafter.outputItem.amount,
-                    crafter.craftTime, building.efficiency);
+                    crafter.craftTime, building.efficiency, RateBasis.PER_CRAFT);
             }
 
             LiquidStack[] liquidOutputs = crafter.outputLiquids;
@@ -263,15 +264,15 @@ public final class FactoryStatusReader {
                 for (LiquidStack stack : liquidOutputs) {
                     if (stack != null && stack.liquid != null) {
                         addOutputRate(rates, "liquid", stack.liquid.name, stack.amount,
-                            crafter.craftTime, building.efficiency);
+                            crafter.craftTime, building.efficiency, RateBasis.PER_TICK);
                     }
                 }
             } else if (crafter.outputLiquid != null && crafter.outputLiquid.liquid != null) {
                 addOutputRate(rates, "liquid", crafter.outputLiquid.liquid.name, crafter.outputLiquid.amount,
-                    crafter.craftTime, building.efficiency);
+                    crafter.craftTime, building.efficiency, RateBasis.PER_TICK);
             }
             return new RateResult(rates,
-                "理论速率=每次产出量×60/craftTimeTicks；效率估计=理论速率×当前引擎 efficiency，不代表实测产出。");
+                "item 使用 per-craft：每次产出量×60/craftTimeTicks；liquid 使用 per-tick：每 tick 产出量×60；效率估计再乘当前引擎 efficiency，不代表实测产出。");
         }
 
         if (building instanceof Drill.DrillBuild drill && building.block instanceof Drill) {
@@ -294,19 +295,25 @@ public final class FactoryStatusReader {
         Jval rates,
         String resourceType,
         String resource,
-        float amountPerCraft,
+        float outputAmount,
         float craftTime,
-        float efficiency
+        float efficiency,
+        RateBasis basis
     ) {
         Jval row = JsonUtil.obj();
         row.put("resourceType", resourceType);
         row.put("resource", resource);
-        putNullableFloat(row, "amountPerCraft", amountPerCraft);
-        if (!Float.isFinite(craftTime) || craftTime <= 0f || !Float.isFinite(amountPerCraft)) {
+        row.put("outputRateBasis", basis.label);
+        putNullableFloat(row, basis == RateBasis.PER_CRAFT ? "amountPerCraft" : "amountPerTick", outputAmount);
+        boolean validAmount = Float.isFinite(outputAmount);
+        boolean validCraftTime = basis == RateBasis.PER_TICK || (Float.isFinite(craftTime) && craftTime > 0f);
+        if (!validCraftTime || !validAmount) {
             row.put("theoreticalPerSecond", Jval.NULL);
             row.put("efficiencyEstimatedPerSecond", Jval.NULL);
         } else {
-            float theoretical = amountPerCraft * 60f / craftTime;
+            float theoretical = basis == RateBasis.PER_CRAFT
+                ? outputAmount * 60f / craftTime
+                : outputAmount * 60f;
             putNullableFloat(row, "theoreticalPerSecond", theoretical);
             putNullableFloat(row, "efficiencyEstimatedPerSecond",
                 Float.isFinite(efficiency) && efficiency >= 0f ? theoretical * efficiency : null);
@@ -333,6 +340,17 @@ public final class FactoryStatusReader {
         SATISFIED,
         STARVED,
         UNKNOWN
+    }
+
+    private enum RateBasis {
+        PER_CRAFT("per_craft"),
+        PER_TICK("per_tick");
+
+        private final String label;
+
+        RateBasis(String label) {
+            this.label = label;
+        }
     }
 
     private record RateResult(Jval rates, String basis) {}
