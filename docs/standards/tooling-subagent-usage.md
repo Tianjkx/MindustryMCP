@@ -1,0 +1,31 @@
+# T3 Code 子代理使用与复用建议
+
+> 类别：建议
+> 阶段：现行
+> 最后更新：2026-12-28
+> 维护说明：T3 Code 子代理派发、模型策略读取或同线程续聊规则变化时同步更新。
+
+## 一、先分清三种执行方式
+
+| 方式 | 适用场景 | 禁止滥用 |
+|---|---|---|
+| **主控直接做** | 简单检索、1–3 个同职责文件小改、快速验证与轻量脚本 | 不为形式主义拆分几分钟能完成的小事 |
+| **`delegate_task`** | 独立只读调研、Act 2 跨模型计划评审、需要上下文隔离或 `isolation: "worktree"` 的有限并发子任务 | 已有同身份 `childThreadId` 可续接时严禁重复新建 |
+| **`t3_thread_launch`** | 长周期、带独立 `TaskCard` 与独立 Git worktree 的实施任务 | 不得把普通调研或 Act 2 多轮复核开成顶级 `任务-` 线程 |
+
+## 二、子代理复用与 `t3_thread_send` 续聊规则
+
+以下场景**必须复用首次委派返回的同一个 `childThreadId`**，严禁重复新建 `delegate_task` 或对其误用原生 `send_message` / `send_input`：
+1. **Act 2 同一评审方的 Round 2–5 增量复核**；
+2. 对同一调研任务的追问与补查；
+3. 同一子任务在 2 轮上限内的局部返修。
+
+标准步骤：先用 `tool_search` 查 `t3_thread_send`，再通过 `tool_call` 调用 `t3_thread_send(threadId=childThreadId, message="<增量内容>", mode="auto")`，随后异步等待完成唤醒，**严禁轮询**。
+
+仅在需要上下文盲审隔离、主动切换不同跨模型评审者、并行隔离 worktree 或原线程不可用时，才允许新建 `delegate_task`。
+
+## 三、派发前核对与模型策略
+
+1. 首次调用 `delegate_task` 前调用 `orchestrator_capabilities` 核验当前真实可用供应商、模型和参数。
+2. 选号优先读取本机忽略文件 `.local/agent-model-policy.md`（若不存在则先按公开示例 `schemas/docs/agent-model-policy.example.json` 配置），严禁擅自降低推理强度或切出授权号池。
+3. 派发与取消均遵守宿主规范：不轮询 `task_status`；终止不再需要的子任务使用 `task_cancel`。

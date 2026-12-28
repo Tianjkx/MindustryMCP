@@ -1,0 +1,64 @@
+# MindustryMCP 项目协作与工程契约 (AGENTS.md)
+
+> 类别：协议
+> 阶段：现行
+> 最后更新：2026-12-28
+> 维护说明：工作模式、标准/简洁开发流程、许可与公私隔离边界、构建验证入口或双文档分工变化时更新；生效范围为仓库根目录及所有子目录（游戏内自主学习 Agent 行为规范仍以 [MindustryAgent/AGENTS.md](MindustryAgent/AGENTS.md) 为准）。
+
+## 1. 文档分工与角色边界
+
+- **根目录 `AGENTS.md`（本文）**：约束人类与开发期 AI Agent 如何协作**开发 MindustryMCP 项目本身**。
+- **[MindustryAgent/AGENTS.md](MindustryAgent/AGENTS.md)**：约束**游戏内自主游玩 Agent** 在 Mindustry 中的感知、建造、验收与反思规范。两者职责严格分离，禁止混用。
+- **只读与写权边界**：只读提问、盘点与审查不自动授予写文件权限；代码实施、提交、远端建仓、推送与正式发布均须以明确签核为界。
+- **模式路由优先级**：**计划模式（Plan）**（只读推演，严禁改仓）> **目标模式（Goal）**（签核边界内连续推进，非重大项采用推荐项）> **普通模式（Normal）**（按标准开发流程确认后执行）。
+- **双轨表达口径**：仓内契约文档保持严谨、无歧义的工程规范表述；面向项目所有者的日常会话交流采用通俗直白的自然语言配合标准工程术语（如 Git 提交、Schema、Worktree、GPL-3.0、MCP）。
+
+## 2. 标准开发流程、简洁开发流程与双门禁（SDD）
+
+```text
+Act 1（AQ 守 SRS 需求边界 → BQ 锁 SDS 设计与写集 → 目标草案）
+  ─▶ 【门 1：草案审议签核】 ─▶ Act 2（独立只读/跨模型评审 ≤5 Round，APPROVED 即止）
+  ─▶ 【门 2：实施签核（锁定 ExactWriteSet）】 ─▶ Act 3（核对工作树与写集 → 分阶段实施与局部验证 → 全量 diff 审查 → ≤2 轮有限修复 → 终态验证与清理独占临时产物 → 分批本地提交）
+```
+
+- **简洁开发流程**：同时满足「不改核心数据模型/存档/公共接口契约」「不增第三方依赖或重大架构依赖」「限于 ≤1–3 个同职责文件或纯文档勘误」时，走「单表记录 + 单步 BQ → 实施签核 → 实施验证、清理临时产物、本地提交」。细则见 [docs/protocols/tooling-agent-workflow.md](docs/protocols/tooling-agent-workflow.md)。
+- **六类高危红线（严禁代签，必须人类亲决）**：
+  1. 核心数据模型、存档格式或公共协议重大变更；
+  2. 扩大 `ExactWriteSet`；
+  3. 未授权提交、建仓、推送、强推重写历史及对外正式发布；
+  4. 删除或覆盖用户真实数据或存档；
+  5. 废弃或放宽测试门禁；
+  6. 改变项目许可证（现行 `GPL-3.0-only`）或引入存在材料性授权风险的第三方代码。
+
+## 3. 项目核心工程红线
+
+- **原子化 MCP 原则**：默认提供准确知识、真实状态、确定性计算与合法操作执行；不得把「一键通关/自动决策全基地」混入基础原子工具模式。评测必须区分 `atomic` / `computed` / `macro` 模式。
+- **默认拟真与环境隔离**：默认 `godMode=false`；禁止强制跳过波次、篡改波次计数伪造通关、注入资源或将 `QUEUED` 伪报为 `COMPLETED`。测试与开荒一律使用隔离 `runtime/`，严禁触碰用户 Steam 存档。
+- **线程安全与本地监听**：所有世界读写须经 `BridgeDispatcher` 调度回 Arc 主线程；`BridgeServer` 默认仅绑定 `127.0.0.1` 并做常量时间 Token 校验，禁止暴露无鉴权远程接口。
+- **复用优先与许可合规**：优先级为「项目既有实现 → Mindustry 原生 API → 兼容许可证第三方模块 → 适配器 → 借鉴算法 → 独立实现」。严格执行 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 的洁净室红线（严禁向 `GPL-3.0-only` 主仓复制 `LicenseRef-MITNC-1.0`、`CC BY-NC-SA` 或权属不明代码）。
+- **简体中文注释与诚实留痕**：新增/修改代码注释默认使用简体中文（标识符保留英文原文）；遵守九条开发行为准则（[docs/protocols/tooling-agent-conduct.md](docs/protocols/tooling-agent-conduct.md)）。
+
+## 4. 公私隔离、模型策略与任务派发
+
+- **开源公私隔离**：公开仓库仅保存通用 Schema、脱敏示例（[schemas/docs/agent-model-policy.example.json](schemas/docs/agent-model-policy.example.json)）与工具脚本。真实供应商账号池、生成的私人通告与本机主控回传 UUID 必须放在被 `.gitignore` 忽略的 `.local/` 目录，严禁提交进 Git。
+- **模型策略校验**：更新本地 `.local/agent-model-policy.json` 后运行 `python -B tools/data/gen_agent_model_policy.py --policy .local/agent-model-policy.json --output .local/agent-model-policy.md --write && ... --check`；严禁擅自降级推理强度或切出授权号池。
+- **子代理复用与派发**：遵循 [docs/standards/tooling-subagent-usage.md](docs/standards/tooling-subagent-usage.md)（同 `childThreadId` 复核/追问须用 `t3_thread_send` 续聊，严禁重复新建 `delegate_task`）与 [docs/protocols/tooling-task-card.md](docs/protocols/tooling-task-card.md)（11 域分片，整文件互斥，门 2 Git 锚点）。
+
+## 5. 常用本地构建与门禁命令
+
+- **Java Bridge 插件（`bridge-mod/`）**：Java 17 + Gradle（`compileOnly` 官方 `runtime/jars/server-release.jar`）；部署脚本 `scripts/deploy-mod.ps1`。
+- **TypeScript MCP Server（`mcp-server/`）**：`cd mcp-server && npm run typecheck && npm run build`。
+- **TypeScript Agent Runner（`agent-runner/`）**：`cd agent-runner && npm run build && npm test`。
+- **烟雾测试**：`node scripts/smoke-test.mjs`（需本地已就绪隔离 `runtime/`）。
+- **治理与文档门禁**（本机固定使用 Python 3.8+ 兼容脚本）：
+  - `python -B tools/data/doc_sync_common.py --selftest`
+  - `python -B tools/data/gen_agent_model_policy.py --selftest --check`
+  - `python -B tools/data/task_dispatch.py --selftest`
+  - `python -B tools/data/task_dispatch.py --check --ready --conflicts`
+  - 每批提交前：`git diff --cached --name-only`、`git diff --cached --check` 与暂存区 blob 隐私/禁止路径扫描。
+
+## 6. Git 提交与远端发布边界
+
+- 提交格式见 [docs/protocols/tooling-git-commit-convention.md](docs/protocols/tooling-git-commit-convention.md)（`type(scope): 简短标题`）。
+- 在项目所有者明确确认远端仓库地址、公开/私有状态、LICENSE 及最终隐私与第三方依赖审计前，**严禁创建公开仓库、擅自配置 remote、执行 `git push` 或发布 Release**。
+- 实施收尾仅定向清理本会话独占的临时文件与临时 worktree，严禁触碰共享 `runtime/`、`.local/`、`schematics-library/` 或并行任务改动。
