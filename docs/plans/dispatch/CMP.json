@@ -316,7 +316,7 @@
         {
           "cardId": "CMP-03-01",
           "title": "统一注册 5 个只读 computed 工具并同步 tool-profiles 与 smoke-test",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
           "dependsOn": [
             "CMP-01-01",
@@ -358,13 +358,41 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:2f0826be9de0a29b86011e3e4ac3ff21f3c107abdd5cf7b80ae6c959df1aa683",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-cmp-wire-computed-to-ea28854a72952b17",
-            "branch": "t3/cmp-wire-computed-tools"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "d5282073d21bea1d55a15b8ebc84d8b2655ca640",
+            "commits": [
+              "1d4f830facac09f260c1289d63673f60bd0e2cf0",
+              "d5282073d21bea1d55a15b8ebc84d8b2655ca640"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (BUILD SUCCESSFUL)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "mcp-server: npm run typecheck && npm run build && npm test (12/12 pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "agent-runner: npm run build && npm test (51/51 pass, 83 tools exact)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "MINDUSTRY_GAME_PORT=16567 node scripts/smoke-test.mjs (83 tools PASS)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave7-wiring-ben02-gov-gate2.md",
+              "docs/plans/draft/wave7-wiring-ben02-gov-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:37:16.973673Z",
-          "evidence": null,
           "blocker": null
         }
       ]

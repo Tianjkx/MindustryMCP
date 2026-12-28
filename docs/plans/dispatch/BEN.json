@@ -425,7 +425,7 @@
         {
           "cardId": "BEN-02-01",
           "title": "metricsLogger.ts 与 eval-report.mjs（7 维评分报告）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/wave7-wiring-ben02-gov-plan.md",
           "dependsOn": [
             "BEN-01-01",
@@ -448,13 +448,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:39cff339773cfd19a52b47f566ced75d0194480cae45b5dd387f1a556a31f4b4",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-eval-metrics-report-93092ae98a6f2848",
-            "branch": "t3/eval-metrics-report"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "6d362b45f39a9575c03490dffc4756be5339a57e",
+            "commits": [
+              "18d2828c432d57581cb408edb62b6038bbe95abd",
+              "6d362b45f39a9575c03490dffc4756be5339a57e"
+            ],
+            "checks": [
+              {
+                "command": "agent-runner: npm run build && npm test (51/51 pass)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/wave7-wiring-ben02-gov-gate2.md",
+              "docs/plans/draft/wave7-wiring-ben02-gov-plan.md"
+            ]
           },
-          "startedAt": "2026-12-28T11:37:18.037258Z",
-          "evidence": null,
           "blocker": null
         }
       ]
