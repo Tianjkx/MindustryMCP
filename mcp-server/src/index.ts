@@ -311,13 +311,13 @@ server.tool(
 
 server.tool(
   "route_conveyor",
-  "A* 智能网格寻路自动布线：自动避开墙体/深水/建筑，直行代价低（减少蛇皮拐弯），穿越已有垂直传送带时自动插 junction 交叉器。支持 dryRun 预览路径与客端 BuildPlan 队列。",
+  "A* 静态方向预检后自动布线：仅把当前快照可证明的直向传送带接收、目标静态接收、地形、占位、科技禁令与材料预算作为可行依据；不能证明的弯折/接收关系会拒绝。dryRun=true 返回 PREVIEW；前台施工返回 QUEUED，服务端读回实体和朝向后返回 COMPLETED。ok/routed 仅在 PREVIEW、QUEUED、COMPLETED 为 true；FAILED/UNKNOWN 均为 false。失败 partial 说明已有可确认副作用；COMPLETED 不代表实测连续物流。",
   {
     x1: z.number().int(),
     y1: z.number().int(),
     x2: z.number().int(),
     y2: z.number().int(),
-    block: z.string().default("conveyor").describe("运输方块名（如 conveyor、titanium-conveyor、conduit）。"),
+    block: z.string().default("conveyor").describe("物品传送带方块名（如 conveyor、titanium-conveyor、armored-conveyor）；静态连通验证不接受液体管道。"),
     allowJunction: z.boolean().default(true).describe("允许在穿越已有垂直传送带时自动插 junction（若已解锁）。"),
     dryRun: z.boolean().default(false).describe("仅计算并预览路径长度，不实际放置。"),
     team: z.string().optional(),
@@ -327,7 +327,7 @@ server.tool(
 
 server.tool(
   "auto_mine_vein",
-  "人类老玩家式矿簇密铺开发宏：BFS 锁定整片连通矿簇，自动对比 4 种网格相位与双排传送带走廊阵型，把矿簇最大化利用（满矿优先、边缘补齐），并优先就近汇流到已有传送带总线直通核心。",
+  "矿簇采矿宏：先锁定连通矿簇，再对整组候选做钻头合法性、静态有向出矿路径、已有目标连通带、科技/禁令、占位和材料预算预检；任一被纳入方案的钻头都必须有可证明路径。PREVIEW 仅由 route_conveyor(dryRun=true) 支持；前台施工返回 QUEUED 只表示 BuildPlan 已受理，服务端只有全部预期实体与朝向读回通过才返回 COMPLETED。ok 仅在 QUEUED/COMPLETED 为 true；FAILED 表示已知失败，UNKNOWN 表示结果无法确认。失败 partial 标明已知副作用；planned*、enqueued*、verified* 分别是方案、受理和读回数量，placed* 只统计本次读回确认实体；coveredOreTiles 是 plannedCoveredOreTiles 的兼容别名，不代表建成覆盖或实测产量。",
   {
     ore: z.string().default("copper").describe("目标矿物名（copper/lead/coal/titanium/thorium/sand/scrap）。"),
     drill: z.string().default("mechanical-drill").describe("钻头方块名。"),
@@ -1322,7 +1322,7 @@ server.prompt(
             "2. 坐标系原点 (0,0) 在左下角，x 向右递增，y 向上递增；朝向 0=东, 1=北, 2=西, 3=南。",
             "3. 开局检查：异步加载后轮询 get_game_state 直到 inGame && primaryCore；战役先 dismiss_hints 并确认未 paused；关注 rules.limitMapArea（零号地区教学期锁在核心附近，需先采铜铅完成教学解除）；等 player_status.hasUnit 再 player_mine。",
             "4. 科技树合规：先 get_tech_tree(status='available')，推荐顺序 conveyor -> mechanical-drill -> duo -> copper-wall / copper-wall-large -> junction -> router -> scatter。开新图前把能解锁的科技尽量都解锁了；尽量不要在正在打的地图里点研究（科研会优先消耗当前地图库存，容易抽干前线建材），除非当场要用到该图解锁的新资源（如冰冻森林解锁石墨 graphite）。",
-            "5. 矿脉与物流：优先用 auto_mine_vein(fillCluster=true, layout='comb') 采用「夹心梳状走廊钻头阵」（核心指标是 coveredOreTiles 覆盖矿格总数而非台数，钻头效率与覆盖面积严格成正比，解锁 bridge-conveyor 后利用率更高），布线用 route_conveyor；除前线供弹矿簇外尽快开发全图安全矿簇运入核心快速发育；放完必跑 inspect_logistics 并确认全炮台 totalAmmo > 0。",
+            "5. 矿脉与物流：使用 auto_mine_vein(fillCluster=true) 规划矿簇候选，先检查 status：PREVIEW 仅 route_conveyor(dryRun=true) 可返回，表示方案可行；QUEUED 只表示前台 BuildPlan 已受理；COMPLETED 表示服务端本次预期实体及朝向读回通过；FAILED/UNKNOWN 都不能当成功。coveredOreTiles 是 plannedCoveredOreTiles 的兼容别名，不代表已建成覆盖或实测产量。布线用 route_conveyor；除前线供弹矿簇外尽快开发全图安全矿簇运入核心；放完必跑 inspect_logistics 并确认全炮台 totalAmmo > 0。",
             "6. 防线铁律：严禁把钻头放到防线前侧敌军通道！集中刷怪点优先前压堵门，但必须读取 rules.dropZoneRadiusTiles（零号地区 37.5，冰冻森林 30），严禁在红圈内建造任何建筑或驻扎单位（开波瞬间会秒杀圈内所有己方建筑与单位，须满足距离 >= dropZoneRadiusTiles + 2）；主防线优先使用 2x2 大墙（copper-wall-large，4 倍共享血池抗集火不秒破），小墙仅作贴山壁 1 格补缝；前期地图敌人出生点有多个出口时使用「厚墙诱导/漏斗杀」——用 2~3 层严密大铜墙封死其余路口到山壁，故意留一条 1 层大铜墙的薄墙路口，把全部炮台和弹药线集中到薄墙口高效绞杀！在没有解锁修复投影（mender）之前，损坏的墙最好自己在波次间隔中拆掉重造，避免伤害累计后防线被打穿！",
             "7. 复杂工厂优先用 search_schematic_library(onlyUnlocked=true, onlyAffordable=true) + place_library_schematic。",
             "8. 战斗纪律：绝不叠波（enemies==0 才开下一波）；关键波前与占领后 save_game 留档并正常退出以确保 settings.bin 与 sector 存档同步落盘；协防时飞船待在防线后侧，遇到 NO_PLAYER_UNIT 容错等待重生。",

@@ -20,7 +20,7 @@ verification:
   failure_count: 0
 related_failures:
   - EXP-FAIL-001
-updated_at: "2026-12-28"
+updated_at: "2026-12-29"
 ---
 
 # 矿簇梳状集运
@@ -39,7 +39,7 @@ updated_at: "2026-12-28"
 ## 执行原则
 
 1. 获取矿簇坐标、矿格分布、周边地形、可建造区域与边界限制（如 `rules.limitMapArea`）。为前线炮台供弹时，还要从消费点向外盘点防线后侧的近端安全矿簇；按完整线路长度和可用吞吐选矿，避免默认从核心周边拉长线。
-2. **核心优化指标是 `coveredOreTiles`（覆盖矿格总数），而非钻头台数**：钻头效率与覆盖矿格面积严格成正比。
+2. **核心优化指标是 `plannedCoveredOreTiles`（规划覆盖矿格总数），而非钻头台数**：钻头效率与覆盖矿格面积严格成正比。旧字段 `coveredOreTiles` 是同值兼容别名，不表示已建成覆盖。
 3. 沿矿簇主方向布置单排/单列或「双排对夹 1 格收集带」的梳状走廊，让每台钻头直接向紧邻走廊吐矿。
 4. 尽量把收集带贴在夹缝或矿簇边缘；解锁 `bridge-conveyor` 后优先用桥道减少传送带占用有效矿格。
 5. 边缘只要有 ≥2 格矿且贴近现有收集带，应顺手覆盖以提高利用率。
@@ -47,6 +47,13 @@ updated_at: "2026-12-28"
 7. 同一矿簇内铜/铅/煤必须纯净分线，严禁混线。
 8. **预算纪律**：逐台放置钻头前同步预留「钻头 + 连通传送带」材料预算，杜绝只放钻头没材料铺干线。
 9. 施工完成后等待 `BuildPlan` 清空（前台拟真模式）并确认钻头与带道全部建成且实际出矿。
+
+## MCP 规划回执
+
+- `auto_mine_vein` 入选方案中的每台钻头都必须通过静态有向出矿路径、目标接收、占位、解锁/禁令与材料预算预检。无法证明的候选跳过；所有候选都无法证明时不施工。`connectToCore=false` 可规划和施工钻头，但不声称连到目标。
+- `route_conveyor(dryRun=true)` 的 `PREVIEW` 只表示当前快照下方案可行。`QUEUED` 只表示前台 `BuildPlan` 已受理；队列非空时先处理既有建造/拆除计划。`COMPLETED` 表示服务端本次预期实体和朝向已读回一致，不代表实测连续物流。
+- 检查 `placedDrills` / `placedBelts` / `placedJunctions` 时，它们只代表本次读回确认的实体。前台排队数量看 `enqueued*`，方案数量看 `planned*`，失败与未知分别处理，不能把 `QUEUED` 当成工程完成。
+- `coveredOreTiles` 是兼容别名，等于 `plannedCoveredOreTiles`，包括既有覆盖与本次计划覆盖。`preexistingCoveredOreTiles` 是调用前已有覆盖；`confirmedCoveredOreTiles` 是调用前已有覆盖加本次读回确认的覆盖。这些覆盖值都不是实测产量。
 
 ## 验收标准
 

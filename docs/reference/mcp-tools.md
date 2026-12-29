@@ -174,8 +174,8 @@
 
 | 工具名 | 核心用途 | 关键参数 | 读写/副作用 | 位置/约束 | `bridgeSession` |
 | --- | --- | --- | --- | --- | --- |
-| `route_conveyor` | A* 智能网格寻路自动布线（避障、直行优先、垂直穿越插 `junction`，支持 `dryRun`） | `x1`/`y1`/`x2`/`y2` (`int`, 必填), `block` (默认 `"conveyor"`), `allowJunction` (`boolean`, 默认 `true`), `dryRun` (`boolean`, 默认 `false`), `team` (`string`, 可选) | 写世界（`dryRun=true` 仅预览） | Bridge | 总是 |
-| `auto_mine_vein` | 矿簇密铺开发宏（BFS 连通矿簇、对比网格相位与走廊阵型、可选汇流至主干传送带） | `ore` (默认 `"copper"`), `drill` (默认 `"mechanical-drill"`), `belt` (默认 `"conveyor"`), `maxDrills` (`int 1..32`, 默认 `16`), `minCoverage` (`int 1..9`, 默认 `2`), `fillCluster`/`mergeToBelt`/`connectToCore`/`allowJunction` (`boolean`, 默认 `true`), `centerX`/`centerY`/`targetX`/`targetY` (`int`, 可选), `searchRadius` (`int 12..80`, 可选), `team` (`string`, 可选) | 写世界 / 扣材料 | Bridge | 总是 |
+| `route_conveyor` | A* 静态方向预检后布线；检查物品传送带方块、阵营、地形、占位、接收方向、解锁/禁令与预算，不以相邻代替连通 | `x1`/`y1`/`x2`/`y2` (`int`, 必填), `block` (默认 `"conveyor"`，须为 `Conveyor` 方块), `allowJunction` (`boolean`, 默认 `true`), `dryRun` (`boolean`, 默认 `false`), `team` (`string`, 可选) | `dryRun=true` 为只读 `PREVIEW`；否则前台返回 `QUEUED`，服务端验证后可返回 `COMPLETED` | Bridge | 总是 |
+| `auto_mine_vein` | 对整组矿簇候选预检合法钻头、静态有向出矿路径、已有目标连通带、科技/禁令、占位与预算；所有入选钻头都须有可证明路径 | `ore` (默认 `"copper"`), `drill` (默认 `"mechanical-drill"`), `belt` (默认 `"conveyor"`), `maxDrills` (`int 1..32`, 默认 `16`), `minCoverage` (`int 1..9`, 默认 `2`), `fillCluster`/`mergeToBelt`/`connectToCore`/`allowJunction` (`boolean`, 默认 `true`), `centerX`/`centerY`/`targetX`/`targetY` (`int`, 可选), `searchRadius` (`int 12..80`, 可选), `team` (`string`, 可选) | 写世界 / 扣材料；前台排队只表示受理 | Bridge | 总是 |
 | `place_library_schematic` | 从本地 `schematics-library/` 读取指定 `id` 蓝图并放置（拟真扣费与科技检查；缺库见兼容文档） | `id` (`string`, 必填), `x`/`y` (`int`, 必填), `team` (`string`, 可选) | 写世界 / 读本地蓝图库 | MCP + Bridge | 总是 |
 | `batch_actions` | 按顺序执行 `place_block`/`deconstruct`/`configure_block`（硬上限 100 项，超限整批拒止） | `actions` (`array`, 必填, `>=1`, 硬上限 `100`), `stopOnError` (`boolean`, 可选, 默认 `true`) | 写世界 / 逐项返回状态 | Bridge | 总是 |
 | `place_line` | 按直线或 L 型曼哈顿路径批量铺设方块（最多 80 格，自动计算朝向） | `block` (`string`, 必填), `x1`/`y1`/`x2`/`y2` (`int`, 必填), `order` (`"xy"\|"yx"`, 默认 `"xy"`), `rotation` (`int 0..3`, 可选), `team` (`string`, 可选) | 写世界 / 扣材料 | Bridge | 总是 |
@@ -185,6 +185,16 @@
 | `command_units` | RTS 批量指挥己方部队执行 v8 `UnitCommand` 指令 | `command` (`"move"\|"repair"\|"rebuild"\|"assist"\|"mine"`, 默认 `"move"`), `unitIds` (`int[]`, 可选), `unitType`/`team` (`string`, 可选), `x`/`y` (`int`, 可选) | 写世界 / 批量指挥 | Bridge | 总是 |
 | `player_mine` | 自动驾驶 AI 玩家飞船采矿，背包满后自动飞回核心倒矿 | `item` (`string`, 可选), `x`/`y` (`int`, 可选) | 写动作 / 客户端自动驾驶 | Bridge / 客户端模式 | 总是 |
 | `clear_build_plans` | 清空 AI 玩家当前的建造/拆除队列 | 无 | 写动作 / 清空队列 | Bridge / 客户端模式 | 总是 |
+
+### 4.6 采矿与自动布线回执语义
+
+`route_conveyor` 与 `auto_mine_vein` 返回 `status`：`PREVIEW` 仅用于 `route_conveyor(dryRun=true)`，表示预检方案可行；`QUEUED` 只表示前台 `BuildPlan` 已受理；`COMPLETED` 表示服务端同一世界会话中本次预期实体和朝向都读回一致且无已知失败；`FAILED` 表示已知失败；`UNKNOWN` 表示无法确认结果。失败响应的 `partial=true` 表示本次已有可确认副作用（如材料扣除、排队或实体写入）；没有新增计划或写入时为 `false`。`COMPLETED` 不证明真实物品连续输送或产量。
+
+`auto_mine_vein(connectToCore=false)` 可规划并施工钻头，但只报告本地矿簇、钻头和施工回执，不声明连接了目标。`plannedTargetConnectionProven` 表示所有入选钻头的路由通过静态方向和接收预检，即使执行后来失败也保留该规划事实；兼容字段 `targetConnectedClaim` 只会在 `COMPLETED` 且目标连接预检通过时为 `true`。当前验证器仅接受能证明每段方向接收的直向链路；无法证明弯折或接收关系时拒绝候选。
+
+兼容布尔字段 `route_conveyor.ok` / `route_conveyor.routed` 与 `auto_mine_vein.ok` 仅在各工具可成功的状态为 `true`：布线的 `PREVIEW`、`QUEUED`、`COMPLETED` 和采矿的 `QUEUED`、`COMPLETED`；`FAILED`、`UNKNOWN` 均为 `false`。`placedDrills`、`placedBelts`、`placedJunctions` 只计本次读回确认的实体；`planned*`、`enqueued*`、`verified*` 与 `skippedCount` 分开报告。`auto_mine_vein` 的 `coveredOreTiles` 保留为兼容别名，等于 `plannedCoveredOreTiles`（包含既有覆盖和本次规划覆盖），不是本次新建数量、已确认覆盖或产量；`preexistingCoveredOreTiles` 是调用前已有覆盖，`confirmedCoveredOreTiles` 是调用前已有覆盖加上本次读回确认的覆盖。
+
+前台已有任意建造或拆除 `BuildPlan` 时，`route_conveyor` 与 `connectToCore=true` 的 `auto_mine_vein` 返回 `FAILED/PREEXISTING_BUILD_QUEUE` 且不增加队列；无法读取队列时返回 `UNKNOWN` 且不增加队列。A* 只在搜索空间耗尽后报告 `UNREACHABLE`；节点上限仍有待搜索节点时报告 `BUDGET_EXHAUSTED`。目标满载不视为永久拒收，但只有静态接收方向可证明时才纳入路线。
 
 ---
 
