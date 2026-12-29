@@ -1,5 +1,6 @@
 package mindustrymcp;
 
+import arc.Core;
 import arc.Events;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
@@ -244,7 +245,7 @@ public final class TechHandlers {
             for (Objectives.Objective o : node.objectives) {
                 Jval oo = JsonUtil.obj();
                 oo.put("complete", o.complete());
-                oo.put("description", o.display());
+                oo.put("description", formatObjectiveDescription(o));
                 objArr.add(oo);
             }
         }
@@ -252,6 +253,66 @@ public final class TechHandlers {
             obj.put("objectives", objArr);
         }
         return obj;
+    }
+
+    private static String formatObjectiveDescription(Objectives.Objective objective) {
+        if (objective == null) {
+            return "未知目标（未翻译）";
+        }
+
+        String display = null;
+        if (Core.bundle != null) {
+            try {
+                display = objective.display();
+            } catch (RuntimeException ignored) {
+                // 无头 bundle 尚未完成初始化时，继续尝试读取目标对象字段。
+            }
+        }
+        if (display != null && !display.isBlank() && !display.contains("???")) {
+            return display;
+        }
+
+        if (objective instanceof Objectives.Research research
+            && research.content != null
+            && research.content.name != null
+            && !research.content.name.isBlank()) {
+            return "研究 " + research.content.name;
+        }
+        if (objective instanceof Objectives.Produce produce
+            && produce.content != null
+            && produce.content.name != null
+            && !produce.content.name.isBlank()) {
+            return "生产 " + produce.content.name;
+        }
+        if (objective instanceof Objectives.SectorComplete sectorComplete
+            && sectorComplete.preset != null
+            && sectorComplete.preset.name != null
+            && !sectorComplete.preset.name.isBlank()) {
+            return "占领区块 " + sectorComplete.preset.name;
+        }
+        if (objective instanceof Objectives.OnSector onSector
+            && onSector.preset != null
+            && onSector.preset.name != null
+            && !onSector.preset.name.isBlank()) {
+            return "在区块 " + onSector.preset.name + " 建立基地";
+        }
+        if (objective instanceof Objectives.OnPlanet onPlanet
+            && onPlanet.planet != null
+            && onPlanet.planet.name != null
+            && !onPlanet.planet.name.isBlank()) {
+            return "在星球 " + onPlanet.planet.name + " 建立基地";
+        }
+
+        String original = display;
+        if (original == null || original.isBlank()) {
+            try {
+                original = String.valueOf(objective);
+            } catch (RuntimeException ignored) {
+                original = objective.getClass().getName();
+            }
+        }
+        if (original == null || original.isBlank()) original = objective.getClass().getName();
+        return original + "（未翻译）";
     }
 
     private static TechTree.TechNode findNode(String query) {
