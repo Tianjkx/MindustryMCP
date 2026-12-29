@@ -20,6 +20,20 @@ export interface RuntimePaths {
   builtModJar: string;
 }
 
+/** 运行时启动回执中允许公开的 Bridge 信息，不包含鉴权材料。 */
+interface RuntimeBridgeInfoSummary {
+  host?: string;
+  port?: number;
+  pid?: number;
+  headless?: boolean;
+  godMode?: boolean;
+  version?: string;
+  number?: number;
+  build?: number;
+  dataDir?: string;
+  startedAt?: string;
+}
+
 /** 计算默认的隔离运行时目录布局（不污染用户 Steam 存档和已有 Mod）。 */
 export function resolveRuntimePaths(repoRoot: string): RuntimePaths {
   const runtimeRoot = path.join(repoRoot, "runtime");
@@ -75,8 +89,8 @@ export class RuntimeManager {
 
     await fs.access(this.paths.serverJar);
     await fs.mkdir(this.paths.serverWorkDir, { recursive: true });
+    await this.prepareBridgeInfoFile(this.paths.serverBridgeFile);
     const modPath = await this.ensureModDeployed("server");
-    await fs.rm(this.paths.serverBridgeFile, { force: true });
     this.logTail.server = [];
 
     const javaBin = this.resolveJavaExecutable();
@@ -137,8 +151,8 @@ export class RuntimeManager {
 
     await fs.access(this.paths.clientJar);
     await fs.mkdir(this.paths.clientAppDataDir, { recursive: true });
+    await this.prepareBridgeInfoFile(this.paths.clientBridgeFile);
     const modPath = await this.ensureModDeployed("client");
-    await fs.rm(this.paths.clientBridgeFile, { force: true });
     this.logTail.client = [];
 
     const javaBin = this.resolveJavaExecutable();
@@ -248,9 +262,9 @@ export class RuntimeManager {
       }
       try {
         const raw = await fs.readFile(filePath, "utf8");
-        const parsed = JSON.parse(raw);
-        if (parsed.port && parsed.token) {
-          return parsed;
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        if (typeof parsed.port === "number" && typeof parsed.token === "string" && parsed.token) {
+          return summarizeBridgeInfo(parsed);
         }
       } catch {
         // 文件尚未就绪，短暂等待
@@ -258,6 +272,41 @@ export class RuntimeManager {
       await new Promise((r) => setTimeout(r, 300));
     }
     throw new Error(`等待 bridge-info.json 超时 (${timeoutMs}ms): ${filePath}`);
+  }
+
+  /** 只清理不存在、损坏或 PID 已退出的发现文件，拒绝覆盖仍存活实例。 */
+  private async prepareBridgeInfoFile(filePath: string): Promise<void> {
+    let raw: string;
+    try {
+      raw = await fs.readFile(filePath, "utf8");
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === "ENOENT") return;
+      throw new Error(`无法读取 Bridge 发现文件 (${filePath})，为避免覆盖未知实例已拒绝启动。`);
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      await fs.rm(filePath, { force: true });
+      return;
+    }
+
+    const pid = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>).pid
+      : undefined;
+    if (typeof pid !== "number" || !Number.isInteger(pid) || pid <= 0) {
+      throw new Error(
+        `Bridge 发现文件的 PID 无法校验 (${filePath})，为避免覆盖未知实例已拒绝启动；请先检查文件或为新实例配置独立 MINDUSTRY_MCP_BRIDGE_FILE。`,
+      );
+    }
+    if (isProcessAlive(pid)) {
+      throw new Error(
+        `Bridge 发现文件仍属于存活进程 PID ${pid} (${filePath})，拒绝覆盖；请先停止旧进程或为新实例配置独立 MINDUSTRY_MCP_BRIDGE_FILE。`,
+      );
+    }
+    await fs.rm(filePath, { force: true });
   }
 
   private async terminateProcess(proc: ChildProcess, kind: RuntimeKind): Promise<void> {
@@ -282,5 +331,34 @@ export class RuntimeManager {
         resolve();
       });
     });
+  }
+}
+
+/** 从内部发现记录中挑选可回传字段，永不返回鉴权材料。 */
+function summarizeBridgeInfo(value: Record<string, unknown>): RuntimeBridgeInfoSummary {
+  const summary: RuntimeBridgeInfoSummary = {};
+  if (typeof value.host === "string") summary.host = value.host;
+  if (typeof value.port === "number") summary.port = value.port;
+  if (typeof value.pid === "number") summary.pid = value.pid;
+  if (typeof value.headless === "boolean") summary.headless = value.headless;
+  if (typeof value.godMode === "boolean") summary.godMode = value.godMode;
+  if (typeof value.version === "string") summary.version = value.version;
+  if (typeof value.number === "number") summary.number = value.number;
+  if (typeof value.build === "number") summary.build = value.build;
+  if (typeof value.dataDir === "string") summary.dataDir = value.dataDir;
+  if (typeof value.startedAt === "string") summary.startedAt = value.startedAt;
+  return summary;
+}
+
+/** ESRCH 表示目标进程不存在；EPERM 仍代表 PID 存活。 */
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "ESRCH") return false;
+    if (code === "EPERM") return true;
+    return true;
   }
 }

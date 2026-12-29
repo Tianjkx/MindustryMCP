@@ -70,42 +70,69 @@ interface WireReply {
 
 /**
  * 与 Mindustry Java Bridge 插件通信的本地 TCP JSON-RPC 客户端。
- * 每次连接读取最新的 bridge-info.json，支持自动重连与超时保护。
+ * 显式目标优先；默认发现只在目标失效后重新选择，支持自动重连与超时保护。
  */
 export class BridgeClient {
   private socket: net.Socket | null = null;
   private buffer = "";
   private nextId = 1;
   private activeInfo: BridgeInfo | null = null;
+  private activePath: string | null = null;
   private pending = new Map<number, PendingRequest>();
 
   constructor(private readonly defaultBridgeFiles: string[]) {}
 
   /** 解析当前可用的 bridge-info.json 路径。 */
   async discoverBridgeInfo(): Promise<{ path: string; info: BridgeInfo }> {
-    const candidates = [
-      process.env.MINDUSTRY_MCP_BRIDGE_FILE,
-      ...this.defaultBridgeFiles,
-    ].filter((v): v is string => Boolean(v && v.trim()));
+    const explicitPath = process.env.MINDUSTRY_MCP_BRIDGE_FILE?.trim();
+    if (explicitPath) {
+      const candidate = await readBridgeCandidate(explicitPath);
+      if (candidate.reason) {
+        throw new BridgeRpcError(
+          "BRIDGE_NOT_FOUND",
+          `显式 Bridge 目标无效 (${candidate.path}): ${candidate.reason}`,
+        );
+      }
+      return { path: candidate.path, info: candidate.info! };
+    }
 
-    const errors: string[] = [];
-    for (const filePath of candidates) {
-      try {
-        const raw = await fs.readFile(filePath, "utf8");
-        const parsed = JSON.parse(raw) as BridgeInfo;
-        if (!parsed.host || !parsed.port || !parsed.token) {
-          errors.push(`${filePath}: 字段不完整`);
-          continue;
-        }
-        return { path: path.resolve(filePath), info: parsed };
-      } catch (err) {
-        errors.push(`${filePath}: ${(err as Error).message}`);
+    // 活跃目标仍与发现文件一致时直接保留它，即使它不是默认列表成员。
+    if (this.socket && !this.socket.destroyed && this.activePath && this.activeInfo) {
+      const activeCandidate = await readBridgeCandidate(this.activePath);
+      if (activeCandidate.info && sameConnectionIdentity(this.activeInfo, activeCandidate.info)) {
+        return { path: activeCandidate.path, info: activeCandidate.info };
       }
     }
 
+    const candidates = [...new Set(
+      this.defaultBridgeFiles
+        .filter((filePath) => Boolean(filePath?.trim()))
+        .map((filePath) => path.resolve(filePath)),
+    )];
+    const inspected = await Promise.all(candidates.map((filePath) => readBridgeCandidate(filePath)));
+    const live = inspected.filter((candidate) => !candidate.reason);
+
+    if (live.length === 1) {
+      return { path: live[0].path, info: live[0].info! };
+    }
+    if (live.length > 1) {
+      const summary = live.map(({ path: candidatePath, info }) => {
+        const pid = Number.isInteger(info?.pid) && info!.pid > 0 ? info!.pid : "unknown";
+        const headless = typeof info?.headless === "boolean" ? info.headless : "unknown";
+        return `${candidatePath} (pid=${pid}, headless=${headless}, port=${info?.port ?? "unknown"})`;
+      }).join(" | ");
+      throw new BridgeRpcError(
+        "AMBIGUOUS_BRIDGE_TARGET",
+        `发现多个存活的 Bridge 目标，无法安全选择: ${summary}。请通过 MINDUSTRY_MCP_BRIDGE_FILE 明确指定目标。`,
+      );
+    }
+
+    const details = inspected.length > 0
+      ? inspected.map(({ path: candidatePath, reason }) => `${candidatePath}: ${reason ?? "不可用"}`).join(" | ")
+      : "未配置默认候选路径";
     throw new BridgeRpcError(
       "BRIDGE_NOT_FOUND",
-      `未找到可用的 bridge-info.json。请先启动隔离服务端(launch_server)或客户端(launch_client)。尝试路径: ${errors.join(" | ")}`,
+      `未找到可用的 bridge-info.json。请先启动隔离服务端(launch_server)或客户端(launch_client)。候选路径: ${details}`,
     );
   }
 
@@ -177,6 +204,7 @@ export class BridgeClient {
     const sock = this.socket;
     this.socket = null;
     this.activeInfo = null;
+    this.activePath = null;
     this.buffer = "";
     if (sock && !sock.destroyed) {
       sock.destroy();
@@ -194,25 +222,26 @@ export class BridgeClient {
   }
 
   private async ensureConnected(): Promise<BridgeInfo> {
-    const { info } = await this.discoverBridgeInfo();
+    const { path: infoPath, info } = await this.discoverBridgeInfo();
 
     // 若实例信息变化（例如重启服务端后端口/Token 变更），自动重建连接
     if (
       this.socket &&
       !this.socket.destroyed &&
       this.activeInfo &&
-      this.activeInfo.port === info.port &&
-      this.activeInfo.token === info.token
+      this.activePath === infoPath &&
+      sameConnectionIdentity(this.activeInfo, info)
     ) {
       return this.activeInfo;
     }
 
     this.disconnect();
-    await this.connect(info);
+    await this.connect(info, infoPath);
+    this.activePath = infoPath;
     return info;
   }
 
-  private connect(info: BridgeInfo): Promise<void> {
+  private connect(info: BridgeInfo, infoPath: string): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const socket = net.createConnection({
         host: info.host,
@@ -225,7 +254,7 @@ export class BridgeClient {
         reject(
           new BridgeRpcError(
             "CONNECT_FAILED",
-            `无法连接 Bridge (${info.host}:${info.port}): ${err.message}`,
+            `无法连接 Bridge 发现文件 (${infoPath}, ${info.host}:${info.port}): ${err.message}`,
             "client",
           ),
         );
@@ -309,6 +338,84 @@ export class BridgeClient {
       );
     }
   }
+}
+
+interface BridgeCandidate {
+  path: string;
+  info?: BridgeInfo;
+  reason?: string;
+}
+
+/** 读取单个发现文件，并只将明确已退出的本机 PID 判为失效。 */
+async function readBridgeCandidate(filePath: string): Promise<BridgeCandidate> {
+  const resolvedPath = path.resolve(filePath);
+  let raw: string;
+  try {
+    raw = await fs.readFile(resolvedPath, "utf8");
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    const reason = code === "ENOENT"
+      ? "文件不存在"
+      : code === "EACCES" || code === "EPERM"
+        ? "文件不可读"
+        : `读取失败 (${code ?? "未知错误"})`;
+    return { path: resolvedPath, reason };
+  }
+
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return { path: resolvedPath, reason: "JSON 格式无效" };
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { path: resolvedPath, reason: "JSON 内容不是对象" };
+  }
+
+  const parsed = value as Partial<BridgeInfo>;
+  if (
+    typeof parsed.host !== "string" ||
+    !parsed.host.trim() ||
+    typeof parsed.port !== "number" ||
+    !Number.isInteger(parsed.port) ||
+    parsed.port < 1 ||
+    parsed.port > 65535 ||
+    typeof parsed.token !== "string" ||
+    !parsed.token
+  ) {
+    return { path: resolvedPath, reason: "必需连接字段不完整或无效" };
+  }
+
+  if (parsed.pid !== undefined && (!Number.isInteger(parsed.pid) || parsed.pid <= 0)) {
+    return { path: resolvedPath, reason: "PID 字段无效" };
+  }
+  if (Number.isInteger(parsed.pid) && parsed.pid! > 0 && !isProcessAlive(parsed.pid!)) {
+    return { path: resolvedPath, reason: `对应 PID ${parsed.pid} 已退出` };
+  }
+
+  return { path: resolvedPath, info: parsed as BridgeInfo };
+}
+
+/** EPERM 表示进程存在但当前用户无权探测；仅 ESRCH 表示 PID 已退出。 */
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "ESRCH") return false;
+    if (code === "EPERM") return true;
+    // 对无法明确判定的系统错误保守视为存活，交由 TCP 连接继续验证。
+    return true;
+  }
+}
+
+/** 连接身份字段变化时必须重连，发现路径变化时也不得沿用旧 socket。 */
+function sameConnectionIdentity(left: BridgeInfo, right: BridgeInfo): boolean {
+  return left.host === right.host &&
+    left.port === right.port &&
+    left.token === right.token &&
+    left.pid === right.pid;
 }
 
 /** 只接受字段完整的会话快照，兼容尚未升级的旧 Bridge。 */
