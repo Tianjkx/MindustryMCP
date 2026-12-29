@@ -199,6 +199,72 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "LOG-02",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/production-mine-routing-plan.md",
+      "reviewDoc": "docs/plans/production-mine-routing-gate2.md",
+      "goal": "梳状矿区可靠出矿与布线执行回执",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-02-01",
+          "title": "梳状采矿连通与建造回执真实性",
+          "state": "OPEN",
+          "from": "docs/plans/draft/production-mine-routing-plan.md",
+          "dependsOn": [
+            "LOG-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SmartPlannerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/build.gradle.kts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "docs/reference/mcp-tools.md",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "MindustryAgent/skills/01-mining/MINING-001-comb-corridor.md",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SmartPlannerHandlersSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/smartPlanningContract.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-mine-routing.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
