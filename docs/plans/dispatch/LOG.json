@@ -206,8 +206,17 @@
       "planDoc": "docs/plans/draft/production-mine-routing-plan.md",
       "reviewDoc": "docs/plans/production-mine-routing-gate2.md",
       "goal": "梳状矿区可靠出矿与布线执行回执",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "b31cf2f89301acce33c5cfb8fdbfc01c8a6e0103:docs/plans/production-mine-routing-gate2.md#log-02-01",
+        "approvedPlanBlob": "0effbbe16fd011a0d9f0f78f3dd3252e13a279f0",
+        "approvals": [
+          {
+            "cardId": "LOG-02-01",
+            "writeSetDigest": "8fc3ba9481e667e97d70cdfdcd09f42cee07b32cb571814d5edc625db866cde4"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "LOG-02-01",
