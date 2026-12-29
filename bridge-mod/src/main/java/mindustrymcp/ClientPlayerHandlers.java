@@ -3,6 +3,9 @@ package mindustrymcp;
 import arc.Core;
 import arc.Events;
 import arc.math.geom.Vec2;
+import arc.scene.Element;
+import arc.scene.ui.Dialog;
+import arc.scene.ui.Label;
 import arc.struct.Seq;
 import arc.util.Strings;
 import arc.util.serialization.Jval;
@@ -12,6 +15,7 @@ import mindustry.game.EventType;
 import mindustry.gen.Building;
 import mindustry.gen.Call;
 import mindustry.gen.Unit;
+import mindustry.net.Packets;
 import mindustry.type.Item;
 import mindustry.world.Tile;
 import mindustry.world.blocks.storage.CoreBlock;
@@ -270,6 +274,7 @@ public final class ClientPlayerHandlers {
         if (Vars.net != null && Vars.net.client()) {
             invokeDisconnectQuietly();
         }
+        dismissStaleConnectionDialogs();
 
         // 通过反射调用 Vars.ui.join.connect(host, port)
         Field joinField = Vars.ui.getClass().getField("join");
@@ -283,6 +288,139 @@ public final class ClientPlayerHandlers {
         res.put("port", port);
         res.put("playerName", Core.settings.getString("name", "Player"));
         return res;
+    }
+
+    /** 只关闭由原版网络断开/连接失败路径创建、且特征已核实的旧弹窗。 */
+    private static void dismissStaleConnectionDialogs() {
+        if (Core.scene == null || Core.scene.root == null) {
+            return;
+        }
+
+        Seq<Element> children = Core.scene.root.getChildren();
+        for (int i = children.size - 1; i >= 0; i--) {
+            Element child = children.get(i);
+            if (child instanceof Dialog) {
+                Dialog dialog = (Dialog)child;
+                if (isStaleConnectionDialog(dialog)) {
+                    dialog.hide();
+                }
+            }
+        }
+    }
+
+    private static boolean isStaleConnectionDialog(Dialog dialog) {
+        String className = dialog.getClass().getName();
+        String title = dialog.title.getText().toString().trim();
+
+        // UI.showText 创建 UI$9：断线标题或已知 KickReason 标题都只认原版这类 Dialog。
+        if ("mindustry.core.UI$9".equals(className)) {
+            if (matchesBundleText(title, "disconnect") || isKickReasonTitle(title)) {
+                return true;
+            }
+            return title.isEmpty() && containsConnectFailureText(dialog);
+        }
+
+        // NetClient 的 Disconnect 事件以 UI.showSmall 创建 UI$11。
+        if ("mindustry.core.UI$11".equals(className)) {
+            boolean knownTitle = matchesBundleText(title, "disconnect.closed")
+                || matchesBundleText(title, "disconnect.timeout")
+                || matchesBundleText(title, "disconnect.error");
+            return knownTitle && hasBodyText(dialog, "disconnect.closed");
+        }
+
+        // NetClient 的断线原因、快照超时和数据接收超时由 UI.showErrorMessage 创建 UI$7。
+        if ("mindustry.core.UI$7".equals(className)) {
+            return title.isEmpty()
+                && hasBodyText(dialog, "error.title")
+                && (hasBodyText(dialog, "disconnect")
+                    || hasBodyText(dialog, "disconnect.snapshottimeout")
+                    || hasBodyText(dialog, "disconnect.data"));
+        }
+
+        // NetClient 的资源接收失败通过 UI.showException("@receiving.assets.fail", ...) 创建 UI$8。
+        return "mindustry.core.UI$8".equals(className)
+            && title.isEmpty()
+            && hasBodyTextPrefix(dialog, "receiving.assets.fail");
+    }
+
+    private static boolean isKickReasonTitle(String title) {
+        if (Core.bundle == null) {
+            return false;
+        }
+        for (Packets.KickReason reason : Packets.KickReason.values()) {
+            if (title.equals(reason.toString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsConnectFailureText(Dialog dialog) {
+        if (Core.bundle == null) {
+            return false;
+        }
+
+        String marker = "__mindustry_mcp_connect_failure__";
+        String formatted = Core.bundle.format("connectfail", marker);
+        int markerIndex = formatted.indexOf(marker);
+        if (markerIndex < 0) {
+            return false;
+        }
+
+        String prefix = formatted.substring(0, markerIndex);
+        String suffix = formatted.substring(markerIndex + marker.length());
+        Seq<Element> children = dialog.cont.getChildren();
+        for (int i = 0; i < children.size; i++) {
+            Element child = children.get(i);
+            if (child instanceof Label) {
+                String text = ((Label)child).getText().toString().trim();
+                if (text.length() >= prefix.length() + suffix.length()
+                    && text.startsWith(prefix) && text.endsWith(suffix)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasBodyText(Dialog dialog, String bundleKey) {
+        Seq<Element> children = dialog.cont.getChildren();
+        for (int i = 0; i < children.size; i++) {
+            Element child = children.get(i);
+            if (child instanceof Label
+                && matchesBundleText(((Label)child).getText().toString(), bundleKey)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasBodyTextPrefix(Dialog dialog, String bundleKey) {
+        if (Core.bundle == null) {
+            return false;
+        }
+
+        String localizedPrefix = Core.bundle.get(bundleKey);
+        String rawPrefix = "@" + bundleKey;
+        Seq<Element> children = dialog.cont.getChildren();
+        for (int i = 0; i < children.size; i++) {
+            Element child = children.get(i);
+            if (child instanceof Label) {
+                String text = ((Label)child).getText().toString().trim();
+                if (text.startsWith(localizedPrefix) || text.startsWith(rawPrefix)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesBundleText(String text, String bundleKey) {
+        String normalized = text.trim();
+        if (normalized.equals("@" + bundleKey)) {
+            return true;
+        }
+        return Core.bundle != null && normalized.equals(Core.bundle.get(bundleKey));
     }
 
     private static Jval leaveServer() {
