@@ -56,7 +56,7 @@ public final class ActionHandlers {
 
     private static final OperationTracker OPERATION_TRACKER = new OperationTracker();
 
-    private record ChatEntry(String timestamp, String sender, String type, String message) {}
+    private record ChatEntry(String worldSessionId, String timestamp, String sender, String type, String message) {}
 
     /** 为一个批次维护各阵营对各物品的顺序预算。 */
     private static final class ResourceBudget {
@@ -97,6 +97,7 @@ public final class ActionHandlers {
     }
 
     private static final Deque<ChatEntry> CHAT_HISTORY = new ArrayDeque<>();
+    private static volatile BridgeDispatcher chatDispatcher;
     private static boolean listenersAttached = false;
 
     private ActionHandlers() {}
@@ -121,6 +122,7 @@ public final class ActionHandlers {
     }
 
     public static void registerAll(BridgeDispatcher dispatcher) {
+        chatDispatcher = dispatcher;
         dispatcher.register("can_place", params -> canPlace(dispatcher, params));
         dispatcher.register("place_block", params -> placeBlock(dispatcher, params));
         dispatcher.register("place_line", params -> placeLine(dispatcher, params));
@@ -133,7 +135,10 @@ public final class ActionHandlers {
         dispatcher.register("read_logic", ActionHandlers::readLogic);
         dispatcher.register("link_logic", ActionHandlers::linkLogic);
         dispatcher.register("send_chat", ActionHandlers::sendChat);
-        dispatcher.registerAsync("get_chat_history", ActionHandlers::getChatHistory);
+        dispatcher.registerAsyncWithSession(
+            "get_chat_history",
+            (params, session) -> getChatHistory(dispatcher, params, session)
+        );
         dispatcher.registerAsyncWithSession("wait_ticks", (params, session) -> waitTicks(dispatcher, params, session));
 
         // godMode 专属调试工具
@@ -144,6 +149,10 @@ public final class ActionHandlers {
     /** 使指定世界会话中的未终结操作按状态机进入失败或结果不明。 */
     public static void onWorldSessionInvalidated(String oldSessionId) {
         OPERATION_TRACKER.onWorldSessionInvalidated(oldSessionId);
+        if (oldSessionId == null) return;
+        synchronized (CHAT_HISTORY) {
+            CHAT_HISTORY.removeIf(entry -> oldSessionId.equals(entry.worldSessionId()));
+        }
     }
 
     private static Jval getOperation(BridgeDispatcher dispatcher, Jval params) {
@@ -1305,33 +1314,50 @@ public final class ActionHandlers {
         return res;
     }
 
-    private static Jval getChatHistory(Jval params) {
+    private static Jval getChatHistory(
+        BridgeDispatcher dispatcher,
+        Jval params,
+        BridgeDispatcher.SessionContext session
+    ) {
         int limit = Math.max(1, Math.min(MAX_CHAT_HISTORY, JsonUtil.getInt(params, "limit", 30)));
         boolean includeSystem = JsonUtil.getBool(params, "includeSystem", true);
-        Jval arr = JsonUtil.arr();
+        String worldSessionId = session == null ? "" : session.worldSessionId();
+        List<ChatEntry> snapshot = new ArrayList<>();
         synchronized (CHAT_HISTORY) {
-            List<ChatEntry> snapshot = new ArrayList<>(CHAT_HISTORY);
-            int start = Math.max(0, snapshot.size() - limit);
-            for (int i = start; i < snapshot.size(); i++) {
-                ChatEntry e = snapshot.get(i);
-                if (!includeSystem && "system".equals(e.type())) continue;
-                Jval row = JsonUtil.obj();
-                row.put("timestamp", e.timestamp());
-                row.put("sender", e.sender());
-                row.put("type", e.type());
-                row.put("message", e.message());
-                arr.add(row);
+            if (!worldSessionId.isEmpty()
+                && worldSessionId.equals(dispatcher.getSessionSnapshot().worldSessionId())) {
+                for (ChatEntry entry : CHAT_HISTORY) {
+                    if (worldSessionId.equals(entry.worldSessionId())) snapshot.add(entry);
+                }
             }
+        }
+        if (!isCurrentChatSession(dispatcher, worldSessionId)) snapshot.clear();
+
+        Jval arr = JsonUtil.arr();
+        int start = Math.max(0, snapshot.size() - limit);
+        for (int i = start; i < snapshot.size(); i++) {
+            ChatEntry e = snapshot.get(i);
+            if (!includeSystem && "system".equals(e.type())) continue;
+            Jval row = JsonUtil.obj();
+            row.put("timestamp", e.timestamp());
+            row.put("sender", e.sender());
+            row.put("type", e.type());
+            row.put("message", e.message());
+            arr.add(row);
         }
         // 在客户端模式下顺手拉取 ChatFragment 中的系统/插件广播消息（剥离颜色码，仅作补充）
         Jval clientFeed = JsonUtil.arr();
-        if (!Vars.headless && includeSystem) {
+        if (!Vars.headless && includeSystem && isCurrentChatSession(dispatcher, worldSessionId)) {
             try {
                 java.util.List<String> lines = ClientPlayerHandlers.readRecentChatFragmentLines(limit);
                 for (String line : lines) {
                     clientFeed.add(line);
                 }
             } catch (Throwable ignored) {}
+        }
+        if (!isCurrentChatSession(dispatcher, worldSessionId)) {
+            arr = JsonUtil.arr();
+            clientFeed = JsonUtil.arr();
         }
         Jval res = JsonUtil.obj();
         res.put("count", arr.asArray().size);
@@ -1340,6 +1366,13 @@ public final class ActionHandlers {
             res.put("chatLogLines", clientFeed);
         }
         return res;
+    }
+
+    private static boolean isCurrentChatSession(BridgeDispatcher dispatcher, String worldSessionId) {
+        return dispatcher != null
+            && worldSessionId != null
+            && !worldSessionId.isEmpty()
+            && worldSessionId.equals(dispatcher.getSessionSnapshot().worldSessionId());
     }
 
     /** 按请求开始时捕获的会话身份等待 tick，切图后立即结束旧等待。 */
@@ -1649,10 +1682,13 @@ public final class ActionHandlers {
     private static void recordChat(String sender, String type, String message) {
         String clean = message == null ? "" : Strings.stripColors(message);
         synchronized (CHAT_HISTORY) {
+            BridgeDispatcher dispatcher = chatDispatcher;
+            BridgeDispatcher.SessionSnapshot session = dispatcher == null ? null : dispatcher.getSessionSnapshot();
+            String worldSessionId = session == null ? "" : session.worldSessionId();
             if (CHAT_HISTORY.size() >= MAX_CHAT_HISTORY) {
                 CHAT_HISTORY.pollFirst();
             }
-            CHAT_HISTORY.addLast(new ChatEntry(Instant.now().toString(), sender, type, clean));
+            CHAT_HISTORY.addLast(new ChatEntry(worldSessionId, Instant.now().toString(), sender, type, clean));
         }
     }
 
