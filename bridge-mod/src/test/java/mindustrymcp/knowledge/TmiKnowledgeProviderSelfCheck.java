@@ -3,10 +3,12 @@ package mindustrymcp.knowledge;
 import arc.ApplicationListener;
 import arc.Core;
 import arc.backend.headless.HeadlessApplication;
+import arc.util.serialization.Jval;
 import mindustry.Vars;
 import mindustry.core.ContentLoader;
 import mindustry.core.GameState;
 import mindustry.core.Platform;
+import mindustrymcp.KnowledgeHandlers;
 
 import javax.tools.DiagnosticCollector;
 import javax.tools.FileObject;
@@ -18,6 +20,7 @@ import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -95,9 +98,11 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         checkVersionAndApiShape();
         checkReflectionFailure();
         checkIncompleteAndExpansionFallback();
+        checkEmptySnapshotFallback();
+        checkLocalizedTypeTags();
         checkNormalFixture();
-        System.out.println("TMI_SELF_CHECK_OK compatibilityCases=5 normalFixture=true vanillaRecipes="
-            + vanillaRecipes.size());
+        System.out.println("TMI_SELF_CHECK_OK compatibilityCases=6 localizedTypeTags=true normalFixture=true"
+            + " vanillaRecipes=" + vanillaRecipes.size());
     }
 
     /** TMI 未安装时不抛异常，并完整委派原版知识。 */
@@ -184,6 +189,52 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
             + " nullAmount=INCOMPLETE_RECIPE nullFilledWithZero=false expansion=EXPANSION_LIMIT_EXCEEDED");
     }
 
+    /** 空 TMI 快照必须提供明确降级原因并把全部查询委派给 vanilla。 */
+    private void checkEmptySnapshotFallback() {
+        CountingManager manager = new CountingManager(List.of());
+        TmiKnowledgeProvider provider = new TmiKnowledgeProvider(vanilla,
+            new CountingProbe(false, loadedMod("3.3", manager)));
+        assertFallback(provider, "EMPTY_SNAPSHOT", "TMI 空快照");
+        check(manager.calls == 1, "空快照分支没有恰好读取一次 TMI 配方列表");
+        check(!serializedCapabilities(provider).has("tmiRecipeCount"), "空快照回退仍暴露 TMI 配方计数");
+        System.out.println("TMI_EMPTY_SNAPSHOT_OK source=vanilla-v8 degradedReason=EMPTY_SNAPSHOT fallbackQueries=true");
+    }
+
+    /** 本地化分类 tag 不影响按真实 Mindustry 内容类型生成稳定资源 ID。 */
+    private void checkLocalizedTypeTags() {
+        List<FakeRecipe> recipes = List.of(
+            localizedRecipe("localized-items-en", "graphite", "Items", Vars.content.item("graphite")),
+            localizedRecipe("localized-items-zh", "graphite", "物品", Vars.content.item("graphite")),
+            localizedRecipe("localized-fluids-en", "water", "Fluids", Vars.content.liquid("water")),
+            localizedRecipe("localized-fluids-zh", "water", "流体", Vars.content.liquid("water")),
+            localizedRecipe("localized-block", "mechanical-drill", "Blocks",
+                Vars.content.block("mechanical-drill")),
+            localizedRecipe("localized-unit", "dagger", "Units", Vars.content.unit("dagger")));
+        TmiKnowledgeProvider provider = new TmiKnowledgeProvider(vanilla,
+            new CountingProbe(false, loadedMod("3.3", new CountingManager(recipes))));
+
+        check("tmi-3.3".equals(provider.capabilities().get("source")),
+            "本地化资源夹具没有选择 TMI 3.3");
+        check(provider.recipesByOutput("item:graphite").size() == 2,
+            "Items/物品 tag 没有命中标准 item:graphite ID");
+        check(provider.recipesByOutput("liquid:water").size() == 2,
+            "Fluids/流体 tag 没有命中标准 liquid:water ID");
+        check(provider.recipesByOutput("block:mechanical-drill").size() == 1,
+            "Mindustry Block 内容没有命中标准 block ID");
+        check(provider.recipesByOutput("unit:dagger").size() == 1,
+            "Mindustry UnitType 内容没有命中标准 unit ID");
+        check(provider.allRecipes().stream().noneMatch(recipe -> recipe.outputs().stream()
+            .anyMatch(output -> output.resourceId().startsWith("unknown:"))),
+            "本地化分类 tag 被保留成未知资源 ID");
+
+        Jval capabilitiesJson = serializedCapabilities(provider);
+        check(capabilitiesJson.has("tmiRecipeCount"), "capabilities JSON 丢失 TMI 配方计数");
+        check(capabilitiesJson.get("tmiRecipeCount").asInt() == provider.allRecipes().size(),
+            "capabilities JSON 中的 TMI 配方计数与快照不符");
+        System.out.println("TMI_LOCALIZED_TYPE_TAGS_OK item=graphite recipes=2 liquid=water recipes=2"
+            + " capabilitiesRecipeCount=" + capabilitiesJson.get("tmiRecipeCount").asInt());
+    }
+
     /** 纯内存 TMI 桩覆盖多配方 ID、单位换算、分组分支与 protected 管理器 getter。 */
     private void checkNormalFixture() {
         List<FakeRecipe> recipes = new ArrayList<>();
@@ -191,6 +242,8 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         recipes.add(recipe("same-output-b", List.of(stack("copper", 0.25d)), List.of(), 40d));
         recipes.add(recipe("liquid-rate", List.of(stack("water", 0.25d)), List.of(), 40d));
         recipes.add(recipe("power-rate", List.of(stack("power", 0.5d)), List.of(), 40d));
+        recipes.add(recipe("heat-rate", List.of(new FakeStack(new FakeItem("heat", "heat"), 0.5d)),
+            List.of(), 40d));
         recipes.add(recipe("grouped-recipe", List.of(stack("lead", 0.1d)), List.of(
             List.of(stack("group-a", 0.1d), stack("group-b", 0.2d)),
             List.of(stack("group-c", 0.3d), stack("group-d", 0.4d))), 20d));
@@ -217,6 +270,8 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
             "liquid:water", 15d, "liquid/s", "perSecond", "液体每秒换算");
         assertQuantity(findRecipe(provider.allRecipes(), "power-rate").outputs().get(0),
             "power:electricity", 30d, "power/s", "perSecond", "电力每秒换算");
+        assertQuantity(findRecipe(provider.allRecipes(), "heat-rate").outputs().get(0),
+            "heat:heat", 0.5d, "heat/tick", "perTick", "热量标准资源 ID");
         check(vanilla.capabilities().get("source").equals(capabilities.get("vanillaSource")),
             "正常能力没有保留原版提供器的 source 说明");
 
@@ -287,6 +342,16 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         throw new IllegalStateException("没有找到配方夹具 " + id);
     }
 
+    private static Jval serializedCapabilities(KnowledgeProvider provider) {
+        try {
+            Method method = KnowledgeHandlers.class.getDeclaredMethod("capabilitiesJson", KnowledgeProvider.class);
+            method.setAccessible(true);
+            return (Jval) method.invoke(null, provider);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("无法检查 capabilities JSON", failure);
+        }
+    }
+
     private static void assertQuantity(Recipe.Quantity quantity, String resourceId, double value,
                                        String unit, String basis, String scenario) {
         check(resourceId.equals(quantity.resourceId()), scenario + " 资源标识不符");
@@ -308,6 +373,12 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
                                      List<List<FakeStack>> groups, double craftTime) {
         return new FakeRecipe(id, new FakeItem("mechanical-drill", "block"), craftTime,
             outputs, groups, "crafting");
+    }
+
+    private static FakeRecipe localizedRecipe(String id, String outputName, String typeTag, Object content) {
+        FakeItem owner = new FakeItem("mechanical-drill", "Buildings", Vars.content.block("mechanical-drill"));
+        FakeItem output = new FakeItem(outputName, typeTag, content);
+        return new FakeRecipe(id, owner, 60d, List.of(new FakeStack(output, 1d)), List.of(), "crafting");
     }
 
     private static FakeStack stack(String name, double amount) {
@@ -458,10 +529,14 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         private final Object item;
 
         private FakeItem(String name, String typeTag) {
+            this(name, typeTag, null);
+        }
+
+        private FakeItem(String name, String typeTag, Object item) {
             this.name = name;
             this.typeTag = typeTag;
             this.localizedName = name;
-            this.item = null;
+            this.item = item;
         }
 
         public String getName() { return name; }

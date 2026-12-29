@@ -1,6 +1,7 @@
 package mindustrymcp.knowledge;
 
 import mindustry.Vars;
+import mindustry.ctype.UnlockableContent;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -136,6 +137,7 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
             if (rawRecipes == null) throw ProviderFailure.apiShape();
 
             List<Recipe> snapshot = readSnapshot(rawRecipes);
+            if (snapshot.isEmpty()) return new Initialization(List.of(), "EMPTY_SNAPSHOT");
             return new Initialization(List.copyOf(snapshot), null);
         } catch (ProviderFailure failure) {
             return new Initialization(List.of(), failure.reason());
@@ -315,7 +317,13 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
         if (rawContent == Missing.VALUE) rawContent = null;
         String className = rawContent == null ? null : rawContent.getClass().getSimpleName();
 
-        Recipe.ResourceType type = switch (typeTag) {
+        Recipe.ResourceType type = contentResourceType(rawContent);
+        if (type == Recipe.ResourceType.UNKNOWN) {
+            String recipeItemClass = recipeItem.getClass().getName();
+            if ("tmi.recipe.types.PowerMark".equals(recipeItemClass)) type = Recipe.ResourceType.POWER;
+            else if ("tmi.recipe.types.HeatMark".equals(recipeItemClass)) type = Recipe.ResourceType.HEAT;
+        }
+        if (type == Recipe.ResourceType.UNKNOWN) type = switch (typeTag) {
             case "item" -> Recipe.ResourceType.ITEM;
             case "liquid" -> Recipe.ResourceType.LIQUID;
             case "unit" -> Recipe.ResourceType.UNIT;
@@ -327,10 +335,24 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
         String resourceId = switch (type) {
             case POWER -> "power:electricity";
             case HEAT -> "heat:heat";
-            case ITEM, LIQUID, UNIT, BLOCK -> typeTag + ":" + name;
+            case ITEM -> "item:" + name;
+            case LIQUID -> "liquid:" + name;
+            case UNIT -> "unit:" + name;
+            case BLOCK -> "block:" + name;
             case UNKNOWN -> "unknown:" + typeTag + ":" + name;
         };
         return new ItemDescriptor(resourceId, type, displayName, className);
+    }
+
+    private static Recipe.ResourceType contentResourceType(Object rawContent) {
+        if (!(rawContent instanceof UnlockableContent content)) return Recipe.ResourceType.UNKNOWN;
+        return switch (content.getContentType()) {
+            case item -> Recipe.ResourceType.ITEM;
+            case liquid -> Recipe.ResourceType.LIQUID;
+            case unit -> Recipe.ResourceType.UNIT;
+            case block -> Recipe.ResourceType.BLOCK;
+            default -> Recipe.ResourceType.UNKNOWN;
+        };
     }
 
     private static String optionalRecipeType(Object recipe) {
