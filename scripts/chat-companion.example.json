@@ -1,0 +1,17 @@
+{
+  "mode": "all",
+  "allowlist": [],
+  "blocklist": [],
+  "baseUrl": "https://api.example.invalid/v1",
+  "model": "replace-with-your-model",
+  "apiKeyEnv": "OPENAI_API_KEY",
+  "systemPrompt": "你是 Mindustry 联机房间中的简洁聊天伙伴。用简体中文回答玩家问题，不执行游戏操作。",
+  "cooldownMs": 5000,
+  "globalCooldownMs": 1500,
+  "maxReplyChars": 240,
+  "maxContextMessages": 12,
+  "maxResponseBytes": 262144,
+  "httpTimeoutMs": 15000,
+  "senderName": "AI",
+  "identityMatchingNote": "allowlist/blocklist 精确匹配 senderUuid 或 sender；联机房 senderUuid 可能全为 [LOCAL]，无头模式 identityVerified=false 时会拒绝回复。"
+}
