@@ -281,8 +281,11 @@ async function main() {
           "COMPLETED 只允许报告已读回的桥端");
         assert.equal(bridgeMine.verifiedBridges, bridgeMine.plannedBridges,
           "桥阵完成必须读回每个规划桥端");
-        assert.ok((bridgeMine.bridgeEndpoints ?? []).every((endpoint) => endpoint.linkValid === true),
-          "桥阵完成必须逐端读回有效 linkValid");
+        const endpoints = bridgeMine.bridgeEndpoints ?? [];
+        assert.equal(endpoints.filter((endpoint) => endpoint.linkValid === true).length, bridgeMine.plannedBridgePairs,
+          "桥阵完成必须逐对读回发送端有效 linkValid");
+        assert.equal(endpoints.filter((endpoint) => endpoint.cfg === null).length, bridgeMine.plannedBridgePairs,
+          "单向桥接收端必须保持无出链");
       } else if (bridgeMine.status === "QUEUED") {
         assert.equal(bridgeMine.enqueuedBridges, bridgeMine.plannedBridges,
           "桥阵入队必须包含成对配置的所有桥端计划");

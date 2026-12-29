@@ -116,14 +116,44 @@ public final class SmartPlannerHandlersSelfCheck {
             "桥轴与进出料方向相异时应允许连接相邻设备");
         check(!SmartPlannerHandlers.bridgeNeighborDirectionValid(0, 0),
             "桥轴与进出料方向重合时必须拒绝以免原版接收校验失败");
+        SmartPlannerHandlers.BridgePair firstHop = new SmartPlannerHandlers.BridgePair(
+            0, 0, 10, 0, 0, 2, 2, 0
+        );
+        SmartPlannerHandlers.BridgePair secondHop = new SmartPlannerHandlers.BridgePair(
+            11, 0, 21, 0, 0, 2, 2, 0
+        );
+        List<SmartPlannerHandlers.BridgePair> twoHopChain = List.of(firstHop, secondHop);
+        check(SmartPlannerHandlers.bridgeChainValid(twoHopChain, 12, Set.of()),
+            "两跳桥链应通过跨度、方向与相邻端口连续性验证");
+        check(!SmartPlannerHandlers.bridgeChainValid(List.of(
+            firstHop,
+            new SmartPlannerHandlers.BridgePair(12, 0, 22, 0, 0, 2, 2, 0)
+        ), 12, Set.of()), "桥链端口间隔两格时必须判为断链");
+        check(!SmartPlannerHandlers.bridgeChainValid(List.of(
+            firstHop,
+            new SmartPlannerHandlers.BridgePair(11, 0, 21, 1, 0, 2, 2, 0)
+        ), 12, Set.of()), "桥链中错轴的桥对必须拒绝");
+        check(!SmartPlannerHandlers.bridgeChainValid(List.of(
+            firstHop,
+            new SmartPlannerHandlers.BridgePair(11, 0, 24, 0, 0, 2, 2, 0)
+        ), 12, Set.of()), "桥链中超距的桥对必须拒绝");
+        check(!SmartPlannerHandlers.bridgeChainValid(twoHopChain, 12,
+            Set.of(SmartPlannerHandlers.packPos(11, 0))), "桥链中间桥端被占位时必须拒绝");
         check(SmartPlannerHandlers.normalizedBridgeCfg(-1) == null,
             "孤立未链接桥的 cfg 必须规范化为 null");
         check(SmartPlannerHandlers.bridgePairComplete(false, true, 11, 11, true, 22, 22, true) == false,
             "只有一端建成的孤立桥不能报告完成");
+        check(SmartPlannerHandlers.bridgePairComplete(true, true, 11, 11, true, -1, -1, true),
+            "发送端单向链接有效且接收端无出链时应确认桥对完成");
+        check(!SmartPlannerHandlers.bridgePairComplete(true, true, 11, 11, true, -1, 22, false),
+            "接收端存在反向链接时不能报告桥对完成");
         check(!SmartPlannerHandlers.bridgeLinkVerified(11, 12, true),
             "桥配置回读目标错误时不能报告链接完成");
         check(!SmartPlannerHandlers.bridgeLinkVerified(11, 11, false),
             "linkValid=false 时不能报告链接完成");
+        check("INSUFFICIENT_BUDGET".equals(SmartPlannerHandlers.bridgePreflightReason(
+            11, 0, 21, 0, 12, true, true, false, true
+        )), "多跳桥链的任一桥对资源不足时必须拒绝整条链");
         check("auto".equals(SmartPlannerHandlers.normalizeMineLayout("comb")),
             "既有 comb 布局别名必须兼容映射到 auto");
         check("auto".equals(SmartPlannerHandlers.normalizeMineLayout("auto")),

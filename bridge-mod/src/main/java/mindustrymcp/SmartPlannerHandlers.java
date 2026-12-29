@@ -46,6 +46,8 @@ public final class SmartPlannerHandlers {
     private static final int MAX_ASTAR_NODES = 18_000;
     private static final int MAX_CLUSTER_SCAN = 400;
     private static final int MAX_BRIDGE_ROUTE_CANDIDATES = 96;
+    private static final int MAX_BRIDGE_ROUTE_SEEDS = 16;
+    private static final int MAX_BRIDGE_CHAIN_HOPS = 8;
 
     enum SearchStatus {
         FOUND,
@@ -63,7 +65,7 @@ public final class SmartPlannerHandlers {
     private record SearchResult(SearchStatus status, List<Node> path, int expanded) {}
     private record QueueCheck(QueueDisposition disposition, int count) {}
     private record ClusterScan(Set<Long> tiles, boolean truncated, int scannedLimit) {}
-    private record BridgePair(
+    static record BridgePair(
         int x1,
         int y1,
         int x2,
@@ -72,6 +74,18 @@ public final class SmartPlannerHandlers {
         int dir2,
         int sourceInputDir,
         int endOutputDir
+    ) {}
+    private record BridgeChainState(List<BridgePair> pairs, Set<Long> endpointCells) {}
+    private record BridgeChainKey(
+        int firstX,
+        int firstY,
+        int firstEndX,
+        int firstEndY,
+        int firstDirection,
+        int x,
+        int y,
+        int linkDirection,
+        int hopCount
     ) {}
     private record BridgeRoute(List<Node> path, List<BridgePair> bridges, boolean merging) {}
     private record PlannedDrill(
@@ -143,12 +157,47 @@ public final class SmartPlannerHandlers {
     }
 
     static boolean bridgeDirectionsValid(int x1, int y1, int x2, int y2, int dir1, int dir2) {
+        if (x1 != x2 && y1 != y2) return false;
         int direction = dirBetween(x1, y1, x2, y2);
         return direction >= 0 && (dir1 & 3) == direction && (dir2 & 3) == ((direction + 2) & 3);
     }
 
     static boolean bridgeNeighborDirectionValid(int linkDirection, int neighborDirection) {
         return linkDirection >= 0 && neighborDirection >= 0 && (linkDirection & 3) != (neighborDirection & 3);
+    }
+
+    static boolean bridgeChainValid(List<BridgePair> pairs, int range, Set<Long> blockedEndpoints) {
+        if (pairs == null || pairs.isEmpty() || range < 2) return false;
+        Set<Long> endpoints = new HashSet<>();
+        for (int i = 0; i < pairs.size(); i++) {
+            BridgePair pair = pairs.get(i);
+            int distance = Math.abs(pair.x2() - pair.x1()) + Math.abs(pair.y2() - pair.y1());
+            long source = packPos(pair.x1(), pair.y1());
+            long destination = packPos(pair.x2(), pair.y2());
+            if (distance < 2 || distance > range
+                || !bridgeDirectionsValid(pair.x1(), pair.y1(), pair.x2(), pair.y2(), pair.dir1(), pair.dir2())
+                || !bridgeNeighborDirectionValid(pair.dir1(), pair.sourceInputDir())
+                || (pair.endOutputDir() >= 0 && !bridgeNeighborDirectionValid(pair.dir2(), pair.endOutputDir()))
+                || (blockedEndpoints != null
+                    && (blockedEndpoints.contains(source) || blockedEndpoints.contains(destination)))
+                || !endpoints.add(source) || !endpoints.add(destination)) return false;
+
+            if (i == 0) continue;
+            BridgePair previous = pairs.get(i - 1);
+            int chainDirection = dirBetween(previous.x2(), previous.y2(), pair.x1(), pair.y1());
+            int chainDistance = Math.abs(previous.x2() - pair.x1()) + Math.abs(previous.y2() - pair.y1());
+            if (chainDistance != 1 || previous.endOutputDir() != chainDirection
+                || !bridgeNeighborDirectionValid(previous.dir2(), chainDirection)
+                || pair.sourceInputDir() != ((chainDirection + 2) & 3)) return false;
+        }
+        return true;
+    }
+
+    private static BridgePair withBridgeEndOutput(BridgePair pair, int direction) {
+        return new BridgePair(
+            pair.x1(), pair.y1(), pair.x2(), pair.y2(), pair.dir1(), pair.dir2(),
+            pair.sourceInputDir(), direction
+        );
     }
 
     static boolean bridgeLinkVerified(int expectedLink, int actualLink, boolean linkValid) {
@@ -233,7 +282,6 @@ public final class SmartPlannerHandlers {
         result.put("verifiedBridges", 0);
 
         int firstCfg = Point2.pack(pair.x2(), pair.y2());
-        int secondCfg = Point2.pack(pair.x1(), pair.y1());
         Tile firstTile = Vars.world.tile(pair.x1(), pair.y1());
         Tile secondTile = Vars.world.tile(pair.x2(), pair.y2());
         boolean firstAvailable = bridgeEndpointAvailable(
@@ -279,13 +327,13 @@ public final class SmartPlannerHandlers {
             boolean uncertain = false;
             try {
                 playerUnit.addBuild(new BuildPlan(
+                    pair.x2(), pair.y2(), pair.dir2(), bridge
+                ));
+                if (containsBuildPlan(playerUnit, pair.x2(), pair.y2(), pair.dir2(), bridge)) enqueued++;
+                playerUnit.addBuild(new BuildPlan(
                     pair.x1(), pair.y1(), pair.dir1(), bridge, Integer.valueOf(firstCfg)
                 ));
                 if (containsConfiguredBuildPlan(playerUnit, pair.x1(), pair.y1(), pair.dir1(), bridge, firstCfg)) enqueued++;
-                playerUnit.addBuild(new BuildPlan(
-                    pair.x2(), pair.y2(), pair.dir2(), bridge, Integer.valueOf(secondCfg)
-                ));
-                if (containsConfiguredBuildPlan(playerUnit, pair.x2(), pair.y2(), pair.dir2(), bridge, secondCfg)) enqueued++;
             } catch (Throwable failure) {
                 uncertain = true;
             }
@@ -298,7 +346,7 @@ public final class SmartPlannerHandlers {
             result.put("reason", enqueued == 2 ? "" : uncertain ? "BRIDGE_QUEUE_RESULT_UNKNOWN" : "BRIDGE_PLAN_NOT_ACCEPTED");
             result.put("partial", enqueued > 0 && enqueued < 2);
             appendBridgeEndpointRow(endpointRows, bridge, pair.x1(), pair.y1(), pair.x2(), pair.y2(), firstCfg, true);
-            appendBridgeEndpointRow(endpointRows, bridge, pair.x2(), pair.y2(), pair.x1(), pair.y1(), secondCfg, true);
+            appendBridgeEndpointRow(endpointRows, bridge, pair.x2(), pair.y2(), pair.x1(), pair.y1(), null, true);
             return result;
         }
 
@@ -333,7 +381,6 @@ public final class SmartPlannerHandlers {
 
         try {
             firstTile.build.configureAny(Integer.valueOf(firstCfg));
-            secondTile.build.configureAny(Integer.valueOf(secondCfg));
             sideEffectOccurred = true;
         } catch (Throwable failure) {
             uncertain = true;
@@ -341,10 +388,10 @@ public final class SmartPlannerHandlers {
         boolean firstValid = firstTile.build instanceof ItemBridge.ItemBridgeBuild firstBuild
             && firstBuild.link == firstCfg && bridge.linkValid(firstTile, secondTile);
         boolean secondValid = secondTile.build instanceof ItemBridge.ItemBridgeBuild secondBuild
-            && secondBuild.link == secondCfg && bridge.linkValid(secondTile, firstTile);
+            && secondBuild.link == -1;
         boolean linked = bridgePairComplete(firstPlaced, secondPlaced, firstCfg,
             firstTile.build instanceof ItemBridge.ItemBridgeBuild firstBuild ? firstBuild.link : -1,
-            firstValid, secondCfg,
+            firstValid, -1,
             secondTile.build instanceof ItemBridge.ItemBridgeBuild secondBuild ? secondBuild.link : -1,
             secondValid);
         result.put("status", linked ? "COMPLETED" : uncertain ? "UNKNOWN" : "FAILED");
@@ -368,7 +415,7 @@ public final class SmartPlannerHandlers {
     ) {
         return firstPlaced && secondPlaced
             && bridgeLinkVerified(firstExpected, firstActual, firstValid)
-            && bridgeLinkVerified(secondExpected, secondActual, secondValid);
+            && secondExpected == -1 && secondActual == -1 && secondValid;
     }
 
     private static boolean bridgeEndpointAvailable(
@@ -406,7 +453,7 @@ public final class SmartPlannerHandlers {
     ) {
         for (BuildPlan plan : unit.plans) {
             if (!plan.breaking && plan.x == x && plan.y == y && plan.block == block
-                && (plan.rotation & 3) == (rotation & 3)
+                && (plan.rotation & 3) == (block.planRotation(rotation) & 3)
                 && java.util.Objects.equals(plan.config, Integer.valueOf(config))) return true;
         }
         return false;
@@ -820,7 +867,27 @@ public final class SmartPlannerHandlers {
                 skippedCandidates++;
                 continue;
             }
+            Set<Long> candidateCoverage = new HashSet<>();
+            addDrillCoverage(candidateCoverage, cluster, x, y, drillSize, offset, ore);
+            candidateCoverage.removeAll(plannedCoverage);
+            if (candidateCoverage.isEmpty()) {
+                skippedCandidates++;
+                continue;
+            }
             if (overlapsAny(minX, minY, drillSize, reservedDrills) || !Build.validPlace(drill, team, x, y, 0)) {
+                skippedCandidates++;
+                continue;
+            }
+            boolean overlapsBridge = false;
+            for (int dy = 0; dy < drillSize && !overlapsBridge; dy++) {
+                for (int dx = 0; dx < drillSize; dx++) {
+                    if (plannedBridgeCells.contains(packPos(minX + dx, minY + dy))) {
+                        overlapsBridge = true;
+                        break;
+                    }
+                }
+            }
+            if (overlapsBridge) {
                 skippedCandidates++;
                 continue;
             }
@@ -841,10 +908,12 @@ public final class SmartPlannerHandlers {
                         merging = true;
                     }
                 }
+                List<int[]> routeReservedDrills = new ArrayList<>(reservedDrills);
+                routeReservedDrills.add(new int[]{minX, minY, drillSize});
                 BridgeRoute bridgeRoute = bridgeBlock instanceof ItemBridge bridge
                     ? findBestDrillBridgeRoute(
                         minX, minY, drillSize, routeX, routeY, merging, team, ore, belt,
-                        canUseJunction ? junction : null, bridge, reservedDrills, preflightBelts,
+                        canUseJunction ? junction : null, bridge, routeReservedDrills, preflightBelts,
                         plannedBridgeCells
                     )
                     : null;
@@ -1254,8 +1323,6 @@ public final class SmartPlannerHandlers {
             exits.add(new int[]{minX + size, y});
         }
 
-        BridgeRoute best = null;
-        int bestCost = Integer.MAX_VALUE;
         List<BridgePair> candidates = new ArrayList<>();
         for (int[] start : exits) {
             int sourceInputDir = drillDirectionFromBridgeEndpoint(minX, minY, size, start[0], start[1]);
@@ -1299,46 +1366,176 @@ public final class SmartPlannerHandlers {
             return Integer.compare(firstBridgeDistance, secondBridgeDistance);
         });
 
-        int evaluated = 0;
+        return findBridgeChainRoute(
+            candidates, targetX, targetY, mergeGoal, team, item, belt, junction, bridge,
+            reservedDrills, virtualBelts, reservedBridges
+        );
+    }
+
+    private static BridgeRoute findBridgeChainRoute(
+        List<BridgePair> candidates,
+        int targetX,
+        int targetY,
+        boolean mergeGoal,
+        Team team,
+        Item item,
+        Block belt,
+        Block junction,
+        ItemBridge bridge,
+        List<int[]> reservedDrills,
+        Map<Long, Integer> virtualBelts,
+        Set<Long> reservedBridges
+    ) {
+        PriorityQueue<BridgeChainState> open = new PriorityQueue<>((first, second) -> {
+            BridgePair firstEnd = first.pairs().get(first.pairs().size() - 1);
+            BridgePair secondEnd = second.pairs().get(second.pairs().size() - 1);
+            int firstDistance = Math.abs(firstEnd.x2() - targetX) + Math.abs(firstEnd.y2() - targetY);
+            int secondDistance = Math.abs(secondEnd.x2() - targetX) + Math.abs(secondEnd.y2() - targetY);
+            if (firstDistance != secondDistance) return Integer.compare(firstDistance, secondDistance);
+            return Integer.compare(first.pairs().size(), second.pairs().size());
+        });
+        Set<BridgeChainKey> seen = new HashSet<>();
+        int seeds = 0;
         for (BridgePair candidate : candidates) {
-            if (++evaluated > MAX_BRIDGE_ROUTE_CANDIDATES) break;
-            SearchResult route = findAStarPath(
-                candidate.x2(), candidate.y2(), targetX, targetY, team, belt, junction,
-                mergeGoal, item, reservedDrills, virtualBelts
+            if (seeds >= MAX_BRIDGE_ROUTE_SEEDS) break;
+            Set<Long> endpoints = Set.of(
+                packPos(candidate.x1(), candidate.y1()), packPos(candidate.x2(), candidate.y2())
             );
-            if (route.status() != SearchStatus.FOUND || route.path().isEmpty()) continue;
-            Node bridgeEnd = route.path().get(0);
-            if (bridgeEnd.x() != candidate.x2() || bridgeEnd.y() != candidate.y2()) continue;
-            if (!bridgeNeighborDirectionValid(candidate.dir2(), bridgeEnd.dir())) continue;
-
-            boolean conflicts = false;
-            List<Node> path = new ArrayList<>();
-            for (int i = 1; i < route.path().size(); i++) {
-                Node node = route.path().get(i);
-                long key = packPos(node.x(), node.y());
-                if ((reservedBridges != null && reservedBridges.contains(key))
-                    || (key == packPos(candidate.x1(), candidate.y1())
-                        || key == packPos(candidate.x2(), candidate.y2()))) {
-                    conflicts = true;
-                    break;
-                }
-                path.add(node);
-            }
-            if (conflicts) continue;
-
-            BridgePair pair = new BridgePair(
-                candidate.x1(), candidate.y1(), candidate.x2(), candidate.y2(),
-                candidate.dir1(), candidate.dir2(), candidate.sourceInputDir(), bridgeEnd.dir()
-            );
-            int bridgeDistance = Math.abs(candidate.x2() - candidate.x1())
-                + Math.abs(candidate.y2() - candidate.y1());
-            int cost = path.size() * 4 + bridgeDistance;
-            if (cost < bestCost) {
-                bestCost = cost;
-                best = new BridgeRoute(path, List.of(pair), mergeGoal);
+            BridgeChainState state = new BridgeChainState(List.of(candidate), endpoints);
+            if (seen.add(bridgeChainKey(state.pairs()))) {
+                open.add(state);
+                seeds++;
             }
         }
-        return best;
+
+        int expanded = 0;
+        while (!open.isEmpty() && expanded < MAX_BRIDGE_ROUTE_CANDIDATES) {
+            BridgeChainState state = open.poll();
+            expanded++;
+            BridgePair lastPair = state.pairs().get(state.pairs().size() - 1);
+            SearchResult route = findAStarPath(
+                lastPair.x2(), lastPair.y2(), targetX, targetY, team, belt, junction,
+                mergeGoal, item, reservedDrills, virtualBelts
+            );
+            if (route.status() == SearchStatus.FOUND && !route.path().isEmpty()
+                && isStaticallyDirectedPath(route.path(), team, item)
+                && pathReachesTarget(route.path(), targetX, targetY, mergeGoal, team, item, virtualBelts)) {
+                Node bridgeEnd = route.path().get(0);
+                boolean pathConflict = false;
+                for (int i = 1; i < route.path().size(); i++) {
+                    long key = packPos(route.path().get(i).x(), route.path().get(i).y());
+                    if (state.endpointCells().contains(key)
+                        || (reservedBridges != null && reservedBridges.contains(key))) {
+                        pathConflict = true;
+                        break;
+                    }
+                }
+                if (bridgeEnd.x() == lastPair.x2() && bridgeEnd.y() == lastPair.y2()
+                    && bridgeNeighborDirectionValid(lastPair.dir2(), bridgeEnd.dir()) && !pathConflict) {
+                    List<BridgePair> completeChain = new ArrayList<>(state.pairs());
+                    completeChain.set(
+                        completeChain.size() - 1,
+                        withBridgeEndOutput(lastPair, bridgeEnd.dir())
+                    );
+                    if (bridgeChainValid(completeChain, bridge.range, reservedBridges)) {
+                        return new BridgeRoute(
+                            new ArrayList<>(route.path().subList(1, route.path().size())),
+                            completeChain,
+                            mergeGoal
+                        );
+                    }
+                }
+            }
+
+            if (state.pairs().size() >= MAX_BRIDGE_CHAIN_HOPS) continue;
+            for (BridgeChainState next : expandBridgeChainState(
+                state, targetX, targetY, team, bridge, reservedDrills, virtualBelts, reservedBridges
+            )) {
+                BridgeChainKey key = bridgeChainKey(next.pairs());
+                if (seen.add(key)) open.add(next);
+            }
+        }
+        return null;
+    }
+
+    private static List<BridgeChainState> expandBridgeChainState(
+        BridgeChainState state,
+        int targetX,
+        int targetY,
+        Team team,
+        ItemBridge bridge,
+        List<int[]> reservedDrills,
+        Map<Long, Integer> virtualBelts,
+        Set<Long> reservedBridges
+    ) {
+        List<BridgeChainState> nextStates = new ArrayList<>();
+        BridgePair previous = state.pairs().get(state.pairs().size() - 1);
+        int currentDistance = Math.abs(previous.x2() - targetX) + Math.abs(previous.y2() - targetY);
+        Set<Long> unavailable = new HashSet<>(state.endpointCells());
+        if (reservedBridges != null) unavailable.addAll(reservedBridges);
+
+        for (int sourceDirection = 0; sourceDirection < 4; sourceDirection++) {
+            int sourceX = previous.x2() + DX[sourceDirection];
+            int sourceY = previous.y2() + DY[sourceDirection];
+            int sourceDistance = Math.abs(sourceX - targetX) + Math.abs(sourceY - targetY);
+            if (sourceDistance >= currentDistance
+                || !bridgeNeighborDirectionValid(previous.dir2(), sourceDirection)) continue;
+            Tile sourceTile = Vars.world.tile(sourceX, sourceY);
+
+            int sourceInputDirection = (sourceDirection + 2) & 3;
+            for (int linkDirection = 0; linkDirection < 4; linkDirection++) {
+                if (!bridgeNeighborDirectionValid(linkDirection, sourceInputDirection)) continue;
+                boolean sourceAvailable = bridgeEndpointAvailable(
+                    bridge, team, sourceTile, sourceX, sourceY, linkDirection,
+                    reservedDrills, virtualBelts, unavailable
+                );
+                if (!sourceAvailable) continue;
+                for (int distance = bridge.range; distance >= 2; distance--) {
+                    int endX = sourceX + DX[linkDirection] * distance;
+                    int endY = sourceY + DY[linkDirection] * distance;
+                    int endDistance = Math.abs(endX - targetX) + Math.abs(endY - targetY);
+                    if (endDistance >= sourceDistance) continue;
+                    Tile endTile = Vars.world.tile(endX, endY);
+                    int reverseDirection = (linkDirection + 2) & 3;
+                    boolean endAvailable = bridgeEndpointAvailable(
+                        bridge, team, endTile, endX, endY, reverseDirection,
+                        reservedDrills, virtualBelts, unavailable
+                    );
+                    boolean validGeometry = bridge.positionsValid(sourceX, sourceY, endX, endY)
+                        && bridgeDirectionsValid(
+                            sourceX, sourceY, endX, endY, linkDirection, reverseDirection
+                        );
+                    String reason = bridgePreflightReason(
+                        sourceX, sourceY, endX, endY, bridge.range,
+                        sourceAvailable, endAvailable, true, validGeometry
+                    );
+                    if (!reason.isEmpty()) continue;
+
+                    BridgePair nextPair = new BridgePair(
+                        sourceX, sourceY, endX, endY,
+                        linkDirection, reverseDirection, sourceInputDirection, -1
+                    );
+                    List<BridgePair> pairs = new ArrayList<>(state.pairs());
+                    pairs.set(pairs.size() - 1, withBridgeEndOutput(previous, sourceDirection));
+                    pairs.add(nextPair);
+                    if (!bridgeChainValid(pairs, bridge.range, reservedBridges)) continue;
+                    Set<Long> endpoints = new HashSet<>(state.endpointCells());
+                    endpoints.add(packPos(sourceX, sourceY));
+                    endpoints.add(packPos(endX, endY));
+                    nextStates.add(new BridgeChainState(pairs, endpoints));
+                }
+            }
+        }
+        return nextStates;
+    }
+
+    private static BridgeChainKey bridgeChainKey(List<BridgePair> pairs) {
+        BridgePair first = pairs.get(0);
+        BridgePair last = pairs.get(pairs.size() - 1);
+        return new BridgeChainKey(
+            first.x1(), first.y1(), first.x2(), first.y2(), first.dir1(),
+            last.x2(), last.y2(), last.dir2(), pairs.size()
+        );
     }
 
     private static int drillDirectionFromBridgeEndpoint(int minX, int minY, int size, int x, int y) {
@@ -1806,7 +2003,7 @@ public final class SmartPlannerHandlers {
 
     private static boolean containsBuildPlan(Unit unit, int x, int y, int rotation, Block block) {
         for (BuildPlan plan : unit.plans) {
-            if (!plan.breaking && plan.x == x && plan.y == y && plan.block == block && (plan.rotation & 3) == (rotation & 3)) {
+            if (!plan.breaking && plan.x == x && plan.y == y && plan.block == block && (plan.rotation & 3) == (block.planRotation(rotation) & 3)) {
                 return true;
             }
         }
@@ -1815,7 +2012,7 @@ public final class SmartPlannerHandlers {
 
     private static boolean matchesPlacedBlock(Tile tile, Block block, Team team, int rotation) {
         return tile != null && tile.build != null && tile.build.team == team
-            && tile.build.block == block && (block.size > 1 || (tile.build.rotation & 3) == (rotation & 3));
+            && tile.build.block == block && (!block.rotate || block.size > 1 || (tile.build.rotation & 3) == (rotation & 3));
     }
 
     private static List<int[]> scoreDrillSites(

@@ -327,7 +327,7 @@ server.tool(
 
 server.tool(
   "auto_mine_vein",
-  "矿簇采矿宏：按 layout 选择自动、纵/横梳状或 2x2 桥阵；覆盖只统计目标连通矿簇与钻头有效覆盖的交集并去重。桥阵会预检 bridge-conveyor 两端、同轴距离、方向、占位与预算，再双向配置 Point2.pack 链接并读回 link/linkValid。BFS 最多扫描 400 格，clusterTruncated=true 时覆盖率只代表已扫描子集。PREVIEW 仅由 route_conveyor(dryRun=true) 支持；前台 QUEUED 只表示 BuildPlan 已受理，服务端只有预期实体和桥链接读回通过才返回 COMPLETED；FAILED/UNKNOWN 不得当成功。",
+  "矿簇采矿宏：按 layout 选择自动、纵/横梳状或 2x2 桥阵；覆盖只统计目标连通矿簇与钻头有效覆盖的交集并去重。桥阵会预检 bridge-conveyor 两端、同轴距离、方向、占位与预算，以 Point2.pack 配置单向桥链并读回 link/linkValid。BFS 最多扫描 400 格，clusterTruncated=true 时覆盖率只代表已扫描子集。PREVIEW 仅由 route_conveyor(dryRun=true) 支持；前台 QUEUED 只表示 BuildPlan 已受理，服务端只有预期实体和桥链接读回通过才返回 COMPLETED；FAILED/UNKNOWN 不得当成功。",
   {
     ore: z.string().default("copper").describe("目标矿物名（copper/lead/coal/titanium/thorium/sand/scrap）。"),
     drill: z.string().default("mechanical-drill").describe("钻头方块名。"),
