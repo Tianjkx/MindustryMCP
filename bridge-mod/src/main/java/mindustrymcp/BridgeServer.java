@@ -245,8 +245,18 @@ public final class BridgeServer {
 
     private void deleteBridgeInfoQuietly() {
         try {
+            if (!Files.exists(bridgeInfoPath)) return;
+            Jval info = Jval.read(Files.readString(bridgeInfoPath, StandardCharsets.UTF_8));
+            if (info == null || info.isNull() || !info.has("pid")) return;
+            if (info.get("pid").asLong() != ProcessHandle.current().pid()) return;
+            if (info.has("token")) {
+                Jval fileToken = info.get("token");
+                if (fileToken == null || fileToken.isNull()) return;
+                byte[] fileTokenBytes = fileToken.asString().getBytes(StandardCharsets.UTF_8);
+                if (!MessageDigest.isEqual(tokenBytes, fileTokenBytes)) return;
+            }
             Files.deleteIfExists(bridgeInfoPath);
-        } catch (IOException ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private static Path resolveBridgeInfoPath() {
