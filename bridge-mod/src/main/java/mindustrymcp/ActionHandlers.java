@@ -281,6 +281,8 @@ public final class ActionHandlers {
         boolean stopped = false;
         boolean allVerified = true;
         boolean hasRunning = false;
+        String throttleErrorCode = null;
+        long throttleRetryAfterMs = 0;
 
         int index = 0;
         for (Jval action : actions.asArray()) {
@@ -294,6 +296,9 @@ public final class ActionHandlers {
                     "BATCH_STOPPED",
                     "stopOnError=true，前序 action 失败后本项未执行。"
                 );
+                actionResult.put("executed", false);
+                actionResult.put("acceptedCount", 0);
+                actionResult.put("partial", false);
             } else {
                 try {
                     actionResult = executeBatchAction(dispatcher, action, type, budget);
@@ -312,6 +317,12 @@ public final class ActionHandlers {
 
             String itemStatus = JsonUtil.getString(actionResult, "status", OperationTracker.Status.FAILED.name());
             boolean ok = JsonUtil.getBool(actionResult, "ok", !OperationTracker.Status.FAILED.name().equals(itemStatus));
+            String itemErrorCode = JsonUtil.getString(actionResult, "errorCode", "");
+            if ("THROTTLED".equals(itemErrorCode) || "THROTTLE_CONFIG_INVALID".equals(itemErrorCode)) {
+                throttleErrorCode = itemErrorCode;
+                throttleRetryAfterMs = JsonUtil.getInt(actionResult, "retryAfterMs", 0);
+                stopped = true;
+            }
             if (!ok && stopOnError) stopped = true;
             acceptedCount += JsonUtil.getInt(actionResult, "acceptedCount", 0);
             queuedCount += JsonUtil.getInt(actionResult, "queuedCount", 0);
@@ -327,6 +338,10 @@ public final class ActionHandlers {
             item.put("type", type);
             item.put("status", itemStatus);
             item.put("ok", ok);
+            item.put("executed", JsonUtil.getBool(actionResult, "executed",
+                JsonUtil.getInt(actionResult, "acceptedCount", 0) > 0));
+            item.put("acceptedCount", JsonUtil.getInt(actionResult, "acceptedCount", 0));
+            item.put("partial", JsonUtil.getBool(actionResult, "partial", false));
             item.put("errorCode", actionResult.has("errorCode") ? actionResult.get("errorCode") : Jval.NULL);
             item.put("errorMessage", actionResult.has("errorMessage") ? actionResult.get("errorMessage") : Jval.NULL);
             item.put("operationId", actionResult.has("operationId") ? actionResult.get("operationId") : Jval.NULL);
@@ -361,6 +376,26 @@ public final class ActionHandlers {
         result.put("operationId", batchOperationId);
         result.put("status", batchStatus.name());
         result.put("verified", allVerified && batchStatus == OperationTracker.Status.COMPLETED);
+        if (throttleErrorCode != null) {
+            result.put("errorCode", throttleErrorCode);
+            result.put("errorMessage", "操作节流已停止本批次；后续 action 均未执行。");
+            if ("THROTTLED".equals(throttleErrorCode)) result.put("retryAfterMs", throttleRetryAfterMs);
+            result.put("executed", acceptedCount > 0);
+            result.put("partial", acceptedCount > 0);
+        }
+        return result;
+    }
+
+    private static Jval throttleFailure(String operationId, ActionThrottle.Reservation reservation) {
+        Jval result = ActionThrottle.rejection(reservation);
+        OPERATION_TRACKER.markFailed(
+            operationId,
+            JsonUtil.getString(result, "errorCode", "THROTTLED"),
+            JsonUtil.getString(result, "errorMessage", "本次写入未执行。")
+        );
+        addOperationFields(result, operationId, OperationTracker.Status.FAILED, 0, 0, 0, 1, false);
+        result.put("executed", false);
+        result.put("partial", false);
         return result;
     }
 
@@ -674,6 +709,8 @@ public final class ActionHandlers {
                 addOperationFields(check, operationId, OperationTracker.Status.FAILED, 0, 0, 0, 1, false);
                 return check;
             }
+            ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+            if (!reservation.allowed()) return throttleFailure(operationId, reservation);
             playerUnit.addBuild(new BuildPlan(x, y, rotation, block));
             ClientPlayerHandlers.enableBuildAutopilot();
             OPERATION_TRACKER.markQueued(operationId);
@@ -732,8 +769,13 @@ public final class ActionHandlers {
                 addOperationFields(check, operationId, OperationTracker.Status.FAILED, 0, 0, 0, 1, false);
                 return check;
             }
+            ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+            if (!reservation.allowed()) return throttleFailure(operationId, reservation);
             core.items.remove(block.requirements);
             paid = true;
+        } else {
+            ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+            if (!reservation.allowed()) return throttleFailure(operationId, reservation);
         }
 
         // 使用 Call.constructFinish 进行联机同步建造，确保所有人类玩家客户端实时看到
@@ -831,6 +873,8 @@ public final class ActionHandlers {
         int queuedCount = 0;
         int failedCount = 0;
         boolean outcomeUnknown = false;
+        String throttleErrorCode = null;
+        long throttleRetryAfterMs = 0;
         int skippedCount = 0;
         Jval skipped = JsonUtil.arr();
         Jval queued = JsonUtil.arr();
@@ -868,6 +912,16 @@ public final class ActionHandlers {
                 skippedCount++;
                 failedCount++;
                 addSkipped(skipped, cx, cy, "INSUFFICIENT_RESOURCES");
+                break;
+            }
+            ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+            if (!reservation.allowed()) {
+                Jval rejection = ActionThrottle.rejection(reservation);
+                throttleErrorCode = JsonUtil.getString(rejection, "errorCode", "THROTTLED");
+                throttleRetryAfterMs = reservation.retryAfterMs();
+                failedCount++;
+                skippedCount++;
+                addSkipped(skipped, cx, cy, throttleErrorCode);
                 break;
             }
             if (remoteClient) {
@@ -949,6 +1003,13 @@ public final class ActionHandlers {
             res.put("errorCode", "LINE_PARTIALLY_FAILED");
             res.put("errorMessage", "部分路径点未通过建造校验或读回确认；详见 skipped。");
         }
+        if (throttleErrorCode != null) {
+            res.put("errorCode", throttleErrorCode);
+            res.put("errorMessage", "操作节流已停止本次 place_line，后续路径点未提交。");
+            if ("THROTTLED".equals(throttleErrorCode)) res.put("retryAfterMs", throttleRetryAfterMs);
+            res.put("executed", acceptedCount > 0);
+            res.put("partial", acceptedCount > 0);
+        }
         return res;
     }
 
@@ -987,10 +1048,12 @@ public final class ActionHandlers {
         int queuedCount = 0;
         int failedCount = 0;
         boolean outcomeUnknown = false;
+        String throttleErrorCode = null;
+        long throttleRetryAfterMs = 0;
         Jval removed = JsonUtil.arr();
         Jval queued = JsonUtil.arr();
 
-        for (int ty = y; ty < y + height; ty++) {
+        outer: for (int ty = y; ty < y + height; ty++) {
             for (int tx = x; tx < x + width; tx++) {
                 Tile tile = Vars.world.tile(tx, ty);
                 if (tile == null || tile.build == null) continue;
@@ -1009,6 +1072,15 @@ public final class ActionHandlers {
                 int bx = b.tileX();
                 int by = b.tileY();
 
+                ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+                if (!reservation.allowed()) {
+                    Jval rejection = ActionThrottle.rejection(reservation);
+                    throttleErrorCode = JsonUtil.getString(rejection, "errorCode", "THROTTLED");
+                    throttleRetryAfterMs = reservation.retryAfterMs();
+                    failedCount++;
+                    break outer;
+                }
+
                 if (remoteClient) {
                     playerUnit.addBuild(new BuildPlan(bx, by));
                     acceptedCount++;
@@ -1022,9 +1094,9 @@ public final class ActionHandlers {
                     continue;
                 }
 
-                acceptedCount++;
                 try {
                     Call.deconstructFinish(b.tile, oldBlock, null);
+                    acceptedCount++;
                 } catch (RuntimeException e) {
                     failedCount++;
                     outcomeUnknown = true;
@@ -1092,6 +1164,13 @@ public final class ActionHandlers {
             res.put("errorCode", "DECONSTRUCT_PARTIALLY_FAILED");
             res.put("errorMessage", "部分拆除目标未能通过阵营/可拆除校验或读回确认。");
         }
+        if (throttleErrorCode != null) {
+            res.put("errorCode", throttleErrorCode);
+            res.put("errorMessage", "操作节流已停止本次 deconstruct_area，后续目标未提交。");
+            if ("THROTTLED".equals(throttleErrorCode)) res.put("retryAfterMs", throttleRetryAfterMs);
+            res.put("executed", acceptedCount > 0);
+            res.put("partial", acceptedCount > 0);
+        }
         return res;
     }
 
@@ -1114,6 +1193,8 @@ public final class ActionHandlers {
             new OperationTracker.Target(x, y, b.block.name, "team=" + b.team.name),
             1
         );
+        ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+        if (!reservation.allowed()) return throttleFailure(operationId, reservation);
         try {
             if (ClientPlayerHandlers.isRemoteClientMode()) {
                 try {
@@ -1204,6 +1285,8 @@ public final class ActionHandlers {
             );
         }
 
+        ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+        if (!reservation.allowed()) return ActionThrottle.rejection(reservation);
         logicBuild.updateCode(code);
         logicBuild.configureAny(logicBuild.config());
 
@@ -1276,6 +1359,8 @@ public final class ActionHandlers {
             }
         }
 
+        ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+        if (!reservation.allowed()) return ActionThrottle.rejection(reservation);
         String name = customName.isEmpty() ? logicBuild.findLinkName(target.block) : customName;
         logicBuild.links.add(new LogicBlock.LogicLink(target.tileX(), target.tileY(), name, true));
         logicBuild.updateLinks();

@@ -739,10 +739,33 @@ public final class SmartPlannerHandlers {
             int enqueued = 0;
             boolean uncertain = false;
             try {
+                ActionThrottle.Reservation secondReservation = ActionThrottle.global().reserve();
+                if (!secondReservation.allowed()) {
+                    addThrottleRejection(result, secondReservation, 0);
+                    return result;
+                }
                 playerUnit.addBuild(new BuildPlan(
                     pair.x2(), pair.y2(), pair.dir2(), bridge
                 ));
                 if (containsBuildPlan(playerUnit, pair.x2(), pair.y2(), pair.dir2(), bridge)) enqueued++;
+                ActionThrottle.Reservation firstReservation = ActionThrottle.global().reserve();
+                if (!firstReservation.allowed()) {
+                    result.put("enqueuedBridges", enqueued);
+                    result.put("status", "FAILED");
+                    result.put("reason", "THROTTLED");
+                    result.put("partial", enqueued > 0);
+                    addThrottleRejection(result, firstReservation, enqueued);
+                    return result;
+                }
+                ActionThrottle.Reservation configReservation = ActionThrottle.global().reserve();
+                if (!configReservation.allowed()) {
+                    result.put("enqueuedBridges", enqueued);
+                    result.put("status", "FAILED");
+                    result.put("reason", "THROTTLED");
+                    result.put("partial", enqueued > 0);
+                    addThrottleRejection(result, configReservation, enqueued);
+                    return result;
+                }
                 playerUnit.addBuild(new BuildPlan(
                     pair.x1(), pair.y1(), pair.dir1(), bridge, Integer.valueOf(firstCfg)
                 ));
@@ -768,13 +791,29 @@ public final class SmartPlannerHandlers {
         boolean sideEffectOccurred = false;
         boolean uncertain = false;
         try {
+            ActionThrottle.Reservation secondReservation = ActionThrottle.global().reserve();
+            if (!secondReservation.allowed()) {
+                addThrottleRejection(result, secondReservation, 0);
+                return result;
+            }
             if (consume) {
-                core.items.remove(bridge.requirements);
                 core.items.remove(bridge.requirements);
                 sideEffectOccurred = true;
             }
             Call.constructFinish(secondTile, bridge, null, (byte) pair.dir2(), team, null);
             sideEffectOccurred = true;
+            ActionThrottle.Reservation firstReservation = ActionThrottle.global().reserve();
+            if (!firstReservation.allowed()) {
+                result.put("status", "FAILED");
+                result.put("reason", "THROTTLED");
+                result.put("partial", true);
+                result.put("verifiedBridges", matchesPlacedBlock(secondTile, bridge, team, pair.dir2()) ? 1 : 0);
+                addThrottleRejection(result, firstReservation, 1);
+                appendBridgeEndpointRow(endpointRows, bridge, pair.x1(), pair.y1(), pair.x2(), pair.y2(), null, false);
+                appendBridgeEndpointRow(endpointRows, bridge, pair.x2(), pair.y2(), pair.x1(), pair.y1(), null, true);
+                return result;
+            }
+            if (consume) core.items.remove(bridge.requirements);
             Call.constructFinish(firstTile, bridge, null, (byte) pair.dir1(), team, null);
             sideEffectOccurred = true;
         } catch (Throwable failure) {
@@ -792,6 +831,17 @@ public final class SmartPlannerHandlers {
             return result;
         }
 
+        ActionThrottle.Reservation configReservation = ActionThrottle.global().reserve();
+        if (!configReservation.allowed()) {
+            result.put("status", "FAILED");
+            result.put("reason", "THROTTLED");
+            result.put("partial", true);
+            result.put("verifiedBridges", 0);
+            addThrottleRejection(result, configReservation, 2);
+            appendBridgeEndpointRow(endpointRows, bridge, pair.x1(), pair.y1(), pair.x2(), pair.y2(), null, false);
+            appendBridgeEndpointRow(endpointRows, bridge, pair.x2(), pair.y2(), pair.x1(), pair.y1(), null, false);
+            return result;
+        }
         try {
             firstTile.build.configureAny(Integer.valueOf(firstCfg));
             sideEffectOccurred = true;
@@ -814,6 +864,18 @@ public final class SmartPlannerHandlers {
         appendBridgeEndpointRow(endpointRows, bridge, pair.x1(), pair.y1(), pair.x2(), pair.y2(), null, false);
         appendBridgeEndpointRow(endpointRows, bridge, pair.x2(), pair.y2(), pair.x1(), pair.y1(), null, false);
         return result;
+    }
+
+    private static void addThrottleRejection(Jval target, ActionThrottle.Reservation reservation, int accepted) {
+        Jval rejection = ActionThrottle.rejection(reservation);
+        String code = JsonUtil.getString(rejection, "errorCode", "THROTTLED");
+        target.put("reason", code);
+        target.put("errorCode", rejection.get("errorCode"));
+        target.put("errorMessage", rejection.get("errorMessage"));
+        if (rejection.has("retryAfterMs")) target.put("retryAfterMs", rejection.get("retryAfterMs"));
+        target.put("acceptedCount", accepted);
+        target.put("executed", accepted > 0);
+        target.put("partial", accepted > 0);
     }
 
     static boolean bridgePairComplete(
@@ -1605,6 +1667,8 @@ public final class SmartPlannerHandlers {
         int failedWrites = 0;
         boolean uncertain = false;
         boolean sideEffectOccurred = false;
+        String throttleErrorCode = null;
+        long throttleRetryAfterMs = 0;
         Set<Long> confirmedCoverage = new HashSet<>(alreadyCovered);
         Map<Long, Integer> executionBelts = new HashMap<>();
         for (long key : connectedBelts) {
@@ -1637,6 +1701,13 @@ public final class SmartPlannerHandlers {
                 );
                 applied.put("mergedToBelt", plan.merging());
                 routesArray.add(applied);
+                if (applied.has("errorCode")) {
+                    String code = JsonUtil.getString(applied, "errorCode", "");
+                    if ("THROTTLED".equals(code) || "THROTTLE_CONFIG_INVALID".equals(code)) {
+                        throttleErrorCode = code;
+                        throttleRetryAfterMs = JsonUtil.getInt(applied, "retryAfterMs", 0);
+                    }
+                }
                 enqueuedBelts += applied.getInt("enqueuedBelts", 0);
                 enqueuedJunctions += applied.getInt("enqueuedJunctions", 0);
                 verifiedBelts += applied.getInt("verifiedBelts", 0);
@@ -1668,6 +1739,13 @@ public final class SmartPlannerHandlers {
                 bridgeApplied.put("y2", pair.y2());
                 bridgeApplied.put("purpose", pair.purpose());
                 bridgeResultsArray.add(bridgeApplied);
+                if (bridgeApplied.has("errorCode")) {
+                    String code = JsonUtil.getString(bridgeApplied, "errorCode", "");
+                    if ("THROTTLED".equals(code) || "THROTTLE_CONFIG_INVALID".equals(code)) {
+                        throttleErrorCode = code;
+                        throttleRetryAfterMs = JsonUtil.getInt(bridgeApplied, "retryAfterMs", 0);
+                    }
+                }
                 enqueuedBridges += bridgeApplied.getInt("enqueuedBridges", 0);
                 verifiedBridges += bridgeApplied.getInt("verifiedBridges", 0);
                 if ("QUEUED".equals(bridgeApplied.getString("status", ""))
@@ -1686,6 +1764,17 @@ public final class SmartPlannerHandlers {
             if (failedWrites > 0) break;
 
             try {
+                if (!remoteClient && consume && !core.items.has(drill.requirements)) {
+                    failedWrites++;
+                    break;
+                }
+                ActionThrottle.Reservation drillReservation = ActionThrottle.global().reserve();
+                if (!drillReservation.allowed()) {
+                    throttleErrorCode = JsonUtil.getString(ActionThrottle.rejection(drillReservation), "errorCode", "THROTTLED");
+                    throttleRetryAfterMs = drillReservation.retryAfterMs();
+                    failedWrites++;
+                    break;
+                }
                 if (remoteClient) {
                     playerUnit.addBuild(new BuildPlan(plan.x(), plan.y(), 0, drill));
                     if (!containsBuildPlan(playerUnit, plan.x(), plan.y(), 0, drill)) {
@@ -1695,10 +1784,6 @@ public final class SmartPlannerHandlers {
                     enqueuedDrills++;
                 } else {
                     if (consume) {
-                        if (!core.items.has(drill.requirements)) {
-                            failedWrites++;
-                            break;
-                        }
                         core.items.remove(drill.requirements);
                         sideEffectOccurred = true;
                     }
@@ -1797,6 +1882,16 @@ public final class SmartPlannerHandlers {
         result.put("plannedTargetConnectionProven", plannedTargetConnectionProven);
         result.put("targetConnectedClaim", targetConnectedClaim(plannedTargetConnectionProven, status));
         result.put("continuousFlowProven", false);
+        if (throttleErrorCode != null) {
+            int accepted = enqueuedDrills + enqueuedBridges + enqueuedBelts + enqueuedJunctions
+                + verifiedDrills + verifiedBridges + verifiedBelts + verifiedJunctions;
+            result.put("errorCode", throttleErrorCode);
+            result.put("errorMessage", "操作节流已停止 auto_mine_vein，后续写入未提交。");
+            if ("THROTTLED".equals(throttleErrorCode)) result.put("retryAfterMs", throttleRetryAfterMs);
+            result.put("acceptedCount", accepted);
+            result.put("executed", accepted > 0);
+            result.put("partial", accepted > 0);
+        }
         return result;
     }
 
@@ -3138,6 +3233,8 @@ public final class SmartPlannerHandlers {
         int skipped = 0;
         boolean uncertain = false;
         boolean sideEffectOccurred = false;
+        String throttleErrorCode = null;
+        long throttleRetryAfterMs = 0;
 
         // 路径按物物流向保存，施工按逆拓扑顺序从接收端回到钻头。
         for (int i = path.size() - 1; i >= 0; i--) {
@@ -3181,6 +3278,13 @@ public final class SmartPlannerHandlers {
                     break;
                 }
                 try {
+                    ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+                    if (!reservation.allowed()) {
+                        throttleErrorCode = JsonUtil.getString(ActionThrottle.rejection(reservation), "errorCode", "THROTTLED");
+                        throttleRetryAfterMs = reservation.retryAfterMs();
+                        skipped++;
+                        break;
+                    }
                     if (budget != null) deductRequirements(budget, placeBlock.requirements);
                     playerUnit.addBuild(new BuildPlan(n.x, n.y, n.dir, placeBlock));
                     if (containsBuildPlan(playerUnit, n.x, n.y, n.dir, placeBlock)) {
@@ -3211,6 +3315,13 @@ public final class SmartPlannerHandlers {
                 continue;
             }
             if (consume && !core.items.has(placeBlock.requirements)) {
+                skipped++;
+                break;
+            }
+            ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+            if (!reservation.allowed()) {
+                throttleErrorCode = JsonUtil.getString(ActionThrottle.rejection(reservation), "errorCode", "THROTTLED");
+                throttleRetryAfterMs = reservation.retryAfterMs();
                 skipped++;
                 break;
             }
@@ -3251,11 +3362,21 @@ public final class SmartPlannerHandlers {
         } else {
             status = uncertain ? "UNKNOWN" : "FAILED";
         }
-        return summarizePath(path, belt.name, status, plannedBelts, plannedJunctions,
+        Jval result = summarizePath(path, belt.name, status, plannedBelts, plannedJunctions,
             enqueuedBelts, enqueuedJunctions, verifiedBelts, verifiedJunctions,
             remoteClient, skipped,
             partialFailureStatus(status, sideEffectOccurred,
                 enqueuedBelts + enqueuedJunctions, verifiedBelts + verifiedJunctions));
+        if (throttleErrorCode != null) {
+            int accepted = enqueuedBelts + enqueuedJunctions + verifiedBelts + verifiedJunctions;
+            result.put("errorCode", throttleErrorCode);
+            result.put("errorMessage", "操作节流已停止本次路径写入，后续路径点未提交。");
+            if ("THROTTLED".equals(throttleErrorCode)) result.put("retryAfterMs", throttleRetryAfterMs);
+            result.put("acceptedCount", accepted);
+            result.put("executed", accepted > 0);
+            result.put("partial", accepted > 0);
+        }
+        return result;
     }
 
     private static Jval summarizePath(

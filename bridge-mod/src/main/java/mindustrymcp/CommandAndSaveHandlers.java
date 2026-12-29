@@ -151,6 +151,8 @@ public final class CommandAndSaveHandlers {
 
         int placed = 0;
         int skipped = 0;
+        String throttleErrorCode = null;
+        long throttleRetryAfterMs = 0;
         Jval skippedArr = JsonUtil.arr();
 
         for (Schematic.Stile st : schem.tiles) {
@@ -183,6 +185,13 @@ public final class CommandAndSaveHandlers {
                 continue;
             }
             if (remoteClient) {
+                ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+                if (!reservation.allowed()) {
+                    throttleErrorCode = JsonUtil.getString(ActionThrottle.rejection(reservation), "errorCode", "THROTTLED");
+                    throttleRetryAfterMs = reservation.retryAfterMs();
+                    skipped++;
+                    break;
+                }
                 playerUnit.addBuild(new mindustry.entities.units.BuildPlan(tx, ty, st.rotation, st.block, st.config));
                 placed++;
                 continue;
@@ -198,6 +207,13 @@ public final class CommandAndSaveHandlers {
                     skippedArr.add(sObj);
                 }
                 continue;
+            }
+            ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
+            if (!reservation.allowed()) {
+                throttleErrorCode = JsonUtil.getString(ActionThrottle.rejection(reservation), "errorCode", "THROTTLED");
+                throttleRetryAfterMs = reservation.retryAfterMs();
+                skipped++;
+                break;
             }
             if (consume) {
                 core.items.remove(st.block.requirements);
@@ -217,6 +233,14 @@ public final class CommandAndSaveHandlers {
         res.put("placedCount", placed);
         res.put("skippedCount", skipped);
         res.put("skippedSample", skippedArr);
+        if (throttleErrorCode != null) {
+            res.put("errorCode", throttleErrorCode);
+            res.put("errorMessage", "操作节流已停止本次 place_schematic，后续蓝图项未提交。");
+            if ("THROTTLED".equals(throttleErrorCode)) res.put("retryAfterMs", throttleRetryAfterMs);
+            res.put("executed", placed > 0);
+            res.put("acceptedCount", placed);
+            res.put("partial", placed > 0);
+        }
         return res;
     }
 
