@@ -221,7 +221,7 @@
         {
           "cardId": "LOG-02-01",
           "title": "梳状采矿连通与建造回执真实性",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/production-mine-routing-plan.md",
           "dependsOn": [
             "LOG-01-02"
@@ -268,13 +268,31 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "t3-thread:mcp:launch:78e4a7141d73d82f3d3dd45a6bcb639a60315204d16e085963efde303a3bf935",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-log-02-01-mine-routi-d970d15be8d8c391",
-            "branch": "t3/log-02-01-mine-routing"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "7d0b0541542408ce3d4ae5eaff4b29592117c805",
+            "commits": [
+              "560f48f498a2b4d1797286dc64834ef4f97c3ce0",
+              "7d0b0541542408ce3d4ae5eaff4b29592117c805"
+            ],
+            "checks": [
+              {
+                "command": "gradle --offline --no-daemon check jar (main-verify, mineRoutingSelfCheck 27/27 + tmiSelfCheck)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "cd mcp-server && npm run typecheck && npm run build && npm test (17/17)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/production-mine-routing-gate2.md",
+              "docs/plans/draft/production-mine-routing-plan.md"
+            ]
           },
-          "startedAt": "2026-12-29T03:13:43.576072Z",
-          "evidence": null,
           "blocker": null
         }
       ]
