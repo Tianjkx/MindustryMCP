@@ -1,5 +1,12 @@
 package mindustrymcp;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 /** 覆盖采矿路由的纯逻辑合同，不启动游戏或读取用户存档。 */
 public final class SmartPlannerHandlersSelfCheck {
     private int checks;
@@ -49,8 +56,100 @@ public final class SmartPlannerHandlersSelfCheck {
         check(!SmartPlannerHandlers.stableConveyorInput(0, 2), "反向传送带不能作为静态接收边");
         check(!SmartPlannerHandlers.stableConveyorInput(1, 0), "侧向传入不能作为稳定静态接收边");
 
+        Set<Long> targetCluster = Set.of(
+            SmartPlannerHandlers.packPos(4, 7),
+            SmartPlannerHandlers.packPos(5, 7),
+            SmartPlannerHandlers.packPos(6, 7)
+        );
+        Set<Long> plannedCoverage = new HashSet<>();
+        SmartPlannerHandlers.mergeClusterCoverage(plannedCoverage, targetCluster, Set.of(
+            SmartPlannerHandlers.packPos(5, 7),
+            SmartPlannerHandlers.packPos(7, 8)
+        ));
+        check(plannedCoverage.equals(Set.of(SmartPlannerHandlers.packPos(5, 7))),
+            "斜向相邻但不连通的异簇矿格不能进入覆盖分子");
+        SmartPlannerHandlers.mergeClusterCoverage(plannedCoverage, targetCluster, Set.of(
+            SmartPlannerHandlers.packPos(5, 7), SmartPlannerHandlers.packPos(6, 7)
+        ));
+        SmartPlannerHandlers.mergeClusterCoverage(plannedCoverage, targetCluster, Set.of(
+            SmartPlannerHandlers.packPos(4, 7), SmartPlannerHandlers.packPos(5, 7)
+        ));
+        check(plannedCoverage.size() == 3, "重叠钻头覆盖必须按目标矿格去重且不超过矿簇分母");
+
+        Map<Integer, List<Integer>> exactly400 = lineGraph(400);
+        SmartPlannerHandlers.BoundedScan<Integer> exactScan = SmartPlannerHandlers.boundedBfs(
+            0, 400, exactly400::containsKey, exactly400::get
+        );
+        check(exactScan.nodes().size() == 400, "恰好 400 格矿簇必须完整扫描");
+        check(!exactScan.truncated() && exactScan.scannedLimit() == 400,
+            "恰好 400 格矿簇不能误报截断且必须报告扫描上限");
+        Map<Integer, List<Integer>> moreThan400 = lineGraph(401);
+        SmartPlannerHandlers.BoundedScan<Integer> truncatedScan = SmartPlannerHandlers.boundedBfs(
+            0, 400, moreThan400::containsKey, moreThan400::get
+        );
+        check(truncatedScan.nodes().size() == 400 && truncatedScan.truncated(),
+            "超过 400 格的矿簇必须在 400 格处标记截断");
+
+        check("".equals(SmartPlannerHandlers.bridgePreflightReason(
+            4, 7, 8, 7, 12, true, true, true, true
+        )), "合法同轴桥端应通过静态预检");
+        check("BRIDGE_NOT_ALIGNED".equals(SmartPlannerHandlers.bridgePreflightReason(
+            4, 7, 8, 8, 12, true, true, true, true
+        )), "错轴桥端必须拒绝");
+        check("BRIDGE_OUT_OF_RANGE".equals(SmartPlannerHandlers.bridgePreflightReason(
+            4, 7, 18, 7, 12, true, true, true, true
+        )), "超距桥端必须拒绝");
+        check("BRIDGE_ENDPOINT_BLOCKED".equals(SmartPlannerHandlers.bridgePreflightReason(
+            4, 7, 8, 7, 12, true, false, true, true
+        )), "被障碍或占位挡住的桥端必须拒绝");
+        check("INSUFFICIENT_BUDGET".equals(SmartPlannerHandlers.bridgePreflightReason(
+            4, 7, 8, 7, 12, true, true, false, true
+        )), "桥端资源不足时必须拒绝");
+        check("WORLD_CHANGED".equals(SmartPlannerHandlers.bridgePreflightReason(
+            4, 7, 8, 7, 12, true, true, true, false
+        )), "预检与施工间世界状态变化时必须拒绝");
+        check(SmartPlannerHandlers.bridgeDirectionsValid(4, 7, 8, 7, 0, 2),
+            "桥端旋转必须分别朝向配对端点");
+        check(!SmartPlannerHandlers.bridgeDirectionsValid(4, 7, 8, 7, 2, 0),
+            "桥端方向错误时必须拒绝配置");
+        check(SmartPlannerHandlers.bridgeNeighborDirectionValid(0, 1),
+            "桥轴与进出料方向相异时应允许连接相邻设备");
+        check(!SmartPlannerHandlers.bridgeNeighborDirectionValid(0, 0),
+            "桥轴与进出料方向重合时必须拒绝以免原版接收校验失败");
+        check(SmartPlannerHandlers.normalizedBridgeCfg(-1) == null,
+            "孤立未链接桥的 cfg 必须规范化为 null");
+        check(SmartPlannerHandlers.bridgePairComplete(false, true, 11, 11, true, 22, 22, true) == false,
+            "只有一端建成的孤立桥不能报告完成");
+        check(!SmartPlannerHandlers.bridgeLinkVerified(11, 12, true),
+            "桥配置回读目标错误时不能报告链接完成");
+        check(!SmartPlannerHandlers.bridgeLinkVerified(11, 11, false),
+            "linkValid=false 时不能报告链接完成");
+        check("auto".equals(SmartPlannerHandlers.normalizeMineLayout("comb")),
+            "既有 comb 布局别名必须兼容映射到 auto");
+        check("auto".equals(SmartPlannerHandlers.normalizeMineLayout("auto")),
+            "auto 默认布局必须保持可用");
+        check("comb-v-sandwich".equals(SmartPlannerHandlers.normalizeMineLayout("comb-v-sandwich")),
+            "显式纵向梳状布局必须保留");
+        check("comb-h-sandwich".equals(SmartPlannerHandlers.normalizeMineLayout("comb-h-sandwich")),
+            "显式横向梳状布局必须保留");
+        check("bridge-lattice-2x2".equals(SmartPlannerHandlers.normalizeMineLayout("bridge-lattice-2x2")),
+            "显式 2x2 桥阵布局必须保留");
+        check(SmartPlannerHandlers.normalizeMineLayout("unsupported") == null,
+            "未知 layout 必须拒绝而不能静默回退");
+
         if (checks == 0) throw new IllegalStateException("自检没有执行任何断言");
         System.out.println("MINE_ROUTING_SELF_CHECK_OK cases=" + checks);
+    }
+
+    private Map<Integer, List<Integer>> lineGraph(int size) {
+        Map<Integer, List<Integer>> graph = new HashMap<>();
+        for (int node = 0; node < size; node++) {
+            List<Integer> neighbors = new ArrayList<>(2);
+            if (node > 0) neighbors.add(node - 1);
+            if (node + 1 < size) neighbors.add(node + 1);
+            graph.put(node, neighbors);
+        }
+        return graph;
     }
 
     private void check(boolean condition, String message) {

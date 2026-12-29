@@ -170,6 +170,16 @@ async function main() {
     mcpClient = new Client({ name: "verify-mine-routing", version: "0.1.0" });
     await mcpClient.connect(mcpTransport);
 
+    const exposedTools = (await mcpClient.listTools()).tools ?? [];
+    assert.equal(exposedTools.length, 84, "增加 layout 参数不能改变公开工具总数");
+    const autoMineTool = exposedTools.find((tool) => tool.name === "auto_mine_vein");
+    assert.ok(autoMineTool, "auto_mine_vein 必须保持公开");
+    assert.deepEqual(
+      autoMineTool.inputSchema?.properties?.layout?.enum,
+      ["auto", "comb-v-sandwich", "comb-h-sandwich", "bridge-lattice-2x2"],
+      "layout 必须公开四个已签核枚举值",
+    );
+
     const mapsResult = await callJson(mcpClient, "list_maps", { filter: "default" });
     const map = mapsResult.maps?.find((candidate) => candidate.supportsSurvival && candidate.custom === false);
     assert.ok(map, "隔离 JAR 没有可用于生存模式的内置地图");
@@ -245,9 +255,42 @@ async function main() {
     const overview = await callJson(mcpClient, "get_map_overview");
     const copperCluster = overview.oreClusters?.copper?.[0];
     let autoMineStatus = "NOT_RUN";
+    let bridgeMineSummary = "NOT_RUN";
     if (copperCluster) {
+      const bridgeMine = await callJson(mcpClient, "auto_mine_vein", {
+        ore: "copper",
+        layout: "bridge-lattice-2x2",
+        maxDrills: 1,
+        minCoverage: 1,
+        fillCluster: true,
+        mergeToBelt: true,
+        connectToCore: true,
+        centerX: copperCluster.centerX,
+        centerY: copperCluster.centerY,
+        searchRadius: 12,
+      });
+      bridgeMineSummary = `${bridgeMine.status}/${bridgeMine.reason ?? ""} plannedPairs=${bridgeMine.plannedBridgePairs ?? 0} plannedBridges=${bridgeMine.plannedBridges ?? 0} enqueued=${bridgeMine.enqueuedBridges ?? 0} verified=${bridgeMine.verifiedBridges ?? 0}`;
+      assert.ok(["QUEUED", "COMPLETED", "FAILED", "UNKNOWN"].includes(bridgeMine.status),
+        "桥阵必须返回明确的施工状态");
+      assert.equal(typeof bridgeMine.partial, "boolean", "桥阵必须明确报告已知部分副作用");
+      assert.equal(bridgeMine.clusterScannedLimit, 400, "桥阵也必须使用同簇 BFS 上限");
+      assert.ok(bridgeMine.coveredOreTiles >= 0 && bridgeMine.coveredOreTiles <= bridgeMine.clusterOreTiles,
+        "桥阵覆盖数不得超过同一目标矿簇分母");
+      if (bridgeMine.status === "COMPLETED") {
+        assert.equal(bridgeMine.placedBridges, bridgeMine.verifiedBridges,
+          "COMPLETED 只允许报告已读回的桥端");
+        assert.equal(bridgeMine.verifiedBridges, bridgeMine.plannedBridges,
+          "桥阵完成必须读回每个规划桥端");
+        assert.ok((bridgeMine.bridgeEndpoints ?? []).every((endpoint) => endpoint.linkValid === true),
+          "桥阵完成必须逐端读回有效 linkValid");
+      } else if (bridgeMine.status === "QUEUED") {
+        assert.equal(bridgeMine.enqueuedBridges, bridgeMine.plannedBridges,
+          "桥阵入队必须包含成对配置的所有桥端计划");
+      }
+
       const autoMine = await callJson(mcpClient, "auto_mine_vein", {
         ore: "copper",
+        layout: "auto",
         maxDrills: 1,
         minCoverage: 1,
         fillCluster: false,
@@ -262,6 +305,10 @@ async function main() {
       assert.equal(autoMine.plannedTargetConnectionProven, false, "connectToCore=false 不能声称目标连接已证明");
       assert.equal(autoMine.targetConnectedClaim, false, "connectToCore=false 不能声明目标已连接");
       assert.equal(autoMine.coveredOreTiles, autoMine.plannedCoveredOreTiles, "coveredOreTiles 必须保持规划覆盖兼容别名语义");
+      assert.equal(typeof autoMine.clusterTruncated, "boolean", "必须报告目标矿簇 BFS 是否截断");
+      assert.equal(autoMine.clusterScannedLimit, 400, "目标矿簇扫描上限必须固定为 400 格");
+      assert.ok(autoMine.coveredOreTiles >= 0 && autoMine.coveredOreTiles <= autoMine.clusterOreTiles,
+        "覆盖分子必须来自目标 BFS 矿簇并且不大于同一分母");
       if (autoMine.status === "COMPLETED") {
         assert.equal(autoMine.placedDrills, autoMine.verifiedDrills, "placedDrills 必须等于本次读回确认数");
         assert.ok(autoMine.verifiedDrills > 0, "本地采矿施工应读回至少一台钻头");
@@ -270,7 +317,7 @@ async function main() {
       }
     }
 
-    console.log(`MINE_ROUTING_SERVER_VERIFY_OK gamePort=${gamePort} bridgePort=${bridgePort} map=${JSON.stringify(map.name)} preview=${preview.status} completed=${completedRoute.status} rejected=${rejectedRoute.status}/${rejectedRoute.reason} autoMine=${autoMineStatus} saveBytes=${saveStat.size}`);
+    console.log(`MINE_ROUTING_SERVER_VERIFY_OK gamePort=${gamePort} bridgePort=${bridgePort} map=${JSON.stringify(map.name)} preview=${preview.status} completed=${completedRoute.status} rejected=${rejectedRoute.status}/${rejectedRoute.reason} bridgeMine=${bridgeMineSummary} autoMine=${autoMineStatus} saveBytes=${saveStat.size}`);
   } catch (error) {
     console.error("MINE_ROUTING_SERVER_VERIFY_FAILED", error?.stack ?? error);
     if (serverOutput) console.error("隔离服务端末尾日志:\n" + serverOutput);

@@ -22,7 +22,11 @@ test("采矿与布线工具 schema 和提示遵守状态回执合同", async (t)
   assert.ok(route, "MCP 必须注册 route_conveyor");
   assert.ok(mine, "MCP 必须注册 auto_mine_vein");
   assert.equal(route.inputSchema.properties.dryRun.type, "boolean");
-  assert.equal("layout" in mine.inputSchema.properties, false, "auto_mine_vein 不应暴露 schema 外的 layout 参数");
+  assert.deepEqual(
+    mine.inputSchema.properties.layout.enum,
+    ["auto", "comb-v-sandwich", "comb-h-sandwich", "bridge-lattice-2x2"],
+    "auto_mine_vein.layout 只暴露已签核的四个布局值",
+  );
   assert.equal("dryRun" in mine.inputSchema.properties, false, "auto_mine_vein 不应新增预览参数");
   for (const status of ["PREVIEW", "QUEUED", "COMPLETED", "FAILED", "UNKNOWN"]) {
     assert.ok(route.description.includes(status), `route_conveyor 描述缺少 ${status}`);
