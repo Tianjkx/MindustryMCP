@@ -48,6 +48,8 @@ public final class SmartPlannerHandlers {
     private static final int MAX_BRIDGE_ROUTE_CANDIDATES = 96;
     private static final int MAX_BRIDGE_ROUTE_SEEDS = 16;
     private static final int MAX_BRIDGE_CHAIN_HOPS = 8;
+    private static final int MAX_MERGE_TARGETS = 16;
+    private static final int MAX_BRIDGE_MERGE_TARGETS = 4;
 
     enum SearchStatus {
         FOUND,
@@ -73,8 +75,16 @@ public final class SmartPlannerHandlers {
         int dir1,
         int dir2,
         int sourceInputDir,
-        int endOutputDir
-    ) {}
+        int endOutputDir,
+        String purpose
+    ) {
+        BridgePair(
+            int x1, int y1, int x2, int y2, int dir1, int dir2,
+            int sourceInputDir, int endOutputDir
+        ) {
+            this(x1, y1, x2, y2, dir1, dir2, sourceInputDir, endOutputDir, "");
+        }
+    }
     private record BridgeChainState(List<BridgePair> pairs, Set<Long> endpointCells) {}
     private record BridgeChainKey(
         int firstX,
@@ -96,6 +106,109 @@ public final class SmartPlannerHandlers {
         boolean merging,
         List<BridgePair> bridges
     ) {}
+
+    private record NetworkScan(
+        DirectedLogisticsGraph graph,
+        Set<Long> targetReachable,
+        Set<Long> mergeTargets
+    ) {}
+
+    static record RouteCost(
+        int newOreCoverage,
+        int damagedOreCoverage,
+        int bridgeEndpoints,
+        int newLogisticsBlocks,
+        String coordinateOrder
+    ) {}
+
+    private record RouteChoice(
+        List<Node> path,
+        List<BridgePair> bridges,
+        boolean merging,
+        RouteCost cost
+    ) {}
+
+    /** 全局有向物流图。边方向始终表示物品实际流向。 */
+    static final class DirectedLogisticsGraph {
+        private final Map<Long, Set<Long>> outgoing = new HashMap<>();
+
+        void addEdge(long from, long to) {
+            outgoing.computeIfAbsent(from, ignored -> new HashSet<>()).add(to);
+            outgoing.computeIfAbsent(to, ignored -> new HashSet<>());
+        }
+
+        boolean addEdgeWithoutCycle(long from, long to) {
+            if (outgoing.getOrDefault(from, Set.of()).contains(to)) return true;
+            if (from == to || canReach(outgoing, to, from)) return false;
+            addEdge(from, to);
+            return true;
+        }
+
+        DirectedLogisticsGraph copy() {
+            DirectedLogisticsGraph copy = new DirectedLogisticsGraph();
+            for (Map.Entry<Long, Set<Long>> entry : outgoing.entrySet()) {
+                copy.outgoing.put(entry.getKey(), new HashSet<>(entry.getValue()));
+            }
+            return copy;
+        }
+
+        Set<Long> nodesReaching(long target) {
+            Map<Long, Set<Long>> incoming = new HashMap<>();
+            for (Map.Entry<Long, Set<Long>> entry : outgoing.entrySet()) {
+                for (long next : entry.getValue()) {
+                    incoming.computeIfAbsent(next, ignored -> new HashSet<>()).add(entry.getKey());
+                }
+            }
+            Set<Long> reached = new HashSet<>();
+            java.util.ArrayDeque<Long> queue = new java.util.ArrayDeque<>();
+            reached.add(target);
+            queue.add(target);
+            while (!queue.isEmpty()) {
+                long current = queue.removeFirst();
+                for (long previous : incoming.getOrDefault(current, Set.of())) {
+                    if (reached.add(previous)) queue.addLast(previous);
+                }
+            }
+            reached.remove(target);
+            return reached;
+        }
+    }
+
+    /** 兼容 skippedCount，同时保留每种规划跳过和施工失败的数量。 */
+    static final class SkipDiagnostics {
+        private int belowCoverageThreshold;
+        private int noNewCoverage;
+        private int occupancyConflict;
+        private int noFeasibleRoute;
+        private int insufficientBudget;
+
+        void belowCoverageThreshold() { belowCoverageThreshold++; }
+        void noNewCoverage() { noNewCoverage++; }
+        void occupancyConflict() { occupancyConflict++; }
+        void noFeasibleRoute() { noFeasibleRoute++; }
+        void insufficientBudget() { insufficientBudget++; }
+
+        int planningSkippedCount() {
+            return belowCoverageThreshold + noNewCoverage + occupancyConflict + noFeasibleRoute + insufficientBudget;
+        }
+
+        int skippedCount(int executionFailures) {
+            return planningSkippedCount() + executionFailures;
+        }
+
+        Jval toJson(int executionFailures) {
+            Jval result = JsonUtil.obj();
+            result.put("belowCoverageThreshold", belowCoverageThreshold);
+            result.put("noNewCoverage", noNewCoverage);
+            result.put("occupancyConflict", occupancyConflict);
+            result.put("noFeasibleRoute", noFeasibleRoute);
+            result.put("insufficientBudget", insufficientBudget);
+            result.put("planningSkippedCount", planningSkippedCount());
+            result.put("executionFailedCount", executionFailures);
+            result.put("skippedCount", skippedCount(executionFailures));
+            return result;
+        }
+    }
 
     static record BoundedScan<T>(Set<T> nodes, boolean truncated, int scannedLimit) {}
 
@@ -162,6 +275,57 @@ public final class SmartPlannerHandlers {
         return direction >= 0 && (dir1 & 3) == direction && (dir2 & 3) == ((direction + 2) & 3);
     }
 
+    static int bridgeConfig(int x, int y) {
+        return Point2.pack(x, y);
+    }
+
+    static int compareRouteCosts(RouteCost first, RouteCost second) {
+        int compared = Integer.compare(second.newOreCoverage(), first.newOreCoverage());
+        if (compared != 0) return compared;
+        compared = Integer.compare(first.damagedOreCoverage(), second.damagedOreCoverage());
+        if (compared != 0) return compared;
+        compared = Integer.compare(first.bridgeEndpoints(), second.bridgeEndpoints());
+        if (compared != 0) return compared;
+        compared = Integer.compare(first.newLogisticsBlocks(), second.newLogisticsBlocks());
+        if (compared != 0) return compared;
+        return first.coordinateOrder().compareTo(second.coordinateOrder());
+    }
+
+    static boolean wouldCreateDirectedCycle(Map<Long, Set<Long>> graph, long from, long to) {
+        return from == to || canReach(graph, to, from);
+    }
+
+    private static boolean canReach(Map<Long, Set<Long>> graph, long start, long goal) {
+        if (start == goal) return true;
+        Set<Long> visited = new HashSet<>();
+        java.util.ArrayDeque<Long> queue = new java.util.ArrayDeque<>();
+        visited.add(start);
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            long current = queue.removeFirst();
+            for (long next : graph.getOrDefault(current, Set.of())) {
+                if (next == goal) return true;
+                if (visited.add(next)) queue.addLast(next);
+            }
+        }
+        return false;
+    }
+
+    static int uniqueBridgeEndpointCount(List<BridgePair> pairs) {
+        Set<Long> endpoints = new HashSet<>();
+        if (pairs == null) return 0;
+        for (BridgePair pair : pairs) {
+            endpoints.add(packPos(pair.x1(), pair.y1()));
+            endpoints.add(packPos(pair.x2(), pair.y2()));
+        }
+        return endpoints.size();
+    }
+
+    static <T> T firstFeasibleCandidate(Iterable<T> candidates, Predicate<T> feasible) {
+        for (T candidate : candidates) if (feasible.test(candidate)) return candidate;
+        return null;
+    }
+
     static boolean bridgeNeighborDirectionValid(int linkDirection, int neighborDirection) {
         return linkDirection >= 0 && neighborDirection >= 0 && (linkDirection & 3) != (neighborDirection & 3);
     }
@@ -196,7 +360,14 @@ public final class SmartPlannerHandlers {
     private static BridgePair withBridgeEndOutput(BridgePair pair, int direction) {
         return new BridgePair(
             pair.x1(), pair.y1(), pair.x2(), pair.y2(), pair.dir1(), pair.dir2(),
-            pair.sourceInputDir(), direction
+            pair.sourceInputDir(), direction, pair.purpose()
+        );
+    }
+
+    private static BridgePair withBridgePurpose(BridgePair pair, String purpose) {
+        return new BridgePair(
+            pair.x1(), pair.y1(), pair.x2(), pair.y2(), pair.dir1(), pair.dir2(),
+            pair.sourceInputDir(), pair.endOutputDir(), purpose
         );
     }
 
@@ -281,7 +452,7 @@ public final class SmartPlannerHandlers {
         result.put("enqueuedBridges", 0);
         result.put("verifiedBridges", 0);
 
-        int firstCfg = Point2.pack(pair.x2(), pair.y2());
+        int firstCfg = bridgeConfig(pair.x2(), pair.y2());
         Tile firstTile = Vars.world.tile(pair.x1(), pair.y1());
         Tile secondTile = Vars.world.tile(pair.x2(), pair.y2());
         boolean firstAvailable = bridgeEndpointAvailable(
@@ -761,6 +932,11 @@ public final class SmartPlannerHandlers {
             coveredOreTiles, planSites, targetX, targetY, minCoverage, maxDrills,
             mergeToBelt, connectToCore, remoteClient, godMode, fillCluster, layoutMode, bridgeBlock
         );
+        if (!result.has("plannedDrills")) result.put("plannedDrills", 0);
+        if (!result.has("planningSkippedCount")) result.put("planningSkippedCount", 0);
+        if (!result.has("executionFailedCount")) result.put("executionFailedCount", 0);
+        if (!result.has("skippedCount")) result.put("skippedCount", 0);
+        if (!result.has("skipDiagnostics")) result.put("skipDiagnostics", new SkipDiagnostics().toJson(0));
         if (!result.has("clusterOreTiles")) {
             int existingCoverage = coveredOreTiles.size();
             result.put("clusterOreTiles", clusterSize);
@@ -825,7 +1001,14 @@ public final class SmartPlannerHandlers {
         Block bridgeBlock
     ) {
         if (planSites.isEmpty()) {
-            return plannerFailure("NO_VALID_DRILL_SITE", "当前快照中没有合法钻头位置。", "ok");
+            Jval failure = plannerFailure("NO_VALID_DRILL_SITE", "当前快照中没有合法钻头位置。", "ok");
+            SkipDiagnostics emptyDiagnostics = new SkipDiagnostics();
+            failure.put("plannedDrills", 0);
+            failure.put("skippedCount", 0);
+            failure.put("planningSkippedCount", 0);
+            failure.put("executionFailedCount", 0);
+            failure.put("skipDiagnostics", emptyDiagnostics.toJson(0));
+            return failure;
         }
 
         boolean consume = !remoteClient && !godMode && !Vars.state.rules.isInfiniteResources(team);
@@ -833,14 +1016,22 @@ public final class SmartPlannerHandlers {
         ObjectIntMap<Item> budget = new ObjectIntMap<>();
         if (trackBudget) core.items.each((item, amount) -> budget.put(item, amount));
 
-        Set<Long> connectedBelts = connectToCore
-            ? collectTargetConnectedBelts(team, ore, targetX, targetY)
-            : new HashSet<>();
+        NetworkScan network = connectToCore
+            ? collectTargetConnectedNetwork(team, ore, targetX, targetY)
+            : new NetworkScan(new DirectedLogisticsGraph(), new HashSet<>(), new HashSet<>());
+        DirectedLogisticsGraph directedNetwork = network.graph();
+        Set<Long> connectedBelts = new HashSet<>(network.targetReachable());
+        Set<Long> mergeTargets = new HashSet<>(network.mergeTargets());
         Map<Long, Integer> preflightBelts = new HashMap<>();
         for (long key : connectedBelts) {
             Tile tile = Vars.world.tile(unpackX(key), unpackY(key));
             if (tile != null && tile.build != null) {
-                preflightBelts.put(key, tile.build.block instanceof Junction ? -1 : (tile.build.rotation & 3));
+                int direction = tile.build.block instanceof Junction ? -1
+                    : tile.build.block instanceof ItemBridge
+                        ? mergeTargets.contains(key) ? virtualBridgeAxis(tile.build.rotation)
+                            : virtualBridgeReceiverAxis(tile.build.rotation)
+                    : (tile.build.rotation & 3);
+                preflightBelts.put(key, direction);
             }
         }
 
@@ -852,43 +1043,60 @@ public final class SmartPlannerHandlers {
         Set<Long> plannedCoverage = new HashSet<>(alreadyCovered);
         int drillSize = drill.size;
         int offset = -(drillSize - 1) / 2;
-        int skippedCandidates = 0;
+        SkipDiagnostics skipDiagnostics = new SkipDiagnostics();
         String routeFailureReason = "NO_VALID_DRILL_SITE";
         boolean sawRouteFailure = false;
+        List<int[]> orderedSites = new ArrayList<>(planSites);
 
-        for (int[] candidate : planSites) {
-            if (plans.size() >= maxDrills) break;
+        while (plans.size() < maxDrills && !orderedSites.isEmpty()) {
+            orderedSites.sort((first, second) -> {
+                boolean firstEligible = first[2] >= minCoverage;
+                boolean secondEligible = second[2] >= minCoverage;
+                if (firstEligible != secondEligible) return firstEligible ? -1 : 1;
+                if (firstEligible) {
+                    int compared = Integer.compare(
+                        candidateNewCoverage(second, plannedCoverage, cluster, drill, ore),
+                        candidateNewCoverage(first, plannedCoverage, cluster, drill, ore)
+                    );
+                    if (compared != 0) return compared;
+                }
+                int compared = Integer.compare(first[1], second[1]);
+                return compared != 0 ? compared : Integer.compare(first[0], second[0]);
+            });
+            int[] candidate = orderedSites.remove(0);
             int x = candidate[0];
             int y = candidate[1];
             int coverage = candidate[2];
             int minX = x + offset;
             int minY = y + offset;
             if (coverage < minCoverage) {
-                skippedCandidates++;
+                skipDiagnostics.belowCoverageThreshold();
                 continue;
             }
             Set<Long> candidateCoverage = new HashSet<>();
             addDrillCoverage(candidateCoverage, cluster, x, y, drillSize, offset, ore);
             candidateCoverage.removeAll(plannedCoverage);
             if (candidateCoverage.isEmpty()) {
-                skippedCandidates++;
+                skipDiagnostics.noNewCoverage();
                 continue;
             }
             if (overlapsAny(minX, minY, drillSize, reservedDrills) || !Build.validPlace(drill, team, x, y, 0)) {
-                skippedCandidates++;
+                skipDiagnostics.occupancyConflict();
                 continue;
             }
-            boolean overlapsBridge = false;
-            for (int dy = 0; dy < drillSize && !overlapsBridge; dy++) {
+            boolean overlapsPlannedLogistics = false;
+            for (int dy = 0; dy < drillSize && !overlapsPlannedLogistics; dy++) {
                 for (int dx = 0; dx < drillSize; dx++) {
-                    if (plannedBridgeCells.contains(packPos(minX + dx, minY + dy))) {
-                        overlapsBridge = true;
+                    long key = packPos(minX + dx, minY + dy);
+                    if (plannedBridgeCells.contains(key) || plannedBeltCells.contains(key)
+                        || plannedJunctionCells.contains(key)) {
+                        overlapsPlannedLogistics = true;
                         break;
                     }
                 }
             }
-            if (overlapsBridge) {
-                skippedCandidates++;
+            if (overlapsPlannedLogistics) {
+                skipDiagnostics.occupancyConflict();
                 continue;
             }
 
@@ -898,58 +1106,121 @@ public final class SmartPlannerHandlers {
             if (connectToCore && !isDrillAdjacentToConnectedNetwork(
                 minX, minY, drillSize, team, ore, targetX, targetY, connectedBelts, preflightBelts
             )) {
-                int routeX = targetX;
-                int routeY = targetY;
-                if (mergeToBelt && !connectedBelts.isEmpty()) {
-                    int[] nearest = findNearestBeltTarget(x, y, connectedBelts, 12, targetX, targetY);
-                    if (nearest != null) {
-                        routeX = nearest[0];
-                        routeY = nearest[1];
-                        merging = true;
-                    }
-                }
                 List<int[]> routeReservedDrills = new ArrayList<>(reservedDrills);
                 routeReservedDrills.add(new int[]{minX, minY, drillSize});
-                BridgeRoute bridgeRoute = bridgeBlock instanceof ItemBridge bridge
-                    ? findBestDrillBridgeRoute(
-                        minX, minY, drillSize, routeX, routeY, merging, team, ore, belt,
-                        canUseJunction ? junction : null, bridge, routeReservedDrills, preflightBelts,
-                        plannedBridgeCells
-                    )
-                    : null;
-                if (bridgeRoute != null) {
-                    path = bridgeRoute.path();
-                    bridges = bridgeRoute.bridges();
-                    merging = bridgeRoute.merging();
-                } else if (bridgeBlock instanceof ItemBridge) {
-                    routeFailureReason = "BRIDGE_ROUTE_UNAVAILABLE";
-                    sawRouteFailure = true;
-                    skippedCandidates++;
-                    continue;
-                } else {
+                List<int[]> mergeSites = mergeToBelt
+                    ? enumerateMergeTargets(x, y, mergeTargets)
+                    : List.of();
+                List<RouteChoice> ordinaryChoices = new ArrayList<>();
+                SearchStatus lastRouteStatus = SearchStatus.UNREACHABLE;
+                for (int[] mergeSite : mergeSites) {
                     SearchResult route = findBestDrillRoute(
-                        minX, minY, drillSize, routeX, routeY, merging, team, ore, belt,
-                        canUseJunction ? junction : null, reservedDrills, preflightBelts
+                        minX, minY, drillSize, mergeSite[0], mergeSite[1], true, team, ore, belt,
+                        canUseJunction ? junction : null, routeReservedDrills, preflightBelts, cluster, connectedBelts
                     );
-                    if (route.status() != SearchStatus.FOUND) {
-                        routeFailureReason = route.status() == SearchStatus.BUDGET_EXHAUSTED
-                            ? "BUDGET_EXHAUSTED" : route.status() == SearchStatus.INVALID_ENDPOINT
-                                ? "INVALID_ENDPOINT" : "UNREACHABLE";
-                        sawRouteFailure = true;
-                        skippedCandidates++;
+                    lastRouteStatus = route.status();
+                    if (route.status() == SearchStatus.FOUND
+                        && routeAvoidsConnectedNodes(route.path(), connectedBelts, true, mergeSite[0], mergeSite[1])
+                        && routeCanBeAdded(directedNetwork, route.path(), List.of(), true, mergeSite[0], mergeSite[1], targetX, targetY)) {
+                        ordinaryChoices.add(makeRouteChoice(
+                            route.path(), List.of(), true, candidateCoverage.size(), planSites, cluster, drill,
+                            preflightBelts, connectedBelts
+                        ));
+                    }
+                }
+                SearchResult directRoute = findBestDrillRoute(
+                    minX, minY, drillSize, targetX, targetY, false, team, ore, belt,
+                    canUseJunction ? junction : null, routeReservedDrills, preflightBelts, cluster, connectedBelts
+                );
+                lastRouteStatus = directRoute.status();
+                if (directRoute.status() == SearchStatus.FOUND
+                    && routeAvoidsConnectedNodes(directRoute.path(), connectedBelts, false, targetX, targetY)
+                    && routeCanBeAdded(directedNetwork, directRoute.path(), List.of(), false, targetX, targetY, targetX, targetY)) {
+                    ordinaryChoices.add(makeRouteChoice(
+                        directRoute.path(), List.of(), false, candidateCoverage.size(), planSites, cluster, drill,
+                        preflightBelts, connectedBelts
+                    ));
+                }
+
+                List<RouteChoice> allChoices = new ArrayList<>(ordinaryChoices);
+                boolean bridgeCanImprove = ordinaryChoices.isEmpty();
+                for (RouteChoice ordinary : ordinaryChoices) {
+                    if (ordinary.cost().damagedOreCoverage() > 0
+                        || routeUsesExistingLogistics(ordinary.path(), ordinary.merging(), connectedBelts)) {
+                        bridgeCanImprove = true;
+                    }
+                }
+                if (bridgeCanImprove && bridgeBlock instanceof ItemBridge bridge) {
+                    for (int mergeIndex = 0; mergeIndex < Math.min(MAX_BRIDGE_MERGE_TARGETS, mergeSites.size()); mergeIndex++) {
+                        int[] mergeSite = mergeSites.get(mergeIndex);
+                        BridgeRoute route = findBestDrillBridgeRoute(
+                            minX, minY, drillSize, mergeSite[0], mergeSite[1], true, team, ore, belt,
+                            canUseJunction ? junction : null, bridge, routeReservedDrills, preflightBelts,
+                            plannedBridgeCells, cluster, connectedBelts
+                        );
+                        if (route == null || !routeAvoidsConnectedNodes(
+                            route.path(), connectedBelts, true, mergeSite[0], mergeSite[1]
+                        ) || !routeCanBeAdded(
+                            directedNetwork, route.path(), route.bridges(), true, mergeSite[0], mergeSite[1], targetX, targetY
+                        )) continue;
+                        List<BridgePair> tagged = tagBridgePurposes(route.bridges(), cluster);
+                        allChoices.add(makeRouteChoice(
+                            route.path(), tagged, true, candidateCoverage.size(), planSites, cluster, drill,
+                            preflightBelts, connectedBelts
+                        ));
+                    }
+                    BridgeRoute directBridgeRoute = findBestDrillBridgeRoute(
+                        minX, minY, drillSize, targetX, targetY, false, team, ore, belt,
+                        canUseJunction ? junction : null, bridge, routeReservedDrills, preflightBelts,
+                        plannedBridgeCells, cluster, connectedBelts
+                    );
+                    if (directBridgeRoute != null
+                        && routeAvoidsConnectedNodes(directBridgeRoute.path(), connectedBelts, false, targetX, targetY)
+                        && routeCanBeAdded(
+                            directedNetwork, directBridgeRoute.path(), directBridgeRoute.bridges(), false,
+                            targetX, targetY, targetX, targetY
+                        )) {
+                        List<BridgePair> tagged = tagBridgePurposes(directBridgeRoute.bridges(), cluster);
+                        allChoices.add(makeRouteChoice(
+                            directBridgeRoute.path(), tagged, false, candidateCoverage.size(), planSites, cluster,
+                            drill, preflightBelts, connectedBelts
+                        ));
+                    }
+                }
+
+                List<RouteChoice> affordableChoices = new ArrayList<>();
+                boolean foundUnaffordable = false;
+                for (RouteChoice choice : allChoices) {
+                    if (trackBudget && !canAffordDrillAndPath(
+                        budget, drill, choice.path(), belt, junction, choice.merging(),
+                        preflightBelts, bridgeBlock, choice.bridges()
+                    )) {
+                        foundUnaffordable = true;
                         continue;
                     }
-                    path = route.path();
+                    affordableChoices.add(choice);
                 }
-            }
-
-            if (trackBudget && !canAffordDrillAndPath(
-                budget, drill, path, belt, junction, merging, preflightBelts, bridgeBlock, bridges
-            )) {
-                routeFailureReason = "INSUFFICIENT_BUDGET";
-                sawRouteFailure = true;
-                skippedCandidates++;
-                break;
+                RouteChoice selected = firstFeasibleCandidate(affordableChoices, ignored -> true);
+                for (RouteChoice choice : affordableChoices) {
+                    if (selected == null || compareRouteCosts(choice.cost(), selected.cost()) < 0) selected = choice;
+                }
+                if (selected == null) {
+                    sawRouteFailure = true;
+                    if (foundUnaffordable) {
+                        routeFailureReason = "INSUFFICIENT_BUDGET";
+                        skipDiagnostics.insufficientBudget();
+                    } else {
+                        routeFailureReason = bridgeBlock instanceof ItemBridge
+                            ? "BRIDGE_ROUTE_UNAVAILABLE"
+                            : lastRouteStatus == SearchStatus.BUDGET_EXHAUSTED ? "BUDGET_EXHAUSTED"
+                                : lastRouteStatus == SearchStatus.INVALID_ENDPOINT ? "INVALID_ENDPOINT" : "UNREACHABLE";
+                        skipDiagnostics.noFeasibleRoute();
+                    }
+                    continue;
+                }
+                path = selected.path();
+                bridges = selected.bridges();
+                merging = selected.merging();
             }
 
             plans.add(new PlannedDrill(x, y, coverage, path, merging, bridges));
@@ -965,6 +1236,28 @@ public final class SmartPlannerHandlers {
             for (BridgePair bridgePair : bridges) {
                 plannedBridgeCells.add(packPos(bridgePair.x1(), bridgePair.y1()));
                 plannedBridgeCells.add(packPos(bridgePair.x2(), bridgePair.y2()));
+                preflightBelts.put(packPos(bridgePair.x1(), bridgePair.y1()), virtualBridgeAxis(bridgePair.dir1()));
+                preflightBelts.put(packPos(bridgePair.x2(), bridgePair.y2()), virtualBridgeReceiverAxis(bridgePair.dir2()));
+                connectedBelts.add(packPos(bridgePair.x1(), bridgePair.y1()));
+                connectedBelts.add(packPos(bridgePair.x2(), bridgePair.y2()));
+                mergeTargets.add(packPos(bridgePair.x1(), bridgePair.y1()));
+            }
+
+            int mergeX = targetX;
+            int mergeY = targetY;
+            if (merging && path != null && !path.isEmpty()) {
+                Node last = path.get(path.size() - 1);
+                mergeX = last.x();
+                mergeY = last.y();
+            } else if (merging && !bridges.isEmpty()) {
+                BridgePair last = bridges.get(bridges.size() - 1);
+                mergeX = last.x2();
+                mergeY = last.y2();
+            }
+            if (connectToCore && !addRouteEdges(
+                directedNetwork, path, bridges, merging, mergeX, mergeY, targetX, targetY
+            )) {
+                throw new IllegalStateException("已预检路由在加入共享有向图时产生环");
             }
 
             if (path != null) {
@@ -973,19 +1266,32 @@ public final class SmartPlannerHandlers {
                     if (merging && i == path.size() - 1) continue;
                     long key = packPos(node.x, node.y);
                     if (!preflightBelts.containsKey(key)) {
-                        if (node.isJunction && junction != null) plannedJunctionCells.add(key);
-                        else plannedBeltCells.add(key);
+                        Tile existing = Vars.world.tile(node.x, node.y);
+                        boolean matchingBelt = existing != null && existing.build != null
+                            && (node.isJunction ? existing.build.block instanceof Junction
+                                : existing.build.block == belt);
+                        if (!matchingBelt) {
+                            if (node.isJunction && junction != null) plannedJunctionCells.add(key);
+                            else plannedBeltCells.add(key);
+                        }
                         preflightBelts.put(key, node.isJunction && junction != null ? -1 : (node.dir & 3));
                     }
                     connectedBelts.add(key);
+                    mergeTargets.add(key);
                 }
             }
             addDrillCoverage(plannedCoverage, cluster, x, y, drillSize, offset, ore);
         }
 
         if (plans.isEmpty()) {
-            return plannerFailure(sawRouteFailure ? routeFailureReason : "NO_VALID_DRILL_SITE",
+            Jval failure = plannerFailure(sawRouteFailure ? routeFailureReason : "NO_VALID_DRILL_SITE",
                 "没有候选钻头能通过完整的方向、连通与预算预检。", "ok");
+            failure.put("plannedDrills", 0);
+            failure.put("skippedCount", skipDiagnostics.skippedCount(0));
+            failure.put("planningSkippedCount", skipDiagnostics.planningSkippedCount());
+            failure.put("executionFailedCount", 0);
+            failure.put("skipDiagnostics", skipDiagnostics.toJson(0));
+            return failure;
         }
 
         Unit playerUnit = remoteClient ? Vars.player.unit() : null;
@@ -1005,13 +1311,18 @@ public final class SmartPlannerHandlers {
         for (long key : connectedBelts) {
             Tile tile = Vars.world.tile(unpackX(key), unpackY(key));
             if (tile != null && tile.build != null && tile.build.team == team) {
-                executionBelts.put(key, tile.build.block instanceof Junction ? -1 : (tile.build.rotation & 3));
+                executionBelts.put(key, tile.build.block instanceof Junction ? -1
+                    : tile.build.block instanceof ItemBridge
+                        ? mergeTargets.contains(key) ? virtualBridgeAxis(tile.build.rotation)
+                            : virtualBridgeReceiverAxis(tile.build.rotation)
+                    : (tile.build.rotation & 3));
             }
         }
         Jval drillsArray = JsonUtil.arr();
         Jval routesArray = JsonUtil.arr();
         Jval bridgeResultsArray = JsonUtil.arr();
         Jval bridgeEndpointsArray = JsonUtil.arr();
+        Set<String> appliedBridgePairs = new HashSet<>();
         int planIndex = 0;
         for (PlannedDrill plan : plans) {
             Tile tile = Vars.world.tile(plan.x(), plan.y());
@@ -1059,13 +1370,29 @@ public final class SmartPlannerHandlers {
             drillsArray.add(drillRow);
 
             for (BridgePair pair : plan.bridges()) {
+                String pairKey = packPos(pair.x1(), pair.y1()) + "->" + packPos(pair.x2(), pair.y2());
+                if (!appliedBridgePairs.add(pairKey)) {
+                    executionBelts.put(packPos(pair.x1(), pair.y1()), virtualBridgeAxis(pair.dir1()));
+                    executionBelts.put(packPos(pair.x2(), pair.y2()), virtualBridgeReceiverAxis(pair.dir2()));
+                    continue;
+                }
                 Jval bridgeApplied = applyBridgePair(
                     pair, (ItemBridge) bridgeBlock, team, godMode, remoteClient,
                     trackBudget ? budget : null, bridgeEndpointsArray
                 );
+                bridgeApplied.put("x1", pair.x1());
+                bridgeApplied.put("y1", pair.y1());
+                bridgeApplied.put("x2", pair.x2());
+                bridgeApplied.put("y2", pair.y2());
+                bridgeApplied.put("purpose", pair.purpose());
                 bridgeResultsArray.add(bridgeApplied);
                 enqueuedBridges += bridgeApplied.getInt("enqueuedBridges", 0);
                 verifiedBridges += bridgeApplied.getInt("verifiedBridges", 0);
+                if ("QUEUED".equals(bridgeApplied.getString("status", ""))
+                    || "COMPLETED".equals(bridgeApplied.getString("status", ""))) {
+                    executionBelts.put(packPos(pair.x1(), pair.y1()), virtualBridgeAxis(pair.dir1()));
+                    executionBelts.put(packPos(pair.x2(), pair.y2()), virtualBridgeReceiverAxis(pair.dir2()));
+                }
                 sideEffectOccurred |= bridgeApplied.getBool("partial", false);
                 String bridgeStatus = bridgeApplied.getString("status", "UNKNOWN");
                 if ("FAILED".equals(bridgeStatus) || "UNKNOWN".equals(bridgeStatus)) {
@@ -1102,8 +1429,7 @@ public final class SmartPlannerHandlers {
             ClientPlayerHandlers.enableBuildAutopilot();
         }
         int plannedBridges = plannedBridgeCells.size();
-        int plannedBridgePairs = 0;
-        for (PlannedDrill plan : plans) plannedBridgePairs += plan.bridges().size();
+        int plannedBridgePairs = uniqueBridgePairCount(plans);
         boolean allDrillsAccepted = remoteClient && enqueuedDrills == plans.size()
             && enqueuedBridges == plannedBridges && enqueuedBelts == plannedBeltCells.size()
             && enqueuedJunctions == plannedJunctionCells.size() && failedWrites == 0;
@@ -1155,8 +1481,11 @@ public final class SmartPlannerHandlers {
         result.put("enqueuedJunctions", enqueuedJunctions);
         result.put("verifiedJunctions", verifiedJunctions);
         result.put("placedJunctions", verifiedJunctions);
-        result.put("skippedCount", skippedCandidates + failedWrites);
-        result.put("stoppedByBeltBudget", "INSUFFICIENT_BUDGET".equals(routeFailureReason));
+        result.put("skippedCount", skipDiagnostics.skippedCount(failedWrites));
+        result.put("planningSkippedCount", skipDiagnostics.planningSkippedCount());
+        result.put("executionFailedCount", failedWrites);
+        result.put("skipDiagnostics", skipDiagnostics.toJson(failedWrites));
+        result.put("stoppedByBeltBudget", plans.isEmpty() && "INSUFFICIENT_BUDGET".equals(routeFailureReason));
         result.put("drills", drillsArray);
         result.put("routes", routesArray);
         result.put("bridgeResults", bridgeResultsArray);
@@ -1191,43 +1520,335 @@ public final class SmartPlannerHandlers {
         mergeClusterCoverage(covered, cluster, candidateCoverage);
     }
 
-    private static Set<Long> collectTargetConnectedBelts(Team team, Item item, int targetX, int targetY) {
-        Map<Long, Integer> directions = new HashMap<>();
+    private static NetworkScan collectTargetConnectedNetwork(Team team, Item item, int targetX, int targetY) {
+        DirectedLogisticsGraph graph = new DirectedLogisticsGraph();
+        Map<Long, Building> logistics = new HashMap<>();
+        Set<Long> bridgeSources = new HashSet<>();
+        Set<Long> bridgeReceivers = new HashSet<>();
+        Tile requestedTarget = Vars.world.tile(targetX, targetY);
+        Building targetBuild = requestedTarget == null ? null : requestedTarget.build;
+        long targetKey = packPos(targetX, targetY);
+        graph.outgoing.putIfAbsent(targetKey, new HashSet<>());
+
         for (int y = 0; y < Vars.world.height(); y++) {
             for (int x = 0; x < Vars.world.width(); x++) {
                 Tile tile = Vars.world.tile(x, y);
-                if (tile != null && tile.build != null && tile.build.team == team && tile.build.block instanceof Conveyor) {
-                    directions.put(packPos(x, y), tile.build.rotation & 3);
+                if (tile == null || tile.build == null || tile.build.team != team) continue;
+                Building build = tile.build;
+                if (!(build.block instanceof Conveyor || build.block instanceof Junction || build.block instanceof ItemBridge)) continue;
+                long key = packPos(x, y);
+                logistics.put(key, build);
+                graph.outgoing.putIfAbsent(key, new HashSet<>());
+                if (build instanceof ItemBridge.ItemBridgeBuild bridgeBuild && bridgeBuild.link >= 0
+                    && build.block instanceof ItemBridge bridge) {
+                    Tile peer = Vars.world.tile(Point2.x(bridgeBuild.link), Point2.y(bridgeBuild.link));
+                    if (peer != null && peer.build instanceof ItemBridge.ItemBridgeBuild
+                        && bridge.linkValid(tile, peer)) {
+                        long peerKey = packPos(peer.x, peer.y);
+                        graph.addEdge(key, peerKey);
+                        bridgeSources.add(key);
+                        bridgeReceivers.add(peerKey);
+                    }
                 }
             }
         }
-        Set<Long> connected = new HashSet<>();
-        boolean changed;
-        do {
-            changed = false;
-            for (Map.Entry<Long, Integer> entry : directions.entrySet()) {
-                long key = entry.getKey();
-                if (connected.contains(key)) continue;
-                int x = unpackX(key), y = unpackY(key), dir = entry.getValue();
-                int nx = x + DX[dir], ny = y + DY[dir];
-                Tile next = Vars.world.tile(nx, ny);
-                if (next == null) continue;
-                Tile requestedTarget = Vars.world.tile(targetX, targetY);
-                if (requestedTarget != null && requestedTarget.build != null && next.build == requestedTarget.build
-                    && staticBeltAccepts(next.build, item, dir)) {
-                    connected.add(key);
-                    changed = true;
-                    continue;
+
+        for (Map.Entry<Long, Building> entry : logistics.entrySet()) {
+            long from = entry.getKey();
+            Building build = entry.getValue();
+            if (build.block instanceof Conveyor) {
+                int direction = build.rotation & 3;
+                addExistingLogisticsEdge(graph, from, direction, team, item, targetBuild, targetKey);
+            } else if (build.block instanceof Junction) {
+                for (int direction = 0; direction < 4; direction++) {
+                    addExistingLogisticsEdge(graph, from, direction, team, item, targetBuild, targetKey);
                 }
-                long nextKey = packPos(nx, ny);
-                if (connected.contains(nextKey) && next.build != null && next.build.team == team
-                    && staticBeltAccepts(next.build, item, dir)) {
-                    connected.add(key);
-                    changed = true;
+            } else if (bridgeReceivers.contains(from)) {
+                int bridgeAxis = build.rotation & 3;
+                for (int direction = 0; direction < 4; direction++) {
+                    if (direction != bridgeAxis) {
+                        addExistingLogisticsEdge(graph, from, direction, team, item, targetBuild, targetKey);
+                    }
                 }
             }
-        } while (changed);
-        return connected;
+        }
+
+        Set<Long> targetReachable = graph.nodesReaching(targetKey);
+        Set<Long> mergeTargets = new HashSet<>();
+        for (long key : targetReachable) {
+            Building build = logistics.get(key);
+            if (build != null && (build.block instanceof Conveyor || build.block instanceof Junction)
+                || bridgeSources.contains(key)) mergeTargets.add(key);
+        }
+        return new NetworkScan(graph, targetReachable, mergeTargets);
+    }
+
+    private static void addExistingLogisticsEdge(
+        DirectedLogisticsGraph graph,
+        long from,
+        int direction,
+        Team team,
+        Item item,
+        Building targetBuild,
+        long targetKey
+    ) {
+        int x = unpackX(from) + DX[direction];
+        int y = unpackY(from) + DY[direction];
+        Tile next = Vars.world.tile(x, y);
+        if (next == null || next.build == null || next.build.team != team
+            || !staticBeltAccepts(next.build, item, direction)) return;
+        if (targetBuild != null && next.build == targetBuild) graph.addEdge(from, targetKey);
+        else graph.addEdge(from, packPos(x, y));
+    }
+
+    private static List<int[]> enumerateMergeTargets(int fromX, int fromY, Set<Long> mergeTargets) {
+        List<Long> ordered = new ArrayList<>(mergeTargets);
+        ordered.sort((first, second) -> {
+            int firstX = unpackX(first), firstY = unpackY(first);
+            int secondX = unpackX(second), secondY = unpackY(second);
+            int compared = Integer.compare(
+                Math.abs(firstX - fromX) + Math.abs(firstY - fromY),
+                Math.abs(secondX - fromX) + Math.abs(secondY - fromY)
+            );
+            if (compared != 0) return compared;
+            compared = Integer.compare(firstY, secondY);
+            return compared != 0 ? compared : Integer.compare(firstX, secondX);
+        });
+        List<int[]> targets = new ArrayList<>();
+        for (int i = 0; i < Math.min(MAX_MERGE_TARGETS, ordered.size()); i++) {
+            long key = ordered.get(i);
+            targets.add(new int[]{unpackX(key), unpackY(key)});
+        }
+        return targets;
+    }
+
+    private static int candidateNewCoverage(
+        int[] site,
+        Set<Long> plannedCoverage,
+        Set<Long> cluster,
+        Drill drill,
+        Item ore
+    ) {
+        Set<Long> coverage = new HashSet<>();
+        addDrillCoverage(coverage, cluster, site[0], site[1], drill.size, -(drill.size - 1) / 2, ore);
+        coverage.removeAll(plannedCoverage);
+        return coverage.size();
+    }
+
+    private static boolean routeAvoidsConnectedNodes(
+        List<Node> path,
+        Set<Long> connectedNetwork,
+        boolean mergeGoal,
+        int targetX,
+        int targetY
+    ) {
+        if (path == null) return true;
+        for (int i = 0; i < path.size(); i++) {
+            Node node = path.get(i);
+            boolean selectedGoal = mergeGoal && i == path.size() - 1
+                && node.x() == targetX && node.y() == targetY;
+            if (!selectedGoal && connectedNetwork.contains(packPos(node.x(), node.y()))) return false;
+        }
+        return true;
+    }
+
+    private static RouteChoice makeRouteChoice(
+        List<Node> path,
+        List<BridgePair> bridges,
+        boolean merging,
+        int newOreCoverage,
+        List<int[]> planSites,
+        Set<Long> cluster,
+        Drill drill,
+        Map<Long, Integer> preflightBelts,
+        Set<Long> connectedNetwork
+    ) {
+        Set<Long> routeCells = new HashSet<>();
+        int newLogisticsBlocks = 0;
+        StringBuilder coordinateOrder = new StringBuilder();
+        if (bridges != null) {
+            for (BridgePair pair : bridges) {
+                routeCells.add(packPos(pair.x1(), pair.y1()));
+                routeCells.add(packPos(pair.x2(), pair.y2()));
+                coordinateOrder.append(pair.x1()).append(',').append(pair.y1()).append(';')
+                    .append(pair.x2()).append(',').append(pair.y2()).append(';');
+            }
+        }
+        if (path != null) {
+            for (int i = 0; i < path.size(); i++) {
+                Node node = path.get(i);
+                if (merging && i == path.size() - 1) continue;
+                long key = packPos(node.x(), node.y());
+                Tile tile = Vars.world.tile(node.x(), node.y());
+                boolean matchingExisting = tile != null && tile.build != null
+                    && (node.isJunction() ? tile.build.block instanceof Junction
+                        : tile.build.block instanceof Conveyor && (tile.build.rotation & 3) == (node.dir() & 3));
+                if (!matchingExisting && (tile == null || tile.build == null
+                    || node.isJunction() && tile.build.block instanceof Conveyor)) {
+                    routeCells.add(key);
+                }
+                if (!matchingExisting && !preflightBelts.containsKey(key)
+                    && (tile == null || tile.build == null || node.isJunction())) newLogisticsBlocks++;
+                coordinateOrder.append(node.x()).append(',').append(node.y()).append(';');
+            }
+        }
+        int damagedCoverage = damagedPotentialOreCoverage(routeCells, planSites, cluster, drill.size);
+        int bridgeEndpoints = uniqueBridgeEndpointCount(bridges);
+        newLogisticsBlocks += bridgeEndpoints;
+        return new RouteChoice(
+            path,
+            bridges == null ? List.of() : bridges,
+            merging,
+            new RouteCost(newOreCoverage, damagedCoverage, bridgeEndpoints, newLogisticsBlocks, coordinateOrder.toString())
+        );
+    }
+
+    private static int damagedPotentialOreCoverage(
+        Set<Long> routeCells,
+        List<int[]> planSites,
+        Set<Long> cluster,
+        int drillSize
+    ) {
+        if (routeCells.isEmpty()) return 0;
+        Set<Long> damaged = new HashSet<>();
+        int offset = -(drillSize - 1) / 2;
+        for (int[] site : planSites) {
+            int minX = site[0] + offset;
+            int minY = site[1] + offset;
+            boolean intersects = false;
+            for (int dy = 0; dy < drillSize && !intersects; dy++) {
+                for (int dx = 0; dx < drillSize; dx++) {
+                    if (routeCells.contains(packPos(minX + dx, minY + dy))) {
+                        intersects = true;
+                        break;
+                    }
+                }
+            }
+            if (!intersects) continue;
+            for (int dy = 0; dy < drillSize; dy++) {
+                for (int dx = 0; dx < drillSize; dx++) {
+                    long key = packPos(minX + dx, minY + dy);
+                    if (cluster.contains(key)) damaged.add(key);
+                }
+            }
+        }
+        return damaged.size();
+    }
+
+    private static boolean routeUsesExistingLogistics(List<Node> path, boolean merging, Set<Long> connectedNetwork) {
+        if (path == null) return false;
+        for (int i = 0; i < path.size(); i++) {
+            if (merging && i == path.size() - 1) continue;
+            Node node = path.get(i);
+            Tile tile = Vars.world.tile(node.x(), node.y());
+            if (connectedNetwork.contains(packPos(node.x(), node.y()))
+                || tile != null && tile.build != null
+                    && (tile.build.block instanceof Conveyor || tile.build.block instanceof Junction)) return true;
+        }
+        return false;
+    }
+
+    private static List<BridgePair> tagBridgePurposes(
+        List<BridgePair> bridges,
+        Set<Long> cluster
+    ) {
+        List<BridgePair> tagged = new ArrayList<>(bridges.size());
+        for (BridgePair pair : bridges) {
+            String purpose = bridgePurpose(pair, cluster);
+            tagged.add(withBridgePurpose(pair, purpose));
+        }
+        return tagged;
+    }
+
+    private static String bridgePurpose(
+        BridgePair pair,
+        Set<Long> cluster
+    ) {
+        int direction = dirBetween(pair.x1(), pair.y1(), pair.x2(), pair.y2());
+        int distance = Math.abs(pair.x2() - pair.x1()) + Math.abs(pair.y2() - pair.y1());
+        boolean crossedObstacle = false;
+        boolean crossedOre = false;
+        boolean crossedLogistics = false;
+        for (int step = 1; step < distance; step++) {
+            int x = pair.x1() + DX[direction] * step;
+            int y = pair.y1() + DY[direction] * step;
+            Tile tile = Vars.world.tile(x, y);
+            if (tile == null || tile.solid() && tile.build == null || tile.floor() != null && tile.floor().isDeep()) {
+                crossedObstacle = true;
+            } else if (tile.build != null && (tile.build.block instanceof Conveyor
+                || tile.build.block instanceof Junction || tile.build.block instanceof ItemBridge)) {
+                crossedLogistics = true;
+            }
+            if (cluster.contains(packPos(x, y))) crossedOre = true;
+        }
+        if (crossedObstacle) return "跨障";
+        if (crossedOre) return "保护矿格";
+        if (crossedLogistics) return "跨既有带";
+        return "晶格短跳";
+    }
+
+    private static boolean routeCanBeAdded(
+        DirectedLogisticsGraph graph,
+        List<Node> path,
+        List<BridgePair> bridges,
+        boolean merging,
+        int mergeX,
+        int mergeY,
+        int targetX,
+        int targetY
+    ) {
+        return addRouteEdges(graph.copy(), path, bridges, merging, mergeX, mergeY, targetX, targetY);
+    }
+
+    private static boolean addRouteEdges(
+        DirectedLogisticsGraph graph,
+        List<Node> path,
+        List<BridgePair> bridges,
+        boolean merging,
+        int mergeX,
+        int mergeY,
+        int targetX,
+        int targetY
+    ) {
+        List<BridgePair> actualBridges = bridges == null ? List.of() : bridges;
+        for (int i = 0; i < actualBridges.size(); i++) {
+            BridgePair pair = actualBridges.get(i);
+            if (!graph.addEdgeWithoutCycle(packPos(pair.x1(), pair.y1()), packPos(pair.x2(), pair.y2()))) return false;
+            if (i > 0) {
+                BridgePair previous = actualBridges.get(i - 1);
+                if (!graph.addEdgeWithoutCycle(
+                    packPos(previous.x2(), previous.y2()), packPos(pair.x1(), pair.y1())
+                )) return false;
+            }
+        }
+
+        long lastBridgeReceiver = actualBridges.isEmpty() ? -1L
+            : packPos(actualBridges.get(actualBridges.size() - 1).x2(), actualBridges.get(actualBridges.size() - 1).y2());
+        if (path != null && !path.isEmpty()) {
+            if (lastBridgeReceiver >= 0 && lastBridgeReceiver != packPos(path.get(0).x(), path.get(0).y())
+                && !graph.addEdgeWithoutCycle(lastBridgeReceiver, packPos(path.get(0).x(), path.get(0).y()))) return false;
+            for (int i = 0; i + 1 < path.size(); i++) {
+                Node from = path.get(i);
+                Node to = path.get(i + 1);
+                if (!graph.addEdgeWithoutCycle(packPos(from.x(), from.y()), packPos(to.x(), to.y()))) return false;
+            }
+            Node last = path.get(path.size() - 1);
+            if (merging) return last.x() == mergeX && last.y() == mergeY;
+            return graph.addEdgeWithoutCycle(packPos(last.x(), last.y()), packPos(targetX, targetY));
+        }
+        if (lastBridgeReceiver < 0) return true;
+        if (merging) return unpackX(lastBridgeReceiver) == mergeX && unpackY(lastBridgeReceiver) == mergeY;
+        return graph.addEdgeWithoutCycle(lastBridgeReceiver, packPos(targetX, targetY));
+    }
+
+    private static int uniqueBridgePairCount(List<PlannedDrill> plans) {
+        Set<String> pairs = new HashSet<>();
+        for (PlannedDrill plan : plans) {
+            for (BridgePair pair : plan.bridges()) pairs.add(
+                packPos(pair.x1(), pair.y1()) + "->" + packPos(pair.x2(), pair.y2())
+            );
+        }
+        return pairs.size();
     }
 
     private static boolean isDrillAdjacentToConnectedNetwork(
@@ -1251,7 +1872,7 @@ public final class SmartPlannerHandlers {
                         Tile beltTile = Vars.world.tile(nx, ny);
                         Integer plannedDir = virtualBelts.get(key);
                         int sourceDir = dir;
-                        if (plannedDir != null && (plannedDir == -1 || plannedDir == sourceDir)) return true;
+                        if (plannedDir != null && virtualEndpointAccepts(plannedDir, sourceDir)) return true;
                         if (beltTile != null && beltTile.build != null && beltTile.build.team == team
                             && staticBeltAccepts(beltTile.build, item, sourceDir)) return true;
                     }
@@ -1276,21 +1897,25 @@ public final class SmartPlannerHandlers {
         Block belt,
         Block junction,
         List<int[]> reservedDrills,
-        Map<Long, Integer> virtualBelts
+        Map<Long, Integer> virtualBelts,
+        Set<Long> protectedOre,
+        Set<Long> connectedNetwork
     ) {
         SearchResult best = null;
         for (int x = minX; x < minX + size; x++) {
             int[][] edges = {{x, minY - 1}, {x, minY + size}};
             for (int[] edge : edges) {
                 best = considerDrillExit(best, edge[0], edge[1], minX, minY, size,
-                    targetX, targetY, mergeGoal, team, item, belt, junction, reservedDrills, virtualBelts);
+                    targetX, targetY, mergeGoal, team, item, belt, junction, reservedDrills, virtualBelts,
+                    protectedOre, connectedNetwork);
             }
         }
         for (int y = minY; y < minY + size; y++) {
             int[][] edges = {{minX - 1, y}, {minX + size, y}};
             for (int[] edge : edges) {
                 best = considerDrillExit(best, edge[0], edge[1], minX, minY, size,
-                    targetX, targetY, mergeGoal, team, item, belt, junction, reservedDrills, virtualBelts);
+                    targetX, targetY, mergeGoal, team, item, belt, junction, reservedDrills, virtualBelts,
+                    protectedOre, connectedNetwork);
             }
         }
         return best == null ? new SearchResult(SearchStatus.UNREACHABLE, List.of(), 0) : best;
@@ -1310,7 +1935,9 @@ public final class SmartPlannerHandlers {
         ItemBridge bridge,
         List<int[]> reservedDrills,
         Map<Long, Integer> virtualBelts,
-        Set<Long> reservedBridges
+        Set<Long> reservedBridges,
+        Set<Long> protectedOre,
+        Set<Long> connectedNetwork
     ) {
         if (bridge == null || bridge.range < 2) return null;
         List<int[]> exits = new ArrayList<>();
@@ -1363,12 +1990,20 @@ public final class SmartPlannerHandlers {
             }
             int firstBridgeDistance = Math.abs(first.x2() - first.x1()) + Math.abs(first.y2() - first.y1());
             int secondBridgeDistance = Math.abs(second.x2() - second.x1()) + Math.abs(second.y2() - second.y1());
-            return Integer.compare(firstBridgeDistance, secondBridgeDistance);
+            if (firstBridgeDistance != secondBridgeDistance) {
+                return Integer.compare(firstBridgeDistance, secondBridgeDistance);
+            }
+            int compared = Integer.compare(first.y1(), second.y1());
+            if (compared != 0) return compared;
+            compared = Integer.compare(first.x1(), second.x1());
+            if (compared != 0) return compared;
+            compared = Integer.compare(first.y2(), second.y2());
+            return compared != 0 ? compared : Integer.compare(first.x2(), second.x2());
         });
 
         return findBridgeChainRoute(
             candidates, targetX, targetY, mergeGoal, team, item, belt, junction, bridge,
-            reservedDrills, virtualBelts, reservedBridges
+            reservedDrills, virtualBelts, reservedBridges, protectedOre, connectedNetwork
         );
     }
 
@@ -1384,7 +2019,9 @@ public final class SmartPlannerHandlers {
         ItemBridge bridge,
         List<int[]> reservedDrills,
         Map<Long, Integer> virtualBelts,
-        Set<Long> reservedBridges
+        Set<Long> reservedBridges,
+        Set<Long> protectedOre,
+        Set<Long> connectedNetwork
     ) {
         PriorityQueue<BridgeChainState> open = new PriorityQueue<>((first, second) -> {
             BridgePair firstEnd = first.pairs().get(first.pairs().size() - 1);
@@ -1392,7 +2029,15 @@ public final class SmartPlannerHandlers {
             int firstDistance = Math.abs(firstEnd.x2() - targetX) + Math.abs(firstEnd.y2() - targetY);
             int secondDistance = Math.abs(secondEnd.x2() - targetX) + Math.abs(secondEnd.y2() - targetY);
             if (firstDistance != secondDistance) return Integer.compare(firstDistance, secondDistance);
-            return Integer.compare(first.pairs().size(), second.pairs().size());
+            int compared = Integer.compare(first.pairs().size(), second.pairs().size());
+            if (compared != 0) return compared;
+            compared = Integer.compare(firstEnd.y2(), secondEnd.y2());
+            if (compared != 0) return compared;
+            compared = Integer.compare(firstEnd.x2(), secondEnd.x2());
+            if (compared != 0) return compared;
+            compared = Integer.compare(firstEnd.dir2(), secondEnd.dir2());
+            if (compared != 0) return compared;
+            return Integer.compare(firstEnd.y1(), secondEnd.y1());
         });
         Set<BridgeChainKey> seen = new HashSet<>();
         int seeds = 0;
@@ -1415,7 +2060,7 @@ public final class SmartPlannerHandlers {
             BridgePair lastPair = state.pairs().get(state.pairs().size() - 1);
             SearchResult route = findAStarPath(
                 lastPair.x2(), lastPair.y2(), targetX, targetY, team, belt, junction,
-                mergeGoal, item, reservedDrills, virtualBelts
+                mergeGoal, item, reservedDrills, virtualBelts, protectedOre, connectedNetwork
             );
             if (route.status() == SearchStatus.FOUND && !route.path().isEmpty()
                 && isStaticallyDirectedPath(route.path(), team, item)
@@ -1561,11 +2206,14 @@ public final class SmartPlannerHandlers {
         Block belt,
         Block junction,
         List<int[]> reservedDrills,
-        Map<Long, Integer> virtualBelts
+        Map<Long, Integer> virtualBelts,
+        Set<Long> protectedOre,
+        Set<Long> connectedNetwork
     ) {
         if (!isWalkableStart(sx, sy, team, reservedDrills, virtualBelts)) return best;
         SearchResult candidate = findAStarPath(
-            sx, sy, targetX, targetY, team, belt, junction, mergeGoal, item, reservedDrills, virtualBelts
+            sx, sy, targetX, targetY, team, belt, junction, mergeGoal, item, reservedDrills,
+            virtualBelts, protectedOre, connectedNetwork
         );
         if (candidate.status() == SearchStatus.FOUND
             && isStaticallyDirectedPath(candidate.path(), team, item)
@@ -1619,6 +2267,27 @@ public final class SmartPlannerHandlers {
         List<int[]> reservedDrills,
         Map<Long, Integer> virtualBeltDirs
     ) {
+        return findAStarPath(
+            sx, sy, gx, gy, team, belt, junction, mergeGoal, item, reservedDrills,
+            virtualBeltDirs, Set.of(), Set.of()
+        );
+    }
+
+    private static SearchResult findAStarPath(
+        int sx,
+        int sy,
+        int gx,
+        int gy,
+        Team team,
+        Block belt,
+        Block junction,
+        boolean mergeGoal,
+        Item item,
+        List<int[]> reservedDrills,
+        Map<Long, Integer> virtualBeltDirs,
+        Set<Long> protectedOre,
+        Set<Long> connectedNetwork
+    ) {
         int w = Vars.world.width();
         int h = Vars.world.height();
         if (sx < 0 || sy < 0 || gx < 0 || gy < 0 || sx >= w || sy >= h || gx >= w || gy >= h) {
@@ -1648,7 +2317,8 @@ public final class SmartPlannerHandlers {
         if (goalTile == null) return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
         Integer virtualGoalDir = virtualBeltDirs == null ? null : virtualBeltDirs.get(packPos(gx, gy));
         if (mergeGoal && virtualGoalDir == null && (goalTile.build == null || goalTile.build.team != team
-            || !(goalTile.build.block instanceof Conveyor || goalTile.build.block instanceof Junction))) {
+            || !(goalTile.build.block instanceof Conveyor || goalTile.build.block instanceof Junction
+                || goalTile.build.block instanceof ItemBridge))) {
             return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
         }
 
@@ -1721,9 +2391,16 @@ public final class SmartPlannerHandlers {
                 boolean isGoalTile = (nx == gx && ny == gy);
                 boolean stepJunction = false;
                 float stepCost = (nd == cur.dir) ? 1.0f : 1.35f;
+                long nextKey = packPos(nx, ny);
+                if (protectedOre != null && protectedOre.contains(nextKey)) stepCost += 20f;
+                if (connectedNetwork != null && connectedNetwork.contains(nextKey)
+                    && !(mergeGoal && isGoalTile)) stepCost += 12f;
 
                 // 避开同批次已规划进 BuildPlan 的钻头矩形
                 if (reservedDrills != null && isInsideRects(nx, ny, reservedDrills)) continue;
+                // 共享主干只能作为汇流终点，禁止穿过后再接入其它节点形成回路。
+                if (connectedNetwork != null && connectedNetwork.contains(nextKey)
+                    && !(mergeGoal && isGoalTile)) continue;
 
                 // 检查同批次虚拟传送带占位（避免覆盖、避免对顶）
                 Integer vDir = virtualBeltDirs != null ? virtualBeltDirs.get(packPos(nx, ny)) : null;
@@ -2151,6 +2828,13 @@ public final class SmartPlannerHandlers {
         if (target == null || target.block == null) return false;
         if (target.block instanceof CoreBlock || target.block instanceof Junction) return true;
         if (target.block instanceof Conveyor) return stableConveyorInput(incomingDir, target.rotation);
+        if (target.block instanceof ItemBridge && target instanceof ItemBridge.ItemBridgeBuild bridgeBuild) {
+            Tile source = Vars.world.tile(target.tileX(), target.tileY());
+            if (bridgeBuild.link < 0 || !bridgeNeighborDirectionValid(target.rotation & 3, incomingDir)) return false;
+            Tile linked = Vars.world.tile(Point2.x(bridgeBuild.link), Point2.y(bridgeBuild.link));
+            return source != null && linked != null && target.block instanceof ItemBridge bridge
+                && bridge.linkValid(source, linked);
+        }
         return item != null && target.block.hasItems && target.block.consumesItem(item);
     }
 
@@ -2172,8 +2856,23 @@ public final class SmartPlannerHandlers {
     }
 
     private static boolean mergeGoalAccepts(Building target, Integer virtualDir, Item item, int incomingDir) {
-        if (virtualDir != null) return virtualDir == -1 || (virtualDir & 3) == (incomingDir & 3);
+        if (virtualDir != null) return virtualEndpointAccepts(virtualDir, incomingDir);
         return staticBeltAccepts(target, item, incomingDir);
+    }
+
+    private static int virtualBridgeAxis(int axis) {
+        return -2 - (axis & 3);
+    }
+
+    private static int virtualBridgeReceiverAxis(int axis) {
+        return -6 - (axis & 3);
+    }
+
+    private static boolean virtualEndpointAccepts(int direction, int incomingDir) {
+        if (direction == -1) return true;
+        if (direction <= -6) return false;
+        if (direction <= -2) return bridgeNeighborDirectionValid(-direction - 2, incomingDir);
+        return (direction & 3) == (incomingDir & 3);
     }
 
     private static boolean isStaticallyDirectedPath(List<Node> path, Team team, Item item) {
@@ -2189,6 +2888,11 @@ public final class SmartPlannerHandlers {
                     if (!(tile.build.block instanceof Junction || tile.build.block instanceof Conveyor)) return false;
                 } else if (tile.build.block instanceof Conveyor) {
                     if (!stableConveyorInput(node.dir, tile.build.rotation)) return false;
+                } else if (tile.build.block instanceof ItemBridge) {
+                    if (i == 0) return false;
+                    Node previous = path.get(i - 1);
+                    int incoming = dirBetween(previous.x(), previous.y(), node.x(), node.y());
+                    if (!staticBeltAccepts(tile.build, item, incoming)) return false;
                 } else if (!(tile.build.block instanceof Junction)) {
                     return false;
                 }
@@ -2222,9 +2926,10 @@ public final class SmartPlannerHandlers {
             if (last.x != targetX || last.y != targetY) return false;
             Tile target = Vars.world.tile(targetX, targetY);
             Integer virtualDir = virtualBelts == null ? null : virtualBelts.get(packPos(targetX, targetY));
-            if (virtualDir != null) return virtualDir == -1 || (virtualDir & 3) == (last.dir & 3);
+            if (virtualDir != null) return virtualEndpointAccepts(virtualDir, last.dir);
             return target != null && target.build != null && target.build.team == team
-                && (target.build.block instanceof Conveyor || target.build.block instanceof Junction)
+                && (target.build.block instanceof Conveyor || target.build.block instanceof Junction
+                    || target.build.block instanceof ItemBridge)
                 && staticBeltAccepts(target.build, item, last.dir);
         }
 

@@ -1,5 +1,7 @@
 package mindustrymcp;
 
+import arc.math.geom.Point2;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -112,6 +114,10 @@ public final class SmartPlannerHandlersSelfCheck {
             "桥端旋转必须分别朝向配对端点");
         check(!SmartPlannerHandlers.bridgeDirectionsValid(4, 7, 8, 7, 2, 0),
             "桥端方向错误时必须拒绝配置");
+        check(SmartPlannerHandlers.bridgeConfig(8, 7) == Point2.pack(8, 7),
+            "桥发送端配置必须使用 Point2.pack 接收端坐标");
+        check(SmartPlannerHandlers.bridgeConfig(8, 7) != (int) SmartPlannerHandlers.packPos(8, 7),
+            "桥配置值不能复用内部 64 位 packPos 编码");
         check(SmartPlannerHandlers.bridgeNeighborDirectionValid(0, 1),
             "桥轴与进出料方向相异时应允许连接相邻设备");
         check(!SmartPlannerHandlers.bridgeNeighborDirectionValid(0, 0),
@@ -125,6 +131,46 @@ public final class SmartPlannerHandlersSelfCheck {
         List<SmartPlannerHandlers.BridgePair> twoHopChain = List.of(firstHop, secondHop);
         check(SmartPlannerHandlers.bridgeChainValid(twoHopChain, 12, Set.of()),
             "两跳桥链应通过跨度、方向与相邻端口连续性验证");
+        check(SmartPlannerHandlers.uniqueBridgeEndpointCount(List.of(firstHop, firstHop)) == 2,
+            "共享桥主干重复引用时桥实体只计一次");
+        SmartPlannerHandlers.DirectedLogisticsGraph sharedGraph = new SmartPlannerHandlers.DirectedLogisticsGraph();
+        long bridgeSender = SmartPlannerHandlers.packPos(0, 0);
+        long bridgeReceiver = SmartPlannerHandlers.packPos(10, 0);
+        long sharedTrunk = SmartPlannerHandlers.packPos(11, 0);
+        long sharedTarget = SmartPlannerHandlers.packPos(12, 0);
+        long laterDrill = SmartPlannerHandlers.packPos(-1, 0);
+        sharedGraph.addEdge(bridgeSender, bridgeReceiver);
+        sharedGraph.addEdge(bridgeReceiver, sharedTrunk);
+        sharedGraph.addEdge(sharedTrunk, sharedTarget);
+        check(sharedGraph.addEdgeWithoutCycle(laterDrill, bridgeSender)
+                && sharedGraph.nodesReaching(sharedTarget).contains(laterDrill),
+            "后续钻头应能复用已连通桥主干且保持目标有向可达");
+        check(!sharedGraph.addEdgeWithoutCycle(sharedTarget, laterDrill),
+            "共享桥主干汇入后再反向接回钻头必须拒绝成环");
+        Map<Long, Set<Long>> cycleGraph = new HashMap<>();
+        long cycleA = SmartPlannerHandlers.packPos(1, 1);
+        long cycleB = SmartPlannerHandlers.packPos(2, 1);
+        long cycleC = SmartPlannerHandlers.packPos(3, 1);
+        cycleGraph.put(cycleA, Set.of(cycleB));
+        cycleGraph.put(cycleB, Set.of(cycleC));
+        check(SmartPlannerHandlers.wouldCreateDirectedCycle(cycleGraph, cycleC, cycleA),
+            "反向汇流边形成环时必须拒绝");
+        check(!SmartPlannerHandlers.wouldCreateDirectedCycle(cycleGraph, cycleA, cycleC),
+            "顺物流方向接入目标主干不应误判成环");
+        check("fallback".equals(SmartPlannerHandlers.firstFeasibleCandidate(
+                List.of("nearest", "fallback", "last"), "fallback"::equals
+            )), "最近汇流点不可行时必须继续尝试后续候选");
+        SmartPlannerHandlers.RouteCost openGround = new SmartPlannerHandlers.RouteCost(2, 0, 0, 9, "1,1;2,1;");
+        SmartPlannerHandlers.RouteCost bridgeJump = new SmartPlannerHandlers.RouteCost(2, 0, 2, 2, "1,1;8,1;");
+        check(SmartPlannerHandlers.compareRouteCosts(openGround, bridgeJump) < 0,
+            "空地可施工时普通带优先于桥跳，即使路径方块更多");
+        SmartPlannerHandlers.RouteCost protectedOreBridge = new SmartPlannerHandlers.RouteCost(2, 0, 2, 2, "1,1;8,1;");
+        SmartPlannerHandlers.RouteCost oreDamagingBelt = new SmartPlannerHandlers.RouteCost(2, 3, 0, 4, "1,1;2,1;");
+        check(SmartPlannerHandlers.compareRouteCosts(protectedOreBridge, oreDamagingBelt) < 0,
+            "普通路径损坏潜在矿格覆盖时应优先保护矿格的桥跳");
+        SmartPlannerHandlers.RouteCost greaterCoverage = new SmartPlannerHandlers.RouteCost(3, 8, 8, 20, "9,9;");
+        check(SmartPlannerHandlers.compareRouteCosts(greaterCoverage, openGround) < 0,
+            "排序元组首先最大化唯一新增矿格覆盖量");
         check(!SmartPlannerHandlers.bridgeChainValid(List.of(
             firstHop,
             new SmartPlannerHandlers.BridgePair(12, 0, 22, 0, 0, 2, 2, 0)
@@ -154,6 +200,14 @@ public final class SmartPlannerHandlersSelfCheck {
         check("INSUFFICIENT_BUDGET".equals(SmartPlannerHandlers.bridgePreflightReason(
             11, 0, 21, 0, 12, true, true, false, true
         )), "多跳桥链的任一桥对资源不足时必须拒绝整条链");
+        SmartPlannerHandlers.SkipDiagnostics skips = new SmartPlannerHandlers.SkipDiagnostics();
+        skips.belowCoverageThreshold();
+        skips.noNewCoverage();
+        skips.occupancyConflict();
+        skips.noFeasibleRoute();
+        skips.insufficientBudget();
+        check(skips.planningSkippedCount() == 5 && skips.skippedCount(2) == 7,
+            "分原因规划跳过与施工失败之和必须兼容 skippedCount");
         check("auto".equals(SmartPlannerHandlers.normalizeMineLayout("comb")),
             "既有 comb 布局别名必须兼容映射到 auto");
         check("auto".equals(SmartPlannerHandlers.normalizeMineLayout("auto")),
