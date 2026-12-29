@@ -133,7 +133,7 @@ public final class SpatialHandlers {
         res.put("asciiStep", step);
         res.put("asciiCols", cols);
         res.put("asciiRows", rows);
-        res.put("legend", "C=己方核心, E=敌方核心/建筑, S=刷怪点, B=己方建筑, #=不可通行墙体, ~=深水/液体, c=铜, l=铅, k=煤, t=钛, h=钍, r=废料, s=沙, .=空地");
+        res.put("legend", "C=己方核心, E=敌方核心/建筑, S=刷怪点, B=己方建筑, ?=归属未知的非空气方块, #=不可通行墙体, ~=深水/液体, c=铜, l=铅, k=煤, t=钛, h=钍, r=废料, s=沙, .=空地");
         res.put("asciiMap", asciiLines);
         res.put("cores", coresArr);
         res.put("spawns", spawnsArr);
@@ -230,7 +230,7 @@ public final class SpatialHandlers {
         res.put("height", y1 - y0);
         res.put("solidWallTiles", solidTiles);
         res.put("buildableEmptyTiles", buildableEmptyTiles);
-        res.put("legend", "C=核心, E=敌方建筑, S=刷怪点, B=己方建筑, #=墙体, ~=深水, c=铜, l=铅, k=煤, t=钛, h=钍, r=废料, s=沙, .=空地");
+        res.put("legend", "C=核心, E=敌方建筑, S=刷怪点, B=己方建筑, ?=归属未知的非空气方块, #=墙体, ~=深水, c=铜, l=铅, k=煤, t=钛, h=钍, r=废料, s=沙, .=空地");
         res.put("asciiGrid", asciiLines);
         res.put("oreCounts", toIntMapObj(oreCounts));
         res.put("wallCounts", toIntMapObj(wallCounts));
@@ -668,6 +668,7 @@ public final class SpatialHandlers {
         boolean hasEnemyBuild = false;
         boolean hasSpawn = false;
         boolean hasAllyBuild = false;
+        boolean hasUnknownBlock = false;
         int solidCount = 0;
         int deepCount = 0;
         int total = 0;
@@ -688,9 +689,15 @@ public final class SpatialHandlers {
                         hasEnemyBuild = true;
                     }
                 } else {
+                    boolean nonAirBlock = hasNonAirBlock(t);
+                    boolean deep = t.floor() != null && t.floor().isDeep();
                     if (t.solid()) solidCount++;
-                    if (t.floor() != null && t.floor().isDeep()) deepCount++;
-                    if (oreSample == null && t.drop() != null) oreSample = t.drop();
+                    if (deep) deepCount++;
+                    if (nonAirBlock) {
+                        if (!t.solid() && !deep) hasUnknownBlock = true;
+                    } else if (oreSample == null && t.drop() != null) {
+                        oreSample = t.drop();
+                    }
                 }
             }
         }
@@ -708,6 +715,7 @@ public final class SpatialHandlers {
         if (hasAllyBuild) return 'B';
         if (total > 0 && solidCount * 2 >= total) return '#';
         if (total > 0 && deepCount * 2 >= total) return '~';
+        if (hasUnknownBlock) return '?';
         if (oreSample != null) return oreChar(oreSample);
         return '.';
     }
@@ -721,9 +729,14 @@ public final class SpatialHandlers {
         }
         if (t.solid()) return '#';
         if (t.floor() != null && t.floor().isDeep()) return '~';
+        if (hasNonAirBlock(t)) return '?';
         Item drop = t.drop();
         if (drop != null) return oreChar(drop);
         return '.';
+    }
+
+    private static boolean hasNonAirBlock(Tile t) {
+        return t.block() != null && !"air".equals(t.block().name);
     }
 
     private static char oreChar(Item item) {
