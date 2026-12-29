@@ -57,12 +57,12 @@ async function readSchematicLibraryCatalog<T>(): Promise<T> {
 
 const runtimePaths = resolveRuntimePaths(repoRoot);
 const runtimeManager = new RuntimeManager(runtimePaths);
-const bridgeClient = new BridgeClient([
+export const bridgeClient = new BridgeClient([
   runtimePaths.serverBridgeFile,
   runtimePaths.clientBridgeFile,
 ]);
 
-const server = new McpServer({
+export const server = new McpServer({
   name: "mindustry-mcp",
   version: "0.1.0",
 });
@@ -980,8 +980,89 @@ server.tool(
   "读取最近的人类玩家聊天、AI 发言及玩家进出服记录，便于实时响应联机玩家指挥。",
   {
     limit: z.number().int().min(1).max(100).optional(),
+    afterSeq: z.number().int().nonnegative().safe().optional(),
+    worldSessionId: z.string().optional(),
+    includeSystem: z.boolean().optional(),
   },
   wrapTool(async (params) => await bridgeClient.callWithEnvelope("get_chat_history", params)),
+);
+
+type ChatMessage = { seq: number; type: string; isSelf: boolean | null; identityVerified: boolean; [key: string]: unknown };
+type ChatHistory = { messages: ChatMessage[]; nextSeq: number; oldestSeq: number; worldSessionId: string; sessionChanged: boolean; cursorExpired: boolean };
+type WaitChatParams = { afterSeq?: number; worldSessionId?: string; timeoutMs: number; excludeSelf: boolean; includeSystem: boolean; limit: number };
+let chatWaitActive = false;
+
+/** 短轮询只推进已处理的游标，未知身份始终可见。 */
+export async function waitForChat(params: WaitChatParams, signal: AbortSignal, client: Pick<BridgeClient, "callWithEnvelope"> = bridgeClient) {
+  if (chatWaitActive) throw new BridgeRpcError("WAIT_ALREADY_ACTIVE", "已有聊天等待正在执行");
+  chatWaitActive = true;
+  let cursor = params.afterSeq;
+  let sessionId = params.worldSessionId;
+  let latest: ChatHistory | undefined;
+  const deadline = Date.now() + params.timeoutMs;
+  try {
+    for (;;) {
+      if (signal.aborted) throw new BridgeRpcError("ABORTED", "调用已取消");
+      const remaining = deadline - Date.now();
+      let reply: BridgeRpcReply<ChatHistory>;
+      try {
+        reply = await client.callWithEnvelope<ChatHistory>("get_chat_history", {
+          ...(cursor === undefined ? {} : { afterSeq: cursor }),
+          ...(sessionId === undefined ? {} : { worldSessionId: sessionId }),
+          includeSystem: params.includeSystem, limit: 100,
+        }, params.timeoutMs === 0 ? 2500 : Math.max(1, Math.min(2500, remaining)), { signal });
+      } catch (err) {
+        if (err instanceof BridgeRpcError && err.code === "TIMEOUT" && latest && Date.now() >= deadline) {
+          return { ...latest, count: 0, messages: [], nextSeq: cursor, timedOut: true };
+        }
+        throw err;
+      }
+      latest = reply.result;
+      sessionId = latest.worldSessionId;
+      if (latest.sessionChanged || latest.cursorExpired) return { ...latest, timedOut: false };
+      const messages: ChatMessage[] = [];
+      let consumed = cursor;
+      for (const message of latest.messages) {
+        if (messages.length >= params.limit) break;
+        consumed = message.seq;
+        if (params.excludeSelf && message.isSelf === true && message.identityVerified === true) continue;
+        messages.push(message);
+      }
+      if (messages.length) return { ...latest, count: messages.length, messages, nextSeq: consumed, timedOut: false };
+      cursor = latest.nextSeq;
+      const delay = Math.min(300, deadline - Date.now());
+      if (delay <= 0) return { ...latest, count: 0, messages: [], nextSeq: cursor, timedOut: true };
+      await new Promise<void>((resolve, reject) => {
+        const done = () => { signal.removeEventListener("abort", abort); resolve(); };
+        const timer = setTimeout(done, delay);
+        const abort = () => { clearTimeout(timer); signal.removeEventListener("abort", abort); reject(new BridgeRpcError("ABORTED", "调用已取消")); };
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+      });
+    }
+  } finally {
+    chatWaitActive = false;
+  }
+}
+
+server.tool(
+  "wait_for_chat",
+  "在当前工具调用中等待新聊天消息，最多 30 秒；不会唤醒已结束的回合。",
+  {
+    afterSeq: z.number().int().nonnegative().safe().optional(),
+    worldSessionId: z.string().optional(),
+    timeoutMs: z.number().int().min(0).max(30000).default(15000),
+    excludeSelf: z.boolean().default(true),
+    includeSystem: z.boolean().default(false),
+    limit: z.number().int().min(1).max(100).default(30),
+  },
+  async (params, extra) => {
+    try { return jsonResult(await waitForChat(params, extra.signal)); }
+    catch (err) {
+      const code = err instanceof BridgeRpcError ? err.code : "WAIT_FAILED";
+      return { isError: true, content: [{ type: "text" as const, text: JSON.stringify({ ok: false, code, error: "聊天等待未完成" }) }] };
+    }
+  },
 );
 
 server.tool(

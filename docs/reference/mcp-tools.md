@@ -1,4 +1,4 @@
-# MCP 工具参考文档（83 个已注册工具）
+# MCP 工具参考文档（84 个已注册工具）
 
 > 类别：参考
 > 阶段：现行
@@ -6,7 +6,7 @@
 > 权威来源：[mcp-server/src/index.ts](../../mcp-server/src/index.ts)、[schemas/tool-profiles.json](../../schemas/tool-profiles.json)、[agent-runner/src/toolProfiles.ts](../../agent-runner/src/toolProfiles.ts)
 > 验证脚本：[agent-runner/tests/toolProfiles.test.mjs](../../agent-runner/tests/toolProfiles.test.mjs)、[scripts/smoke-test.mjs](../../scripts/smoke-test.mjs)
 
-本文完整列出 MindustryMCP 当前已合入 `main` 且通过烟雾测试的 **83 个已注册 MCP 工具**与 **2 个内置 MCP Prompts**。所有工具名、分组归属与关键参数均与 `mcp-server/src/index.ts` 及 `schemas/tool-profiles.json` 严格 1:1 对齐。
+本文完整列出 MindustryMCP 当前分支中的 **84 个已注册 MCP 工具**与 **2 个内置 MCP Prompts**。所有工具名、分组归属与关键参数均与 `mcp-server/src/index.ts` 及 `schemas/tool-profiles.json` 严格 1:1 对齐。
 
 ---
 
@@ -16,10 +16,10 @@
 | --- | ---: | --- | --- | --- |
 | `cheatTools` | 4 | 否（`allowCheatTools=false` 硬拒） | `set_god_mode` 计入 `atomic`；3 个 `god_*` 计入 `macro` | 上帝/调试工具，评测默认禁用 |
 | `hostOnlyLifecycleTools` | 11 | 否（永远硬拒） | 全部计入 `atomic` | 宿主机进程生命周期、连接与切图/读档控制 |
-| `atomicModelTools` | 37 | 是（`capture_viewport` 受视觉开关门禁） | 全部计入 `atomic` | 原始状态、基础读写、逻辑处理器、聊天、化身与客户端玩家控制 |
+| `atomicModelTools` | 38 | 是（`capture_viewport` 受视觉开关门禁） | 全部计入 `atomic` | 原始状态、基础读写、逻辑处理器、聊天、化身与客户端玩家控制 |
 | `computedModelTools` | 20 | `computed` / `macro` 轨道开放 | 全部计入 `computed` | 只读聚合诊断、图谱分析、预检与求解计算 |
 | `macroModelTools` | 11 | 仅 `macro` 轨道开放 | 全部计入 `macro` | 批量建造/拆除、自动布线/采矿、蓝图放置与 RTS 群控宏 |
-| **合计** | **83** | — | **`atomic: 49` / `computed: 20` / `macro: 14`** | 五集合两两互斥且并集严格等于全部 83 个工具 |
+| **合计** | **84** | — | **`atomic: 50` / `computed: 20` / `macro: 14`** | 五集合两两互斥且并集严格等于全部 84 个工具 |
 
 ---
 
@@ -29,9 +29,9 @@
 
 | 运行轨道 | 组成 | `enableVision=false` 可用数 | `enableVision=true` 可用数 | 典型用途 |
 | --- | --- | ---: | ---: | --- |
-| `atomic`（默认） | `atomicModelTools` | 36 | 37 | 最严格原子能力评测基准 |
-| `computed` | `atomicModelTools` ∪ `computedModelTools` | 56 | 57 | 放行只读聚合推导与计算规划，禁用建造/指挥宏 |
-| `macro` | `atomicModelTools` ∪ `computedModelTools` ∪ `macroModelTools` | 67 | 68 | 放行全部非作弊、非宿主控制模型工具 |
+| `atomic`（默认） | `atomicModelTools` | 37 | 38 | 最严格原子能力评测基准 |
+| `computed` | `atomicModelTools` ∪ `computedModelTools` | 57 | 58 | 放行只读聚合推导与计算规划，禁用建造/指挥宏 |
+| `macro` | `atomicModelTools` ∪ `computedModelTools` ∪ `macroModelTools` | 68 | 69 | 放行全部非作弊、非宿主控制模型工具 |
 
 拦截原因码（见 `agent-runner/src/toolProfiles.ts`）：
 
@@ -97,9 +97,9 @@
 | `leave_server` | 断开当前多人服务器连接 | 无 | 副作用 / 断开连接 | Bridge / 客户端模式 | 总是 |
 | `set_player_name` | 设置隔离客户端独立账号的玩家昵称 | `name` (`string 1..32`, 必填) | 写配置 | Bridge / 客户端模式 | 总是 |
 
-### 4.3 `atomicModelTools`（37 个）
+### 4.3 `atomicModelTools`（38 个）
 
-> `atomic`（默认）运行轨道直接包含以下 37 个工具；其中 `capture_viewport` 受 `enableVision` 视觉开关门禁。
+> `atomic`（默认）运行轨道直接包含以下 38 个工具；其中 `capture_viewport` 受 `enableVision` 视觉开关门禁。
 
 | 工具名 | 核心用途 | 关键参数 | 读写/副作用 | 位置/约束 | `bridgeSession` |
 | --- | --- | --- | --- | --- | --- |
@@ -121,7 +121,8 @@
 | `read_logic` | 读取逻辑处理器当前的 `mlog` 源码与已绑定链接列表 | `x`/`y` (`int`, 必填) | 只读 | Bridge | 总是 |
 | `link_logic` | 将目标建筑链接到逻辑处理器（校验阵营与作用范围并同步） | `x`/`y`/`targetX`/`targetY` (`int`, 必填), `linkName` (`string`, 可选) | 写世界 | Bridge | 总是 |
 | `send_chat` | 在联机服务器内广播聊天消息 | `message` (`string`, 必填), `sender` (`string`, 可选, 默认 `"AI"`) | 副作用 / 广播消息 | Bridge | 总是 |
-| `get_chat_history` | 读取近期聊天记录与玩家进出服日志 | `limit` (`int 1..100`, 可选) | 只读 | Bridge | 总是 |
+| `get_chat_history` | 读取聊天历史和增量游标 | `limit`, `afterSeq`, `worldSessionId`, `includeSystem` | 只读 | Bridge | 总是 |
+| `wait_for_chat` | 当前回合等待聊天 | `afterSeq`, `worldSessionId`, `timeoutMs`, `excludeSelf`, `includeSystem`, `limit` | 只读 | Bridge | 返回业务字段 `worldSessionId` |
 | `wait_ticks` | 非阻塞等待指定游戏 tick（60 ticks ≈ 1 秒，服务端超时 60s） | `ticks` (`int 1..1800`, 默认 `60`) | 只读 / 等待推进 | Bridge | 总是 |
 | `avatar_spawn` | 生成并绑定代表 AI 的虚拟化身飞船（拟真默认匹配核心机体） | `unitType` (`string`, 可选) | 写世界 / 生成化身 | Bridge | 总是 |
 | `avatar_status` | 查看 AI 虚拟化身的坐标、血量、手持物品、采矿与任务模式 | 无 | 只读 | Bridge | 总是 |
@@ -140,6 +141,10 @@
 | `player_transfer_items` | 让 AI 玩家向目标建筑存入全部物品或提取指定物品 | `x`/`y` (`int`, 必填), `mode` (`"deposit"\|"withdraw"`, 默认 `"deposit"`), `item` (`string`, 可选), `amount` (`int >=1`, 可选) | 写世界 / 物品转移 | Bridge / 客户端模式 | 总是 |
 | `player_shoot_at` | 控制 AI 玩家瞄准指定地图坐标开火或停火 | `x`/`y` (`int`, 可选), `enabled` (`boolean`, 默认 `true`) | 写动作 / 开火控制 | Bridge / 客户端模式 | 总是 |
 | `command_factory` | 设置单位工厂或重构厂的集结点坐标与出厂默认指令 | `x`/`y`/`targetX`/`targetY` (`int`, 必填), `command` (`"move"\|"repair"\|"rebuild"\|"assist"\|"mine"`, 可选) | 写世界 / 设置集结点 | Bridge | 总是 |
+
+聊天游标以 `worldSessionId` 和全局递增 `seq` 配对。`get_chat_history` 返回 `nextSeq`、`oldestSeq`、`cursorExpired`、`sessionChanged` 及消息的 `isSelf`、`identityVerified`、`senderUuid`；切房或游标过期时先重新获取基线。传 `afterSeq` 时按顺序返回消息，`nextSeq` 为已处理位置。
+
+`wait_for_chat` 默认等待 15000ms，范围 0–30000ms；每 300ms 查询一次，单次查询最多 2500ms。`excludeSelf` 默认 true，只排除已验证的自身消息，身份未知消息仍可见；`includeSystem` 默认 false，`limit` 默认 30、范围 1–100。切房、游标过期、匹配消息、超时或取消会结束等待；已取得会话和游标后的等待超时返回 `timedOut: true`。首次查询尚未取得会话与游标即超时时返回传输超时错误，不构造空消息结果。`timeoutMs=0` 执行一次查询，单次查询仍最多等待 2500ms。该工具仅以带 `seq` 的聊天事件触发；客户端 `chatLogLines` 中无序号的服务器广播不会触发增量等待，`includeSystem=true` 也不会改变这一点。同进程仅允许一个等待，重叠调用返回 `WAIT_ALREADY_ACTIVE`。等待仅存在于当前工具调用，无法自动唤醒已结束回合。
 
 ### 4.4 `computedModelTools`（20 个）
 

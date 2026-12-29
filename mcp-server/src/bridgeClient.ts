@@ -79,6 +79,7 @@ export class BridgeClient {
   private activeInfo: BridgeInfo | null = null;
   private activePath: string | null = null;
   private pending = new Map<number, PendingRequest>();
+  private connecting: { promise: Promise<BridgeInfo>; controller: AbortController; users: number } | null = null;
 
   constructor(private readonly defaultBridgeFiles: string[]) {}
 
@@ -90,7 +91,7 @@ export class BridgeClient {
       if (candidate.reason) {
         throw new BridgeRpcError(
           "BRIDGE_NOT_FOUND",
-          `显式 Bridge 目标无效 (${candidate.path}): ${candidate.reason}`,
+          `显式 Bridge 目标无效: ${candidate.reason}`,
         );
       }
       return { path: candidate.path, info: candidate.info! };
@@ -119,7 +120,7 @@ export class BridgeClient {
       const summary = live.map(({ path: candidatePath, info }) => {
         const pid = Number.isInteger(info?.pid) && info!.pid > 0 ? info!.pid : "unknown";
         const headless = typeof info?.headless === "boolean" ? info.headless : "unknown";
-        return `${candidatePath} (pid=${pid}, headless=${headless}, port=${info?.port ?? "unknown"})`;
+        return `(pid=${pid}, headless=${headless}, port=${info?.port ?? "unknown"})`;
       }).join(" | ");
       throw new BridgeRpcError(
         "AMBIGUOUS_BRIDGE_TARGET",
@@ -128,75 +129,93 @@ export class BridgeClient {
     }
 
     const details = inspected.length > 0
-      ? inspected.map(({ path: candidatePath, reason }) => `${candidatePath}: ${reason ?? "不可用"}`).join(" | ")
+      ? inspected.map(({ reason }) => reason ?? "不可用").join(" | ")
       : "未配置默认候选路径";
     throw new BridgeRpcError(
       "BRIDGE_NOT_FOUND",
-      `未找到可用的 bridge-info.json。请先启动隔离服务端(launch_server)或客户端(launch_client)。候选路径: ${details}`,
+      `未找到可用的 bridge-info.json。请先启动隔离服务端(launch_server)或客户端(launch_client)。候选状态: ${details}`,
     );
   }
 
   /** 兼容旧调用方，只返回原有业务结果。 */
-  async call<T = unknown>(
-    method: string,
-    params: Record<string, unknown> = {},
-    timeoutMs = 15_000,
-  ): Promise<T> {
-    const reply = await this.callWithEnvelope<T>(method, params, timeoutMs);
-    return reply.result;
+  async call<T = unknown>(method: string, params: Record<string, unknown> = {}, timeoutMs = 15_000, options?: { signal?: AbortSignal }): Promise<T> {
+    return (await this.callWithEnvelope<T>(method, params, timeoutMs, options)).result;
   }
 
-  /** 调用 Bridge 方法并保留顶层世界会话信封。 */
-  async callWithEnvelope<T = unknown>(
-    method: string,
-    params: Record<string, unknown> = {},
-    timeoutMs = 15_000,
-  ): Promise<BridgeRpcReply<T>> {
-    let info: BridgeInfo;
+  /** 建连和响应共用一个超时预算。 */
+  async callWithEnvelope<T = unknown>(method: string, params: Record<string, unknown> = {}, timeoutMs = 15_000, options?: { signal?: AbortSignal }): Promise<BridgeRpcReply<T>> {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+    const abort = () => controller.abort();
+    options?.signal?.addEventListener("abort", abort, { once: true });
+    if (options?.signal?.aborted) abort();
+    const cancelled = () => new BridgeRpcError(timedOut ? "TIMEOUT" : "ABORTED", timedOut ? `调用 '${method}' 超时 (${timeoutMs}ms)` : "调用已取消", "client", method, timeoutMs);
     try {
-      info = await this.ensureConnected();
-    } catch (err) {
-      throw this.withCallContext(err, method, timeoutMs);
-    }
-
-    const id = this.nextId++;
-    const payload = JSON.stringify({
-      id,
-      token: info.token,
-      method,
-      params,
-    });
-
-    return await new Promise<BridgeRpcReply<T>>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new BridgeRpcError("TIMEOUT", `调用 '${method}' 超时 (${timeoutMs}ms)`, "client", method, timeoutMs));
-      }, timeoutMs);
-
-      this.pending.set(id, {
-        resolve: (reply) => resolve(reply as BridgeRpcReply<T>),
-        reject,
-        timer,
-        method,
-        timeoutMs,
-      });
-
-      if (!this.socket || this.socket.destroyed) {
-        clearTimeout(timer);
-        this.pending.delete(id);
-        reject(new BridgeRpcError("CONNECTION_LOST", "Bridge 连接已断开", "client", method, timeoutMs));
-        return;
-      }
-
-      this.socket.write(`${payload}\n`, "utf8", (err) => {
-        if (err) {
-          clearTimeout(timer);
-          this.pending.delete(id);
-          this.disconnect();
-          reject(new BridgeRpcError("WRITE_FAILED", err.message, "client", method, timeoutMs));
+      if (controller.signal.aborted) throw cancelled();
+      const info = await this.acquireConnection(controller.signal);
+      if (controller.signal.aborted) throw cancelled();
+      const id = this.nextId++;
+      const payload = JSON.stringify({ id, token: info.token, method, params });
+      return await new Promise<BridgeRpcReply<T>>((resolve, reject) => {
+        const onAbort = () => { this.pending.delete(id); reject(cancelled()); };
+        const finish = () => controller.signal.removeEventListener("abort", onAbort);
+        controller.signal.addEventListener("abort", onAbort, { once: true });
+        this.pending.set(id, {
+          resolve: reply => { finish(); resolve(reply as BridgeRpcReply<T>); },
+          reject: err => { finish(); reject(err); },
+          timer, method, timeoutMs,
+        });
+        if (controller.signal.aborted) { onAbort(); return; }
+        if (!this.socket || this.socket.destroyed) {
+          this.pending.delete(id); finish();
+          reject(new BridgeRpcError("CONNECTION_LOST", "Bridge 连接已断开", "client", method, timeoutMs));
+          return;
         }
+        this.socket.write(`${payload}\n`, "utf8", err => {
+          if (err && this.pending.has(id)) {
+            this.pending.delete(id); finish();
+            reject(new BridgeRpcError("WRITE_FAILED", "Bridge 写入失败", "client", method, timeoutMs));
+            this.disconnect();
+          }
+        });
       });
-    });
+    } catch (err) {
+      if (controller.signal.aborted) throw cancelled();
+      throw this.withCallContext(err, method, timeoutMs);
+    } finally {
+      clearTimeout(timer);
+      options?.signal?.removeEventListener("abort", abort);
+    }
+  }
+
+  private async acquireConnection(signal: AbortSignal): Promise<BridgeInfo> {
+    if (!this.connecting) {
+      const controller = new AbortController();
+      const entry = { controller, users: 0, promise: this.ensureConnected(controller.signal) };
+      this.connecting = entry;
+      void entry.promise.finally(() => { if (this.connecting === entry) this.connecting = null; }).catch(() => {});
+    }
+    const entry = this.connecting;
+    entry.users++;
+    let onAbort: () => void = () => {};
+    try {
+      return await Promise.race([
+        entry.promise,
+        new Promise<never>((_, reject) => {
+          onAbort = () => reject(new BridgeRpcError("ABORTED", "调用已取消"));
+          signal.addEventListener("abort", onAbort, { once: true });
+          if (signal.aborted) onAbort();
+        }),
+      ]);
+    } finally {
+      signal.removeEventListener("abort", onAbort);
+      entry.users--;
+      if (entry.users === 0 && this.connecting === entry) {
+        this.connecting = null;
+        entry.controller.abort();
+      }
+    }
   }
 
   /** 断开当前 TCP 连接。 */
@@ -221,8 +240,9 @@ export class BridgeClient {
     return new BridgeRpcError(err.code, err.detailMessage, err.source, method, timeoutMs, err.session);
   }
 
-  private async ensureConnected(): Promise<BridgeInfo> {
+  private async ensureConnected(signal: AbortSignal): Promise<BridgeInfo> {
     const { path: infoPath, info } = await this.discoverBridgeInfo();
+    if (signal.aborted) throw new BridgeRpcError("ABORTED", "调用已取消");
 
     // 若实例信息变化（例如重启服务端后端口/Token 变更），自动重建连接
     if (
@@ -236,12 +256,12 @@ export class BridgeClient {
     }
 
     this.disconnect();
-    await this.connect(info, infoPath);
+    await this.connect(info, signal);
     this.activePath = infoPath;
     return info;
   }
 
-  private connect(info: BridgeInfo, infoPath: string): Promise<void> {
+  private connect(info: BridgeInfo, signal: AbortSignal): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const socket = net.createConnection({
         host: info.host,
@@ -254,7 +274,7 @@ export class BridgeClient {
         reject(
           new BridgeRpcError(
             "CONNECT_FAILED",
-            `无法连接 Bridge 发现文件 (${infoPath}, ${info.host}:${info.port}): ${err.message}`,
+            "无法连接 Bridge 目标",
             "client",
           ),
         );
@@ -269,13 +289,17 @@ export class BridgeClient {
         resolve();
       };
 
+      const onAbort = () => { cleanup(); socket.destroy(); reject(new BridgeRpcError("ABORTED", "调用已取消")); };
       const cleanup = () => {
+        signal.removeEventListener("abort", onAbort);
         socket.removeListener("error", onError);
         socket.removeListener("connect", onConnect);
       };
 
       socket.once("error", onError);
       socket.once("connect", onConnect);
+      signal.addEventListener("abort", onAbort, { once: true });
+      if (signal.aborted) onAbort();
     });
   }
 

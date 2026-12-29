@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "suiteId": "level5-strategic-checklist",
   "title": "Level 5 战役战略层毕业验收清单（Phase 4 规划态）",
-  "description": "面向 Phase 4（科技树长期规划、跨区运输、发射台配置、后方工业基地维护与全新 S 星战役自主攻略）的结构化毕业验收清单。本文件显式区分当前已具备的 83 个已注册 MCP 原语与未来待实现的 Phase 4 原语；当前尚未实施 Phase 4 代码，亦未执行真实 LLM 战役毕业考核，严禁向 evaluation/runs.jsonl 写入任何占位或伪造评分。",
+  "description": "面向 Phase 4（科技树长期规划、跨区运输、发射台配置、后方工业基地维护与全新 S 星战役自主攻略）的结构化毕业验收清单。本文件显式区分当前已具备的 84 个已注册 MCP 原语与未来待实现的 Phase 4 原语；当前尚未实施 Phase 4 代码，亦未执行真实 LLM 战役毕业考核，严禁向 evaluation/runs.jsonl 写入任何占位或伪造评分。",
   "specRef": "docs/plans/phase4-strategic-planner-spec.md",
   "gameVersion": "release build 160.9",
   "executionStatus": "NOT_RUN_FUTURE_PHASE4",
@@ -21,15 +21,15 @@
   "toolInventorySummary": {
     "source": "schemas/tool-profiles.json",
     "referenceDoc": "docs/reference/mcp-tools.md",
-    "totalRegisteredTools": 83,
+    "totalRegisteredTools": 84,
     "sets": {
       "cheatTools": 4,
       "hostOnlyLifecycleTools": 11,
-      "atomicModelTools": 37,
+      "atomicModelTools": 38,
       "computedModelTools": 20,
       "macroModelTools": 11
     },
-    "note": "五集合两两互斥且并集严格等于 83 个已注册工具；下列 implementedPrimitives 仅枚举与 Phase 4 战略层/Level 5 验收直接相关的已实现原语，不表示其余工具缺失。"
+    "note": "五集合两两互斥且并集严格等于 84 个已注册工具；下列 implementedPrimitives 仅枚举与 Phase 4 战略层/Level 5 验收直接相关的已实现原语，不表示其余工具缺失。"
   },
   "implementedPrimitives": [
     {

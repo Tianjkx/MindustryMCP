@@ -56,7 +56,7 @@ public final class ActionHandlers {
 
     private static final OperationTracker OPERATION_TRACKER = new OperationTracker();
 
-    private record ChatEntry(String worldSessionId, String timestamp, String sender, String type, String message) {}
+    private record ChatEntry(String worldSessionId, long seq, String timestamp, String sender, String type, String message, Boolean isSelf, boolean identityVerified, String senderUuid) {}
 
     /** 为一个批次维护各阵营对各物品的顺序预算。 */
     private static final class ResourceBudget {
@@ -97,6 +97,8 @@ public final class ActionHandlers {
     }
 
     private static final Deque<ChatEntry> CHAT_HISTORY = new ArrayDeque<>();
+    private static long chatSeq = 0;
+    private static long evictedChatSeq = 0;
     private static volatile BridgeDispatcher chatDispatcher;
     private static boolean listenersAttached = false;
 
@@ -109,15 +111,17 @@ public final class ActionHandlers {
 
         Events.on(EventType.PlayerChatEvent.class, e -> {
             String sender = e.player == null ? "unknown" : e.player.plainName();
-            recordChat(sender, "chat", e.message);
+            boolean verified = !Vars.headless && Vars.player != null && e.player != null;
+            String uuid = e.player == null ? null : e.player.uuid();
+            recordChat(sender, "chat", e.message, verified ? e.player == Vars.player : null, verified, uuid);
         });
         Events.on(EventType.PlayerJoin.class, e -> {
             String sender = e.player == null ? "unknown" : e.player.plainName();
-            recordChat(sender, "join", sender + " 加入了游戏。");
+            recordChat(sender, "join", sender + " 加入了游戏。", null, false, null);
         });
         Events.on(EventType.PlayerLeave.class, e -> {
             String sender = e.player == null ? "unknown" : e.player.plainName();
-            recordChat(sender, "leave", sender + " 离开了游戏。");
+            recordChat(sender, "leave", sender + " 离开了游戏。", null, false, null);
         });
     }
 
@@ -152,6 +156,7 @@ public final class ActionHandlers {
         if (oldSessionId == null) return;
         synchronized (CHAT_HISTORY) {
             CHAT_HISTORY.removeIf(entry -> oldSessionId.equals(entry.worldSessionId()));
+            evictedChatSeq = 0;
         }
     }
 
@@ -1305,7 +1310,7 @@ public final class ActionHandlers {
         String sender = JsonUtil.getString(params, "sender", "AI").trim();
         String formatted = "[accent][" + sender + "][] " + message;
         Call.sendMessage(formatted);
-        recordChat(sender, "ai", message);
+        recordChat(sender, "ai", message, true, true, null);
 
         Jval res = JsonUtil.obj();
         res.put("sent", true);
@@ -1321,50 +1326,81 @@ public final class ActionHandlers {
     ) {
         int limit = Math.max(1, Math.min(MAX_CHAT_HISTORY, JsonUtil.getInt(params, "limit", 30)));
         boolean includeSystem = JsonUtil.getBool(params, "includeSystem", true);
-        String worldSessionId = session == null ? "" : session.worldSessionId();
+        Long afterSeq = null;
+        if (params != null && params.has("afterSeq")) {
+            Jval value = params.get("afterSeq");
+            if (!value.isNumber() || value.asDouble() < 0 || value.asDouble() > 9007199254740991d
+                || value.asDouble() != Math.floor(value.asDouble())) {
+                throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "afterSeq 必须是非负安全整数。");
+            }
+            afterSeq = value.asLong();
+        }
+        String capturedSession = session == null ? "" : session.worldSessionId();
+        String requestedSession = JsonUtil.getString(params, "worldSessionId", capturedSession);
         List<ChatEntry> snapshot = new ArrayList<>();
+        long latest;
+        long oldest;
+        long evicted;
         synchronized (CHAT_HISTORY) {
-            if (!worldSessionId.isEmpty()
-                && worldSessionId.equals(dispatcher.getSessionSnapshot().worldSessionId())) {
+            if (isCurrentChatSession(dispatcher, capturedSession)) {
                 for (ChatEntry entry : CHAT_HISTORY) {
-                    if (worldSessionId.equals(entry.worldSessionId())) snapshot.add(entry);
+                    if (capturedSession.equals(entry.worldSessionId())) snapshot.add(entry);
                 }
             }
+            latest = snapshot.isEmpty() ? chatSeq : snapshot.get(snapshot.size() - 1).seq();
+            oldest = snapshot.isEmpty() ? latest : snapshot.get(0).seq();
+            evicted = evictedChatSeq;
         }
-        if (!isCurrentChatSession(dispatcher, worldSessionId)) snapshot.clear();
-
+        boolean changed = !requestedSession.equals(capturedSession) || !isCurrentChatSession(dispatcher, capturedSession);
+        boolean expired = !changed && afterSeq != null && afterSeq < evicted;
         Jval arr = JsonUtil.arr();
-        int start = Math.max(0, snapshot.size() - limit);
-        for (int i = start; i < snapshot.size(); i++) {
-            ChatEntry e = snapshot.get(i);
-            if (!includeSystem && "system".equals(e.type())) continue;
-            Jval row = JsonUtil.obj();
-            row.put("timestamp", e.timestamp());
-            row.put("sender", e.sender());
-            row.put("type", e.type());
-            row.put("message", e.message());
-            arr.add(row);
+        long next = afterSeq == null ? latest : afterSeq;
+        if (!changed && !expired) {
+            int start = afterSeq == null ? Math.max(0, snapshot.size() - limit) : 0;
+            for (int i = start; i < snapshot.size(); i++) {
+                ChatEntry e = snapshot.get(i);
+                if (afterSeq != null && e.seq() <= afterSeq) continue;
+                if (!includeSystem && "system".equals(e.type())) { next = e.seq(); continue; }
+                if (arr.asArray().size >= limit) break;
+                Jval row = JsonUtil.obj();
+                row.put("timestamp", e.timestamp());
+                row.put("sender", e.sender());
+                row.put("type", e.type());
+                row.put("message", e.message());
+                row.put("seq", e.seq());
+                row.put("isSelf", e.isSelf() == null ? Jval.NULL : Jval.valueOf(e.isSelf()));
+                row.put("identityVerified", e.identityVerified());
+                row.put("senderUuid", e.senderUuid() == null || e.senderUuid().isEmpty() ? Jval.NULL : Jval.valueOf(e.senderUuid()));
+                arr.add(row);
+                next = e.seq();
+            }
         }
-        // 在客户端模式下顺手拉取 ChatFragment 中的系统/插件广播消息（剥离颜色码，仅作补充）
         Jval clientFeed = JsonUtil.arr();
-        if (!Vars.headless && includeSystem && isCurrentChatSession(dispatcher, worldSessionId)) {
+        if (!changed && !Vars.headless && includeSystem && isCurrentChatSession(dispatcher, capturedSession)) {
             try {
-                java.util.List<String> lines = ClientPlayerHandlers.readRecentChatFragmentLines(limit);
-                for (String line : lines) {
-                    clientFeed.add(line);
-                }
+                for (String line : ClientPlayerHandlers.readRecentChatFragmentLines(limit)) clientFeed.add(line);
             } catch (Throwable ignored) {}
         }
-        if (!isCurrentChatSession(dispatcher, worldSessionId)) {
+        if (!isCurrentChatSession(dispatcher, capturedSession)) {
+            changed = true;
             arr = JsonUtil.arr();
             clientFeed = JsonUtil.arr();
         }
+        String currentSession = dispatcher.getSessionSnapshot().worldSessionId();
+        if (changed) {
+            synchronized (CHAT_HISTORY) { latest = chatSeq; oldest = chatSeq; }
+            next = latest;
+            expired = false;
+        } else if (expired) next = latest;
         Jval res = JsonUtil.obj();
         res.put("count", arr.asArray().size);
         res.put("messages", arr);
-        if (clientFeed.asArray().size > 0) {
-            res.put("chatLogLines", clientFeed);
-        }
+        res.put("worldSessionId", currentSession);
+        res.put("nextSeq", next);
+        res.put("oldestSeq", oldest);
+        res.put("sessionChanged", changed);
+        res.put("cursorExpired", expired);
+        if (clientFeed.asArray().size > 0) res.put("chatLogLines", clientFeed);
         return res;
     }
 
@@ -1679,16 +1715,17 @@ public final class ActionHandlers {
         arr.add(o);
     }
 
-    private static void recordChat(String sender, String type, String message) {
+    private static void recordChat(String sender, String type, String message, Boolean isSelf, boolean identityVerified, String senderUuid) {
         String clean = message == null ? "" : Strings.stripColors(message);
         synchronized (CHAT_HISTORY) {
             BridgeDispatcher dispatcher = chatDispatcher;
             BridgeDispatcher.SessionSnapshot session = dispatcher == null ? null : dispatcher.getSessionSnapshot();
             String worldSessionId = session == null ? "" : session.worldSessionId();
             if (CHAT_HISTORY.size() >= MAX_CHAT_HISTORY) {
-                CHAT_HISTORY.pollFirst();
+                ChatEntry removed = CHAT_HISTORY.pollFirst();
+                if (removed != null && worldSessionId.equals(removed.worldSessionId())) evictedChatSeq = removed.seq();
             }
-            CHAT_HISTORY.addLast(new ChatEntry(worldSessionId, Instant.now().toString(), sender, type, clean));
+            CHAT_HISTORY.addLast(new ChatEntry(worldSessionId, ++chatSeq, Instant.now().toString(), sender, type, clean, isSelf, identityVerified, senderUuid));
         }
     }
 
