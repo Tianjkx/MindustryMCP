@@ -280,6 +280,10 @@ async function main() {
         "桥阵 coveredOreTiles 必须与去重后的规划覆盖兼容字段一致");
       assert.ok(Number.isInteger(bridgeMine.plannedDrills) && bridgeMine.plannedDrills >= 0,
         "桥阵必须报告规划钻头数量");
+      assert.ok(Number.isInteger(bridgeMine.plannedBridgePairs) && bridgeMine.plannedBridgePairs <= 8,
+        "整批桥阵最多允许八对唯一桥端");
+      assert.equal(bridgeMine.plannedBridges, bridgeMine.plannedBridgePairs * 2,
+        "每对桥必须恰好对应一个发送端和一个接收端");
       const skipDiagnostics = bridgeMine.skipDiagnostics;
       assert.ok(skipDiagnostics && [
         "belowCoverageThreshold", "noNewCoverage", "occupancyConflict", "noFeasibleRoute", "insufficientBudget",
@@ -295,9 +299,14 @@ async function main() {
       const bridgeResults = bridgeMine.bridgeResults ?? [];
       assert.ok(bridgeResults.length <= bridgeMine.plannedBridgePairs,
         "桥对回执不能多于唯一规划桥对数");
+      const bridgePairKeys = bridgeResults.map((pair) => `${pair.x1},${pair.y1}->${pair.x2},${pair.y2}`);
+      assert.equal(new Set(bridgePairKeys).size, bridgePairKeys.length,
+        "共享主干中的同一方向桥对只能施工和回报一次");
       for (const pair of bridgeResults) {
         assert.ok(["跨障", "保护矿格", "跨既有带", "晶格短跳"].includes(pair.purpose),
           "每对桥必须提供可解释用途标签");
+        assert.ok(pair.x1 !== pair.x2 || pair.y1 !== pair.y2,
+          "桥发送端与接收端不能重合");
       }
       if (bridgeMine.status === "COMPLETED") {
         assert.equal(endpoints.length, bridgeMine.plannedBridges,
