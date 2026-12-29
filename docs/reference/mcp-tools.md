@@ -201,6 +201,16 @@
 
 前台已有任意建造或拆除 `BuildPlan` 时，`route_conveyor` 与 `connectToCore=true` 的 `auto_mine_vein` 返回 `FAILED/PREEXISTING_BUILD_QUEUE` 且不增加队列；无法读取队列时返回 `UNKNOWN` 且不增加队列。A* 只在搜索空间耗尽后报告 `UNREACHABLE`；节点上限仍有待搜索节点时报告 `BUDGET_EXHAUSTED`。目标满载不视为永久拒收，但只有静态接收方向可证明时才纳入路线。
 
+### 4.7 联机世界写入节流回执
+
+Bridge 在进程启动时读取一次 `MINDUSTRY_MCP_ACTION_RATE_PER_SEC` 与 `MINDUSTRY_MCP_ACTION_BURST`，并由当前进程中的 Bridge 实例共享一个同步令牌桶。`MINDUSTRY_MCP_ACTION_RATE_PER_SEC` 必须为 `1..1000` 的整数（单位：实际写入提交/秒）；未配置或空白表示明确关闭节流。`MINDUSTRY_MCP_ACTION_BURST` 必须为 `3..10000` 的整数；未设置时为 `max(3, rate)`。只设置 burst、格式错误或超范围时，受保护写操作 fail-closed 返回 `errorCode: "THROTTLE_CONFIG_INVALID"`；只读工具不受影响。进程重启后令牌桶重新满额；切房或重连不会重置额度。
+
+受保护入口包括 `place_block`、`configure_block`、`place_line`、`deconstruct_area`、`batch_actions`、`write_logic`、`link_logic`、`place_schematic`、`route_conveyor` 与 `auto_mine_vein`。每次实际提交建造计划、方块配置、拆除、桥端链接配置或逻辑写入前扣一个令牌；批次与宏按实际子项逐项扣额。`route_conveyor(dryRun=true)` 为只读预览，不扣额。节流器不会在 Arc 主线程 sleep，也不会静默排队。
+
+完全拒绝时返回业务 JSON：`errorCode: "THROTTLED"`、`errorMessage`、`retryAfterMs`、`executed: false`、`acceptedCount: 0`、`partial: false`。部分执行后遇到节流会立即停止后续提交（`batch_actions` 即使 `stopOnError=false` 也停止），保留真实已完成/已排队结果，并返回 `executed: true`、实际 `acceptedCount`、`partial: true` 与 `retryAfterMs`；每个未执行批次子项会标记为未执行。宏继续保留既有 `status`、`planned*`、`queued*`、`verified*` 字段，`acceptedCount` 只在有真实提交时返回且按实际提交计数。
+
+此节流器只限制上述 Bridge 写入入口提交的世界操作；它不保证限制 `command_units(repair/rebuild)` 引发的单位自主建造活动。
+
 ---
 
 ## 五、内置 MCP Prompts（2 个）

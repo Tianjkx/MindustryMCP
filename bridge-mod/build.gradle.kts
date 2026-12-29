@@ -51,6 +51,14 @@ val mineRoutingSelfCheck = tasks.register<JavaExec>("mineRoutingSelfCheck") {
     mainClass.set("mindustrymcp.SmartPlannerHandlersSelfCheck")
 }
 
+val actionThrottleSelfCheck = tasks.register<JavaExec>("actionThrottleSelfCheck") {
+    group = "verification"
+    description = "运行联机操作节流器纯 Java 自检，不启动游戏或无头服务器。"
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.named("test").get().runtimeClasspath + files(mindustryJar)
+    mainClass.set("mindustrymcp.ActionThrottleSelfCheck")
+}
+
 tasks.test {
     failOnNoDiscoveredTests = false
 }
@@ -58,4 +66,5 @@ tasks.test {
 tasks.named("check") {
     dependsOn(tmiSelfCheck)
     dependsOn(mineRoutingSelfCheck)
+    dependsOn(actionThrottleSelfCheck)
 }
