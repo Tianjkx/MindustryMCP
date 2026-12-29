@@ -216,8 +216,10 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
                 .metadata("source", "drill")
                 .metadata("drillTier", Integer.toString(drill.tier))
                 .metadata("planetScope", formatPlanetScope(matchedPlanets))
-                .condition("仅匹配同一行星环境中的非墙面 Floor.itemDrop；地块覆盖率与可用面积未建模");
-            Float rate = perSecondFromTicks(drill.getDrillTime(item));
+                .condition("仅匹配同一行星环境中的非墙面 Floor.itemDrop；速率按单个匹配矿格计算（60 / drillTimeTicks），未乘钻头覆盖矿格数、液体加速或暖机");
+            float drillTimeTicks = drill.getDrillTime(item);
+            builder.metadata("drillTimeTicks", positiveString(drillTimeTicks));
+            Float rate = perSecondFromDurationTicks(drillTimeTicks);
             builder.output(Recipe.Quantity.output(resourceId(Recipe.ResourceType.ITEM, item.name),
                 Recipe.ResourceType.ITEM, rate == null ? null : rate.doubleValue(), "item/second",
                 "perSecond", Recipe.OutputMode.CO_PRODUCT));
@@ -241,8 +243,10 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
                 .metadata("source", "beamDrill")
                 .metadata("drillTier", Integer.toString(drill.tier))
                 .metadata("planetScope", formatPlanetScope(matchedPlanets))
-                .condition("仅匹配同一行星环境中的墙面 Floor.itemDrop；激光覆盖地块和矿脉数量未建模");
-            Float rate = perSecondFromTicks(drill.getDrillTime(item));
+                .condition("仅匹配同一行星环境中的墙面 Floor.itemDrop；速率按正面一个匹配矿格计算（60 / drillTimeTicks），未乘正面匹配矿格数、增益或效率");
+            float drillTimeTicks = drill.getDrillTime(item);
+            builder.metadata("drillTimeTicks", positiveString(drillTimeTicks));
+            Float rate = perSecondFromDurationTicks(drillTimeTicks);
             builder.output(Recipe.Quantity.output(resourceId(Recipe.ResourceType.ITEM, item.name),
                 Recipe.ResourceType.ITEM, rate == null ? null : rate.doubleValue(), "item/second",
                 "perSecond", Recipe.OutputMode.CO_PRODUCT));
@@ -565,6 +569,7 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
     private void addWallCrafter(List<Recipe> target, WallCrafter crafter) {
         Recipe.Builder builder = baseBuilder(crafter, "wall-harvest")
             .metadata("source", "recipe")
+            .metadata("drillTimeTicks", positiveString(crafter.drillTime))
             .condition("必须有符合方块地表属性的墙体；可用墙体分布未建模");
         Recipe.Status status = Recipe.Status.CONDITIONAL;
         if (crafter.output == null) {
@@ -573,10 +578,11 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
             builder.condition("WallCrafter.output 未指定，产物未知");
             status = Recipe.Status.UNKNOWN;
         } else {
-            Float rate = perSecondFromTicks(crafter.drillTime);
+            Float rate = perSecondFromDurationTicks(crafter.drillTime);
             builder.output(Recipe.Quantity.output(resourceId(Recipe.ResourceType.ITEM, crafter.output.name),
                 Recipe.ResourceType.ITEM, rate == null ? null : rate.doubleValue(), "item/second",
                 "perSecond", Recipe.OutputMode.CO_PRODUCT));
+            builder.condition("速率按墙面属性效率总和与设备效率均为 1 计算（60 / drillTimeTicks），未乘实际墙面属性总和、液体/物品加速");
             if (rate == null) {
                 status = Recipe.Status.UNKNOWN;
                 builder.condition("WallCrafter.drillTime 未提供正数，采集速率未知");
@@ -803,6 +809,13 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
         if (!Float.isFinite(amountPerTick) || amountPerTick <= 0f) return null;
         float result = amountPerTick * 60f;
         return Float.isFinite(result) ? result : null;
+    }
+
+    /** 将每件产物所需 tick 转为单件每秒速率。 */
+    private static Float perSecondFromDurationTicks(float ticksPerItem) {
+        if (!Float.isFinite(ticksPerItem) || ticksPerItem <= 0f) return null;
+        float result = 60f / ticksPerItem;
+        return Float.isFinite(result) && result > 0f ? result : null;
     }
 
     private static Double finitePositiveOrNull(float value) {
