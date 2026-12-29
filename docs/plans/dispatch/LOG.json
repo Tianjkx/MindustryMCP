@@ -221,7 +221,7 @@
         {
           "cardId": "LOG-02-01",
           "title": "梳状采矿连通与建造回执真实性",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/production-mine-routing-plan.md",
           "dependsOn": [
             "LOG-01-02"
@@ -268,8 +268,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "t3-thread:mcp:launch:78e4a7141d73d82f3d3dd45a6bcb639a60315204d16e085963efde303a3bf935",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-log-02-01-mine-routi-d970d15be8d8c391",
+            "branch": "t3/log-02-01-mine-routing"
+          },
+          "startedAt": "2026-12-29T03:13:43.576072Z",
           "evidence": null,
           "blocker": null
         }
