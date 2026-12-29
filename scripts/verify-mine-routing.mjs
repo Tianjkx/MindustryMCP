@@ -260,7 +260,7 @@ async function main() {
       const bridgeMine = await callJson(mcpClient, "auto_mine_vein", {
         ore: "copper",
         layout: "bridge-lattice-2x2",
-        maxDrills: 1,
+        maxDrills: 6,
         minCoverage: 1,
         fillCluster: true,
         mergeToBelt: true,
@@ -269,24 +269,63 @@ async function main() {
         centerY: copperCluster.centerY,
         searchRadius: 12,
       });
-      bridgeMineSummary = `${bridgeMine.status}/${bridgeMine.reason ?? ""} plannedPairs=${bridgeMine.plannedBridgePairs ?? 0} plannedBridges=${bridgeMine.plannedBridges ?? 0} enqueued=${bridgeMine.enqueuedBridges ?? 0} verified=${bridgeMine.verifiedBridges ?? 0}`;
+      bridgeMineSummary = `${bridgeMine.status}/${bridgeMine.reason ?? ""} drills=${bridgeMine.plannedDrills ?? 0} covered=${bridgeMine.plannedCoveredOreTiles ?? 0}/${bridgeMine.clusterOreTiles ?? 0} plannedPairs=${bridgeMine.plannedBridgePairs ?? 0} plannedBridges=${bridgeMine.plannedBridges ?? 0} skipped=${bridgeMine.skippedCount ?? 0} enqueued=${bridgeMine.enqueuedBridges ?? 0} verified=${bridgeMine.verifiedBridges ?? 0}`;
       assert.ok(["QUEUED", "COMPLETED", "FAILED", "UNKNOWN"].includes(bridgeMine.status),
         "桥阵必须返回明确的施工状态");
       assert.equal(typeof bridgeMine.partial, "boolean", "桥阵必须明确报告已知部分副作用");
       assert.equal(bridgeMine.clusterScannedLimit, 400, "桥阵也必须使用同簇 BFS 上限");
       assert.ok(bridgeMine.coveredOreTiles >= 0 && bridgeMine.coveredOreTiles <= bridgeMine.clusterOreTiles,
         "桥阵覆盖数不得超过同一目标矿簇分母");
+      assert.equal(bridgeMine.coveredOreTiles, bridgeMine.plannedCoveredOreTiles,
+        "桥阵 coveredOreTiles 必须与去重后的规划覆盖兼容字段一致");
+      assert.ok(Number.isInteger(bridgeMine.plannedDrills) && bridgeMine.plannedDrills >= 0,
+        "桥阵必须报告规划钻头数量");
+      assert.ok(Number.isInteger(bridgeMine.plannedBridgePairs) && bridgeMine.plannedBridgePairs <= 8,
+        "整批桥阵最多允许八对唯一桥端");
+      assert.equal(bridgeMine.plannedBridges, bridgeMine.plannedBridgePairs * 2,
+        "每对桥必须恰好对应一个发送端和一个接收端");
+      const skipDiagnostics = bridgeMine.skipDiagnostics;
+      assert.ok(skipDiagnostics && [
+        "belowCoverageThreshold", "noNewCoverage", "occupancyConflict", "noFeasibleRoute", "insufficientBudget",
+        "planningSkippedCount", "executionFailedCount", "skippedCount",
+      ].every((key) => Number.isInteger(skipDiagnostics[key])), "必须报告分原因规划跳过与施工失败计数");
+      assert.equal(bridgeMine.skippedCount, bridgeMine.planningSkippedCount + bridgeMine.executionFailedCount,
+        "兼容 skippedCount 必须等于规划跳过与施工失败之和");
+      const endpoints = bridgeMine.bridgeEndpoints ?? [];
+      const endpointKeys = endpoints.map((endpoint) => `${endpoint.x},${endpoint.y}`);
+      assert.equal(new Set(endpointKeys).size, endpointKeys.length, "多钻头共享汇流不能重复报告或施工桥端实体");
+      assert.ok(endpoints.length <= bridgeMine.plannedBridges,
+        "桥端回执不能多于唯一规划实体数");
+      const bridgeResults = bridgeMine.bridgeResults ?? [];
+      assert.ok(bridgeResults.length <= bridgeMine.plannedBridgePairs,
+        "桥对回执不能多于唯一规划桥对数");
+      const bridgePairKeys = bridgeResults.map((pair) => `${pair.x1},${pair.y1}->${pair.x2},${pair.y2}`);
+      assert.equal(new Set(bridgePairKeys).size, bridgePairKeys.length,
+        "共享主干中的同一方向桥对只能施工和回报一次");
+      for (const pair of bridgeResults) {
+        assert.ok(["跨障", "保护矿格", "跨既有带", "晶格短跳"].includes(pair.purpose),
+          "每对桥必须提供可解释用途标签");
+        assert.ok(pair.x1 !== pair.x2 || pair.y1 !== pair.y2,
+          "桥发送端与接收端不能重合");
+      }
       if (bridgeMine.status === "COMPLETED") {
+        assert.equal(endpoints.length, bridgeMine.plannedBridges,
+          "完成回执必须覆盖全部唯一规划桥端实体");
+        assert.equal(bridgeResults.length, bridgeMine.plannedBridgePairs,
+          "完成回执必须覆盖全部唯一规划桥对");
         assert.equal(bridgeMine.placedBridges, bridgeMine.verifiedBridges,
           "COMPLETED 只允许报告已读回的桥端");
         assert.equal(bridgeMine.verifiedBridges, bridgeMine.plannedBridges,
           "桥阵完成必须读回每个规划桥端");
-        const endpoints = bridgeMine.bridgeEndpoints ?? [];
         assert.equal(endpoints.filter((endpoint) => endpoint.linkValid === true).length, bridgeMine.plannedBridgePairs,
           "桥阵完成必须逐对读回发送端有效 linkValid");
         assert.equal(endpoints.filter((endpoint) => endpoint.cfg === null).length, bridgeMine.plannedBridgePairs,
           "单向桥接收端必须保持无出链");
       } else if (bridgeMine.status === "QUEUED") {
+        assert.equal(endpoints.length, bridgeMine.plannedBridges,
+          "队列回执必须覆盖全部唯一规划桥端实体");
+        assert.equal(bridgeResults.length, bridgeMine.plannedBridgePairs,
+          "队列回执必须覆盖全部唯一规划桥对");
         assert.equal(bridgeMine.enqueuedBridges, bridgeMine.plannedBridges,
           "桥阵入队必须包含成对配置的所有桥端计划");
       }

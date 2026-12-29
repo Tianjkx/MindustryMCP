@@ -1,5 +1,7 @@
 package mindustrymcp;
 
+import arc.math.geom.Point2;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -112,6 +114,10 @@ public final class SmartPlannerHandlersSelfCheck {
             "桥端旋转必须分别朝向配对端点");
         check(!SmartPlannerHandlers.bridgeDirectionsValid(4, 7, 8, 7, 2, 0),
             "桥端方向错误时必须拒绝配置");
+        check(SmartPlannerHandlers.bridgeConfig(8, 7) == Point2.pack(8, 7),
+            "桥发送端配置必须使用 Point2.pack 接收端坐标");
+        check(SmartPlannerHandlers.bridgeConfig(8, 7) != (int) SmartPlannerHandlers.packPos(8, 7),
+            "桥配置值不能复用内部 64 位 packPos 编码");
         check(SmartPlannerHandlers.bridgeNeighborDirectionValid(0, 1),
             "桥轴与进出料方向相异时应允许连接相邻设备");
         check(!SmartPlannerHandlers.bridgeNeighborDirectionValid(0, 0),
@@ -120,25 +126,166 @@ public final class SmartPlannerHandlersSelfCheck {
             0, 0, 10, 0, 0, 2, 2, 0
         );
         SmartPlannerHandlers.BridgePair secondHop = new SmartPlannerHandlers.BridgePair(
-            11, 0, 21, 0, 0, 2, 2, 0
+            12, 0, 22, 0, 0, 2, 2, 0
         );
         List<SmartPlannerHandlers.BridgePair> twoHopChain = List.of(firstHop, secondHop);
         check(SmartPlannerHandlers.bridgeChainValid(twoHopChain, 12, Set.of()),
             "两跳桥链应通过跨度、方向与相邻端口连续性验证");
+        check(SmartPlannerHandlers.uniqueBridgeEndpointCount(List.of(firstHop, firstHop)) == 2,
+            "共享桥主干重复引用时桥实体只计一次");
+        SmartPlannerHandlers.DirectedLogisticsGraph sharedGraph = new SmartPlannerHandlers.DirectedLogisticsGraph();
+        long bridgeSender = SmartPlannerHandlers.packPos(0, 0);
+        long bridgeReceiver = SmartPlannerHandlers.packPos(10, 0);
+        long sharedTrunk = SmartPlannerHandlers.packPos(11, 0);
+        long sharedTarget = SmartPlannerHandlers.packPos(12, 0);
+        long laterDrill = SmartPlannerHandlers.packPos(-1, 0);
+        sharedGraph.addEdge(bridgeSender, bridgeReceiver);
+        sharedGraph.addEdge(bridgeReceiver, sharedTrunk);
+        sharedGraph.addEdge(sharedTrunk, sharedTarget);
+        check(sharedGraph.addEdgeWithoutCycle(laterDrill, bridgeSender)
+                && sharedGraph.nodesReaching(sharedTarget).contains(laterDrill),
+            "后续钻头应能复用已连通桥主干且保持目标有向可达");
+        check(!sharedGraph.addEdgeWithoutCycle(sharedTarget, laterDrill),
+            "共享桥主干汇入后再反向接回钻头必须拒绝成环");
+        Map<Long, Set<Long>> cycleGraph = new HashMap<>();
+        long cycleA = SmartPlannerHandlers.packPos(1, 1);
+        long cycleB = SmartPlannerHandlers.packPos(2, 1);
+        long cycleC = SmartPlannerHandlers.packPos(3, 1);
+        cycleGraph.put(cycleA, Set.of(cycleB));
+        cycleGraph.put(cycleB, Set.of(cycleC));
+        check(SmartPlannerHandlers.wouldCreateDirectedCycle(cycleGraph, cycleC, cycleA),
+            "反向汇流边形成环时必须拒绝");
+        check(!SmartPlannerHandlers.wouldCreateDirectedCycle(cycleGraph, cycleA, cycleC),
+            "顺物流方向接入目标主干不应误判成环");
+        check(SmartPlannerHandlers.canRouteTurn(false, 0, 1),
+            "新建普通带允许从横向路径拐入纵向主干");
+        check(!SmartPlannerHandlers.canRouteTurn(true, 0, 1)
+                && SmartPlannerHandlers.canRouteTurn(true, 1, 1),
+            "复用既有普通带必须保持其原有出料方向");
+        check(SmartPlannerHandlers.junctionExitDirection(3) == 3,
+            "交叉器必须沿对应进料方向直通，不能把横竖通道混接");
+
+        SmartPlannerHandlers.FlowGraph twoRowGraph = new SmartPlannerHandlers.FlowGraph();
+        SmartPlannerHandlers.Port upperDrill = new SmartPlannerHandlers.Port(
+            Point2.pack(2, 1), 0, SmartPlannerHandlers.PortKind.GROUND
+        );
+        SmartPlannerHandlers.Port lowerDrill = new SmartPlannerHandlers.Port(
+            Point2.pack(2, 4), 0, SmartPlannerHandlers.PortKind.GROUND
+        );
+        SmartPlannerHandlers.Port collectionRoot = new SmartPlannerHandlers.Port(
+            Point2.pack(5, 2), 0, SmartPlannerHandlers.PortKind.LOGISTICS
+        );
+        SmartPlannerHandlers.Port trunk = new SmartPlannerHandlers.Port(
+            Point2.pack(6, 2), 0, SmartPlannerHandlers.PortKind.LOGISTICS
+        );
+        SmartPlannerHandlers.Port logisticsTarget = new SmartPlannerHandlers.Port(
+            Point2.pack(7, 2), 0, SmartPlannerHandlers.PortKind.TARGET
+        );
+        check(twoRowGraph.add(new SmartPlannerHandlers.DirectedEdge(upperDrill, collectionRoot,
+                new SmartPlannerHandlers.BeltStep(collectionRoot.pos(), 0)))
+                && twoRowGraph.add(new SmartPlannerHandlers.DirectedEdge(lowerDrill, collectionRoot,
+                    new SmartPlannerHandlers.BeltStep(collectionRoot.pos(), 0)))
+                && twoRowGraph.add(new SmartPlannerHandlers.DirectedEdge(collectionRoot, trunk,
+                    new SmartPlannerHandlers.BeltStep(trunk.pos(), 0)))
+                && twoRowGraph.add(new SmartPlannerHandlers.DirectedEdge(trunk, logisticsTarget,
+                    new SmartPlannerHandlers.BeltStep(logisticsTarget.pos(), 0))),
+            "空地双排可用两条普通支路合入同一根主干且不需要桥端");
+        Set<SmartPlannerHandlers.Port> twoRowReachable = twoRowGraph.reverseReachable(Set.of(logisticsTarget));
+        check(twoRowReachable.contains(upperDrill) && twoRowReachable.contains(lowerDrill),
+            "共享汇流根应同时保留双排钻头到目标的有向可达性");
+        check(twoRowGraph.reverseTopologicalOrder(Set.of(logisticsTarget)).get(0).equals(logisticsTarget),
+            "逆拓扑施工序列必须从目标侧开始");
+
+        int junctionPos = Point2.pack(10, 10);
+        SmartPlannerHandlers.Port eastChannel = new SmartPlannerHandlers.Port(
+            junctionPos, 0, SmartPlannerHandlers.PortKind.JUNCTION
+        );
+        SmartPlannerHandlers.Port westChannel = new SmartPlannerHandlers.Port(
+            junctionPos, 2, SmartPlannerHandlers.PortKind.JUNCTION
+        );
+        SmartPlannerHandlers.Port eastExit = new SmartPlannerHandlers.Port(
+            Point2.pack(11, 10), 0, SmartPlannerHandlers.PortKind.LOGISTICS
+        );
+        SmartPlannerHandlers.Port westExit = new SmartPlannerHandlers.Port(
+            Point2.pack(9, 10), 2, SmartPlannerHandlers.PortKind.LOGISTICS
+        );
+        SmartPlannerHandlers.FlowGraph junctionChannels = new SmartPlannerHandlers.FlowGraph();
+        check(junctionChannels.add(new SmartPlannerHandlers.DirectedEdge(eastChannel, eastExit,
+                new SmartPlannerHandlers.JunctionStep(junctionPos, 0, false)))
+                && junctionChannels.add(new SmartPlannerHandlers.DirectedEdge(westChannel, westExit,
+                    new SmartPlannerHandlers.JunctionStep(junctionPos, 2, false))),
+            "交叉器必须分别记录东西两条独立通道");
+        check(junctionChannels.reverseReachable(Set.of(eastExit)).contains(eastChannel)
+                && !junctionChannels.reverseReachable(Set.of(eastExit)).contains(westChannel),
+            "只连通交叉器另一通道的入口不能冒充可达入口");
+        check(!junctionChannels.add(new SmartPlannerHandlers.DirectedEdge(eastExit, eastChannel,
+                new SmartPlannerHandlers.BeltStep(eastExit.pos(), 2))),
+            "共享路径新增回边时必须拒绝有向环");
+
+        check(SmartPlannerHandlers.bridgeHopBudgetAllows(false, 7, 1, 8),
+            "第八对新桥仍在批次预算内");
+        check(!SmartPlannerHandlers.bridgeHopBudgetAllows(false, 8, 1, 8)
+                && !SmartPlannerHandlers.bridgeHopBudgetAllows(true, 0, 1, 8),
+            "第九对桥和桥尾贴邻续跳必须拒绝");
+        check(SmartPlannerHandlers.latticeShortHopAllowed(true, true, true, 3, 12, 0),
+            "收集区内穿过预留钻位的单次短跳可以通过");
+        check(!SmartPlannerHandlers.latticeShortHopAllowed(false, true, true, 3, 12, 0)
+                && !SmartPlannerHandlers.latticeShortHopAllowed(true, false, true, 3, 12, 0)
+                && !SmartPlannerHandlers.latticeShortHopAllowed(true, true, false, 3, 12, 0)
+                && !SmartPlannerHandlers.latticeShortHopAllowed(true, true, true, 4, 12, 0)
+                && !SmartPlannerHandlers.latticeShortHopAllowed(true, true, true, 3, 12, 1),
+            "主干空地、簇外跨度、无预留通道、超长跨度和第二次短跳都必须拒绝");
+        check(SmartPlannerHandlers.bridgePurposeForEvidence(true, false, false, false)
+                == SmartPlannerHandlers.BridgePurpose.CROSS_OBSTACLE
+                && SmartPlannerHandlers.bridgePurposeForEvidence(false, true, false, false)
+                    == SmartPlannerHandlers.BridgePurpose.CROSS_EXISTING_LOGISTICS
+                && SmartPlannerHandlers.bridgePurposeForEvidence(false, false, true, false)
+                    == SmartPlannerHandlers.BridgePurpose.PROTECT_ORE
+                && SmartPlannerHandlers.bridgePurposeForEvidence(false, false, false, false) == null,
+            "桥必须在搜索入队前具备障碍、既有物流或保护矿格用途证据");
+        Set<String> eightPairs = new HashSet<>();
+        for (int i = 0; i < 8; i++) eightPairs.add(i + ":pair");
+        check(!SmartPlannerHandlers.bridgeBudgetAllows(eightPairs, List.of(
+                new SmartPlannerHandlers.BridgePair(0, 0, 2, 0, 0, 2, 1, 3)
+            )), "第九对唯一桥对不能进入整批候选");
+        SmartPlannerHandlers.BridgePair separatedBridge = new SmartPlannerHandlers.BridgePair(
+            0, 4, 10, 4, 0, 2, 1, 3
+        );
+        SmartPlannerHandlers.BridgePair adjacentBridge = new SmartPlannerHandlers.BridgePair(
+            1, 0, 11, 0, 0, 2, 1, 3
+        );
+        check(SmartPlannerHandlers.bridgeBatchAllows(List.of(firstHop), List.of(separatedBridge), 8),
+            "彼此隔开普通带格的桥对可同时加入共享主干");
+        check(!SmartPlannerHandlers.bridgeBatchAllows(List.of(firstHop), List.of(adjacentBridge), 8),
+            "相邻桥对之间没有普通带隔离时必须拒绝");
+        check("fallback".equals(SmartPlannerHandlers.firstFeasibleCandidate(
+                List.of("nearest", "fallback", "last"), "fallback"::equals
+            )), "最近汇流点不可行时必须继续尝试后续候选");
+        SmartPlannerHandlers.RouteCost openGround = new SmartPlannerHandlers.RouteCost(2, 0, 0, 9, "1,1;2,1;");
+        SmartPlannerHandlers.RouteCost bridgeJump = new SmartPlannerHandlers.RouteCost(2, 0, 2, 2, "1,1;8,1;");
+        check(SmartPlannerHandlers.compareRouteCosts(openGround, bridgeJump) < 0,
+            "空地可施工时普通带优先于桥跳，即使路径方块更多");
+        SmartPlannerHandlers.RouteCost protectedOreBridge = new SmartPlannerHandlers.RouteCost(2, 0, 2, 2, "1,1;8,1;");
+        SmartPlannerHandlers.RouteCost oreDamagingBelt = new SmartPlannerHandlers.RouteCost(2, 3, 0, 4, "1,1;2,1;");
+        check(SmartPlannerHandlers.compareRouteCosts(protectedOreBridge, oreDamagingBelt) < 0,
+            "普通路径损坏潜在矿格覆盖时应优先保护矿格的桥跳");
+        SmartPlannerHandlers.RouteCost greaterCoverage = new SmartPlannerHandlers.RouteCost(3, 8, 8, 20, "9,9;");
+        check(SmartPlannerHandlers.compareRouteCosts(greaterCoverage, openGround) < 0,
+            "排序元组首先最大化唯一新增矿格覆盖量");
         check(!SmartPlannerHandlers.bridgeChainValid(List.of(
             firstHop,
-            new SmartPlannerHandlers.BridgePair(12, 0, 22, 0, 0, 2, 2, 0)
-        ), 12, Set.of()), "桥链端口间隔两格时必须判为断链");
+            new SmartPlannerHandlers.BridgePair(13, 0, 23, 0, 0, 2, 2, 0)
+        ), 12, Set.of()), "桥链中间普通带间隔超过一格时必须判为断链");
         check(!SmartPlannerHandlers.bridgeChainValid(List.of(
             firstHop,
-            new SmartPlannerHandlers.BridgePair(11, 0, 21, 1, 0, 2, 2, 0)
+            new SmartPlannerHandlers.BridgePair(12, 0, 22, 1, 0, 2, 2, 0)
         ), 12, Set.of()), "桥链中错轴的桥对必须拒绝");
         check(!SmartPlannerHandlers.bridgeChainValid(List.of(
             firstHop,
-            new SmartPlannerHandlers.BridgePair(11, 0, 24, 0, 0, 2, 2, 0)
+            new SmartPlannerHandlers.BridgePair(12, 0, 25, 0, 0, 2, 2, 0)
         ), 12, Set.of()), "桥链中超距的桥对必须拒绝");
         check(!SmartPlannerHandlers.bridgeChainValid(twoHopChain, 12,
-            Set.of(SmartPlannerHandlers.packPos(11, 0))), "桥链中间桥端被占位时必须拒绝");
+            Set.of(SmartPlannerHandlers.packPos(12, 0))), "桥链中间桥端被占位时必须拒绝");
         check(SmartPlannerHandlers.normalizedBridgeCfg(-1) == null,
             "孤立未链接桥的 cfg 必须规范化为 null");
         check(SmartPlannerHandlers.bridgePairComplete(false, true, 11, 11, true, 22, 22, true) == false,
@@ -154,6 +301,14 @@ public final class SmartPlannerHandlersSelfCheck {
         check("INSUFFICIENT_BUDGET".equals(SmartPlannerHandlers.bridgePreflightReason(
             11, 0, 21, 0, 12, true, true, false, true
         )), "多跳桥链的任一桥对资源不足时必须拒绝整条链");
+        SmartPlannerHandlers.SkipDiagnostics skips = new SmartPlannerHandlers.SkipDiagnostics();
+        skips.belowCoverageThreshold();
+        skips.noNewCoverage();
+        skips.occupancyConflict();
+        skips.noFeasibleRoute();
+        skips.insufficientBudget();
+        check(skips.planningSkippedCount() == 5 && skips.skippedCount(2) == 7,
+            "分原因规划跳过与施工失败之和必须兼容 skippedCount");
         check("auto".equals(SmartPlannerHandlers.normalizeMineLayout("comb")),
             "既有 comb 布局别名必须兼容映射到 auto");
         check("auto".equals(SmartPlannerHandlers.normalizeMineLayout("auto")),

@@ -327,14 +327,14 @@ server.tool(
 
 server.tool(
   "auto_mine_vein",
-  "矿簇采矿宏：按 layout 选择自动、纵/横梳状或 2x2 桥阵；覆盖只统计目标连通矿簇与钻头有效覆盖的交集并去重。桥阵会预检 bridge-conveyor 两端、同轴距离、方向、占位与预算，以 Point2.pack 配置单向桥链并读回 link/linkValid。BFS 最多扫描 400 格，clusterTruncated=true 时覆盖率只代表已扫描子集。PREVIEW 仅由 route_conveyor(dryRun=true) 支持；前台 QUEUED 只表示 BuildPlan 已受理，服务端只有预期实体和桥链接读回通过才返回 COMPLETED；FAILED/UNKNOWN 不得当成功。",
+  "矿簇采矿宏：按 layout 选择自动、纵/横梳状或 2x2 桥阵；覆盖只统计目标连通矿簇与钻头有效覆盖的交集并去重。桥阵先锁定整组钻头足迹，普通路径允许转弯并优先；后续支路汇入已证明可达目标的共享物流网络，避免重复新建主干。桥只在跨越障碍、不可安全升级的既有物流或保护目标矿格时使用，每条新钻头支路最多一跳，整批最多八对桥。返回分原因 skipDiagnostics，同时保留 skippedCount。桥端以 Point2.pack 配置发送端指向接收端的单向链接并读回 link/linkValid。BFS 最多扫描 400 格，clusterTruncated=true 时覆盖率只代表已扫描子集。PREVIEW 仅由 route_conveyor(dryRun=true) 支持；前台 QUEUED 只表示 BuildPlan 已受理，服务端只有预期实体和桥链接读回通过才返回 COMPLETED；FAILED/UNKNOWN 不得当成功。",
   {
     ore: z.string().default("copper").describe("目标矿物名（copper/lead/coal/titanium/thorium/sand/scrap）。"),
     drill: z.string().default("mechanical-drill").describe("钻头方块名。"),
     belt: z.string().default("conveyor").describe("连接传送带名。"),
     maxDrills: z.number().int().min(1).max(32).default(16).describe("最多放置多少台钻头（默认 16，足以铺满整片开荒大矿簇）。"),
     minCoverage: z.number().int().min(1).max(9).default(2).describe("允许放钻头的最低矿格覆盖数（如 2 表示 2x2 钻头至少覆盖 2 格矿，充分利用边缘）。"),
-    layout: z.enum(["auto", "comb-v-sandwich", "comb-h-sandwich", "bridge-lattice-2x2"]).default("auto").describe("auto 保留既有 fillCluster 自动排布；梳状模式指定竖向/横向走廊；bridge-lattice-2x2 需要 connectToCore=true 并规划、配置 bridge-conveyor 桥对。"),
+    layout: z.enum(["auto", "comb-v-sandwich", "comb-h-sandwich", "bridge-lattice-2x2"]).default("auto").describe("auto 保留既有 fillCluster 自动排布；梳状模式指定竖向/横向走廊；bridge-lattice-2x2 需要 connectToCore=true，整组先预留钻位，普通带允许转弯并优先，必要时使用有明确用途且受八对上限约束的 bridge-conveyor。"),
     fillCluster: z.boolean().default(true).describe("是否整簇对齐密铺并自动留传送带走廊。"),
     mergeToBelt: z.boolean().default(true).describe("钻头出口是否优先就近汇流至已有传送带主干。"),
     connectToCore: z.boolean().default(true),
