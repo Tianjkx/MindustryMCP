@@ -208,6 +208,10 @@ public final class KnowledgeHandlers {
         json.put("provider", source);
         json.put("source", source);
         json.put("tmiAvailable", TmiKnowledgeProvider.TMI_SOURCE.equals(source));
+        String tmiRecipeCount = capabilities.get("tmiRecipeCount");
+        if (TmiKnowledgeProvider.TMI_SOURCE.equals(source) && tmiRecipeCount != null) {
+            json.put("tmiRecipeCount", Integer.parseInt(tmiRecipeCount));
+        }
         putNullable(json, "degradedReason", degradedReason);
         putNullable(json, "tmiReason", degradedReason);
         Jval vanilla = JsonUtil.obj();
