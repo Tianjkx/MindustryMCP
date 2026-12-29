@@ -180,7 +180,7 @@ export function validateConfig(input = {}) {
   config.httpTimeoutMs = requireBoundedInteger(config.httpTimeoutMs, "HTTP_TIMEOUT_MS", 100, 300_000);
   config.httpRetryWindowMs = requireBoundedInteger(config.httpRetryWindowMs, "HTTP_RETRY_WINDOW_MS", 100, 300_000);
   config.debounceMs = requireBoundedInteger(config.debounceMs, "DEBOUNCE_MS", 0, 60_000);
-  config.followUpWindowMs = requireBoundedInteger(config.followUpWindowMs, "FOLLOW_UP_WINDOW_MS", 1, 300_000);
+  config.followUpWindowMs = requireBoundedInteger(config.followUpWindowMs, "FOLLOW_UP_WINDOW_MS", 0, 300_000);
   config.maxBackgroundMessages = requireBoundedInteger(config.maxBackgroundMessages, "MAX_BACKGROUND_MESSAGES", 1, 32);
   for (const name of ["followUpIsolateByUuid", "includeGroupBackground"]) {
     if (typeof config[name] !== "boolean") throw new Error(`INVALID_CONFIG_${name.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}`);
@@ -255,7 +255,7 @@ function summarizeReadOnlyResult(tool, result) {
   let data;
   let truncated = false;
   if (tool === "get_game_state") {
-    data = scalarFields(result, ["state", "inGame", "playing", "paused", "gameOver", "mapName", "mapWidth", "mapHeight", "gamemode", "planet", "wave", "waveTimeSeconds", "enemies", "defaultTeam"]);
+    data = scalarFields(result, ["state", "inGame", "playing", "paused", "gameOver", "mapName", "mapWidth", "mapHeight", "gamemode", "planet", "wave", "waveTimeSeconds", "enemies", "players", "defaultTeam"]);
     if (Array.isArray(result.teams)) {
       data.teams = result.teams.slice(0, 10).filter(isPlainObject).map((team) => scalarFields(team, ["team", "coreCount", "buildingCount", "unitCount"]));
       truncated ||= result.teams.length > 10;
@@ -275,6 +275,21 @@ function summarizeReadOnlyResult(tool, result) {
     }
   } else if (tool === "get_threats") {
     data = scalarFields(result, ["wave", "waveTimeSeconds", "activeEnemyCount", "activeFlyingEnemies", "upcomingHasFlying"]);
+    if (isPlainObject(result.activeEnemyTypes)) {
+      const types = Object.entries(result.activeEnemyTypes)
+        .filter(([name, count]) => name && Number.isFinite(count))
+        .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+        .slice(0, 8)
+        .map(([name, count]) => ({ type: boundedSummaryString(name, 48), count }));
+      data.activeEnemyTypes = types;
+      truncated ||= Object.keys(result.activeEnemyTypes).length > 8;
+    }
+    if (Array.isArray(result.nearestEnemies)) {
+      data.nearestEnemies = result.nearestEnemies.slice(0, 3).filter(isPlainObject).map((enemy) => scalarFields(enemy, [
+        "type", "team", "flying", "health", "maxHealth", "distanceToCore", "directionFromCore",
+      ]));
+      truncated ||= result.nearestEnemies.length > 3;
+    }
     if (Array.isArray(result.upcomingWaves)) {
       data.upcomingWaves = result.upcomingWaves.slice(0, 5).filter(isPlainObject).map((wave) => scalarFields(wave, ["wave", "totalUnits", "hasFlying"]));
       truncated ||= result.upcomingWaves.length > 5;
@@ -304,7 +319,22 @@ function summarizeReadOnlyResult(tool, result) {
         "unfedTurretCount", "powerStarvedCount",
       ]);
     }
-    truncated = result.truncated === true;
+    if (isPlainObject(result.powerNetworkSnapshot)) {
+      const source = result.powerNetworkSnapshot;
+      const power = scalarFields(source, ["team", "graphCount"]);
+      if (Array.isArray(source.powerNetworks)) {
+        power.powerNetworks = source.powerNetworks.slice(0, 8).filter(isPlainObject).map((network) => scalarFields(network, [
+          "graphId", "powerProducedPerSec", "powerNeededPerSec", "powerNetPerSec", "batteryStored", "batteryCapacity",
+          "satisfaction", "allCount", "producerCount", "consumerCount", "batteryCount",
+        ]));
+        power.truncated = source.powerNetworks.length > 8;
+        truncated ||= power.truncated;
+      }
+      if (Array.isArray(source.unconnectedPowerBuildings)) power.unconnectedPowerBuildingCount = source.unconnectedPowerBuildings.length;
+      if (Array.isArray(source.suspectedSplits)) power.suspectedSplitCount = source.suspectedSplits.length;
+      data.powerNetworkSnapshot = power;
+    }
+    truncated ||= result.truncated === true;
   } else {
     throw new ChatToolError("TOOL_NOT_ALLOWED");
   }
@@ -323,13 +353,193 @@ function normalizedJson(value) {
   return Object.fromEntries(Object.keys(value).sort().map((key) => [key, normalizedJson(value[key])]));
 }
 
-function parseQuickCommand(value) {
+export function parseQuickCommand(value) {
   const command = sanitizeChatBody(value).trim().toLocaleLowerCase("zh-CN");
   const commands = new Map([
-    ["dp 状态", "status"], ["dp 缺啥", "resources"], ["dp 诊断", "diagnostics"],
-    ["dp 闭嘴", "mute"], ["dp 在线", "online"],
+    [".dp 在线", "online"], [".dp on", "online"],
+    [".dp 静音", "mute"], [".dp off", "mute"], [".dp 闭嘴", "mute"],
+    [".dp 跟聊", "follow"], [".dp chat", "follow"],
+    [".dp 收工", "bye"], [".dp bye", "bye"],
+    [".dp 帮助", "help"], [".dp help", "help"], [".dp ?", "help"],
+    [".dp 状态", "status"], [".dp st", "status"],
+    [".dp 库存", "inventory"], [".dp res", "inventory"],
+    [".dp 缺啥", "needs"], [".dp need", "needs"],
+    [".dp 威胁", "threat"], [".dp wave", "threat"],
+    [".dp 电力", "power"], [".dp pwr", "power"],
+    [".dp 诊断", "diagnostics"], [".dp diag", "diagnostics"],
+    [".dp 矿脉", "ore"], [".dp ore", "ore"],
   ]);
   return commands.get(command) ?? null;
+}
+
+const quickCommandHelp = "控制：.dp 在线(on) 静音(off/闭嘴) 跟聊(chat) 收工(bye) 帮助(help/?)；局势：.dp 状态(st) 库存(res) 缺啥(need) 威胁(wave) 电力(pwr) 诊断(diag) 矿脉(ore)。";
+
+const diagnosticSummaryLabels = Object.freeze({
+  orientationIssueCount: "朝向异常",
+  missingInputCount: "缺料异常",
+  blockedOutputCount: "输出阻塞",
+  mixedItemFlowCount: "混料流异常",
+  wrongLiquidTypeCount: "液体类型异常",
+  dropZoneViolationCount: "禁入区违规",
+  drillNoOutputCount: "钻头无产出",
+  deadEndBeltCount: "传送带断头",
+  unfedTurretCount: "炮台缺弹",
+  powerStarvedCount: "缺电建筑",
+});
+
+function formatGameStateReply(entry) {
+  if (!entry || entry.status !== "available" || !isPlainObject(entry.data)) return "状态数据不可用。";
+  const data = entry.data;
+  const parts = [];
+  if (typeof data.inGame === "boolean") parts.push(data.inGame ? "正在对局" : "当前不在对局");
+  else if (typeof data.state === "string") parts.push(`状态${boundedSummaryString(data.state, 24)}`);
+  if (typeof data.mapName === "string" && data.mapName) parts.push(`地图${boundedSummaryString(data.mapName, 48)}`);
+  if (Number.isFinite(data.mapWidth) && Number.isFinite(data.mapHeight)) parts.push(`尺寸${data.mapWidth}×${data.mapHeight}`);
+  if (Number.isFinite(data.wave)) parts.push(`第${data.wave}波`);
+  if (Number.isFinite(data.enemies)) parts.push(`敌军${data.enemies}`);
+  if (Number.isFinite(data.players)) parts.push(`房间${data.players}人`);
+  if (typeof data.paused === "boolean") parts.push(data.paused ? "已暂停" : "未暂停");
+  if (entry.truncated) parts.push("摘要有截断");
+  return parts.length ? `状态快照：${parts.join("，")}。` : "状态字段不可用。";
+}
+
+function formatInventoryReply(entry) {
+  if (!entry || entry.status !== "available" || !isPlainObject(entry.data)) return "库存数据不可用。";
+  const data = entry.data;
+  if (data.hasCore === false) return "当前无核心，库存不可用。";
+  if (data.hasCore !== true) return "核心状态不可用，无法报告库存。";
+  const parts = [];
+  if (Number.isFinite(data.totalItems)) parts.push(`总储量${data.totalItems}`);
+  if (Number.isFinite(data.storageCapacity)) parts.push(`容量${data.storageCapacity}`);
+  if (data.infiniteResources === true) parts.push("无限资源规则已启用");
+  if (!Array.isArray(data.nonZeroItems)) parts.push("非零物资明细不可用");
+  else {
+    const items = data.nonZeroItems.filter((item) => isPlainObject(item) && typeof item.item === "string" && Number.isFinite(item.amount));
+    if (!items.length && data.nonZeroItems.length === 0) parts.push("未报告非零物资");
+    else if (!items.length) parts.push("非零物资明细不可用");
+    else {
+      const display = items.slice(0, 4).map((item) => `${boundedSummaryString(item.item, 32)} ${item.amount}`);
+      parts.push(`主要物资：${display.join("、")}${items.length > 4 || entry.truncated ? "等" : ""}`);
+    }
+  }
+  if (entry.truncated) parts.push("摘要有截断");
+  return parts.length ? `库存快照：${parts.join("；")}。` : "库存字段不可用。";
+}
+
+function logisticsSummaryParts(data) {
+  const summary = isPlainObject(data?.summary) ? data.summary : null;
+  if (!summary) return [];
+  return Object.entries(diagnosticSummaryLabels)
+    .filter(([key]) => Number.isFinite(summary[key]) && summary[key] > 0)
+    .slice(0, 4)
+    .map(([key, label]) => `${label}${summary[key]}项`);
+}
+
+function formatDiagnosticsReply(entry) {
+  if (!entry || entry.status !== "available" || !isPlainObject(entry.data)) return "物流诊断数据不可用。";
+  const data = entry.data;
+  if (data.scanComplete === true && data.truncated === false && entry.truncated !== true
+    && data.healthy === true && data.detectedCount === 0) return "诊断完整且健康，未检出异常。";
+  const parts = [];
+  if (data.scanComplete === true) parts.push("扫描完整");
+  else if (data.scanComplete === false) parts.push("扫描未完成");
+  else parts.push("扫描状态不可用");
+  if (data.truncated === true || entry.truncated === true) parts.push("结果有截断");
+  if (typeof data.healthy === "boolean") parts.push(data.healthy ? "健康" : "健康检查未通过");
+  else parts.push("健康状态不可用");
+  if (Number.isFinite(data.detectedCount)) parts.push(`检出${data.detectedCount}项异常`);
+  else parts.push("异常总数不可用");
+  parts.push(...logisticsSummaryParts(data));
+  return `诊断：${parts.join("，")}。`;
+}
+
+function formatNeedsReply(logistics, resources) {
+  const parts = [];
+  if (!logistics || logistics.status !== "available" || !isPlainObject(logistics.data)) parts.push("物流数据不可用");
+  else {
+    const data = logistics.data;
+    const complete = data.scanComplete === true && data.truncated === false && logistics.truncated !== true;
+    if (!complete) parts.push("物流扫描未完成或结果有截断");
+    if (Number.isFinite(data.detectedCount)) parts.push(`检出${data.detectedCount}项异常`);
+    else parts.push("异常总数不可用");
+    const missingCount = data.summary?.missingInputCount;
+    if (Number.isFinite(missingCount)) {
+      if (complete && missingCount === 0) parts.push("未检出缺料异常");
+      else if (missingCount > 0) parts.push(`缺料异常${missingCount}项`);
+    } else parts.push("缺料异常计数不可用");
+    parts.push(...logisticsSummaryParts(data).filter((part) => !part.startsWith("缺料异常")));
+  }
+  if (!resources || resources.status !== "available" || !isPlainObject(resources.data)) parts.push("库存数据不可用");
+  else if (resources.data.hasCore === false) parts.push("当前无核心，库存无法核对");
+  else if (resources.data.hasCore !== true) parts.push("核心状态不可用，库存无法核对");
+  else if (!Array.isArray(resources.data.nonZeroItems)) parts.push("库存明细不可用");
+  else parts.push(`库存快照报告${resources.data.nonZeroItems.length}项非零物资`);
+  parts.push("未提供具体缺料明细，不作推断");
+  return `${parts.join("；")}。`;
+}
+
+function formatThreatReply(entry) {
+  if (!entry || entry.status !== "available" || !isPlainObject(entry.data)) return "威胁数据不可用。";
+  const data = entry.data;
+  const parts = [];
+  if (Number.isFinite(data.wave)) parts.push(`第${data.wave}波`);
+  if (Number.isFinite(data.waveTimeSeconds)) parts.push(`波次计时${data.waveTimeSeconds}秒`);
+  if (Number.isFinite(data.activeEnemyCount)) parts.push(`活跃敌军${data.activeEnemyCount}`);
+  if (Number.isFinite(data.activeFlyingEnemies)) parts.push(`其中空军${data.activeFlyingEnemies}`);
+  if (Array.isArray(data.nearestEnemies)) {
+    const nearest = data.nearestEnemies[0];
+    if (nearest && typeof nearest.type === "string") {
+      const distance = Number.isFinite(nearest.distanceToCore) ? `，距核心${nearest.distanceToCore}格` : "";
+      parts.push(`最近威胁${boundedSummaryString(nearest.type, 32)}${distance}`);
+    } else if (data.activeEnemyCount === 0) parts.push("当前无活跃威胁");
+    else parts.push("最近威胁明细未返回");
+  }
+  if (typeof data.upcomingHasFlying === "boolean") parts.push(data.upcomingHasFlying ? "未来波次含空军" : "已扫描未来波次未报告空军");
+  else parts.push("未来空军信息不可用");
+  if (entry.truncated) parts.push("摘要有截断");
+  return parts.length ? `威胁快照：${parts.join("，")}。` : "威胁字段不可用。";
+}
+
+function formatPowerReply(entry) {
+  if (!entry || entry.status !== "available" || !isPlainObject(entry.data)) return "电力数据不可用。";
+  const power = entry.data.powerNetworkSnapshot;
+  if (!isPlainObject(power) || !Array.isArray(power.powerNetworks)) return "电力网络指标不可用。";
+  const parts = [];
+  if (Number.isFinite(power.graphCount)) parts.push(`电网${power.graphCount}个`);
+  if (power.truncated === true) parts.push("电网摘要有截断");
+  else if (entry.data.truncated === true) parts.push("诊断明细有截断");
+  if (power.powerNetworks.length === 0) {
+    if (power.graphCount === 0) parts.push("未报告已连接电网");
+    else parts.push("电网明细不可用");
+  }
+  else {
+    const fields = ["powerProducedPerSec", "powerNeededPerSec", "powerNetPerSec"];
+    if (power.truncated !== true && power.powerNetworks.every((network) => fields.every((key) => Number.isFinite(network[key])))) {
+      const totals = Object.fromEntries(fields.map((key) => [key, power.powerNetworks.reduce((sum, network) => sum + network[key], 0)]));
+      parts.push(`产能${totals.powerProducedPerSec}/s、耗电${totals.powerNeededPerSec}/s、净收支${totals.powerNetPerSec}/s`);
+    } else parts.push("电网收支字段不完整");
+  }
+  if (Number.isFinite(entry.data.summary?.powerStarvedCount)) parts.push(`缺电建筑${entry.data.summary.powerStarvedCount}个`);
+  else parts.push("缺电建筑数不可用");
+  if (Number.isFinite(power.unconnectedPowerBuildingCount)) parts.push(`未连网电力建筑${power.unconnectedPowerBuildingCount}个`);
+  return `电力快照：${parts.join("，")}。`;
+}
+
+function formatOreReply(entry) {
+  if (!entry || entry.status !== "available" || !isPlainObject(entry.data)) return "矿脉数据不可用。";
+  const data = entry.data;
+  const parts = [];
+  if (typeof data.mapName === "string" && data.mapName) parts.push(`地图${boundedSummaryString(data.mapName, 48)}`);
+  if (Number.isFinite(data.width) && Number.isFinite(data.height)) parts.push(`尺寸${data.width}×${data.height}`);
+  if (Number.isFinite(data.coreCount)) parts.push(`核心${data.coreCount}个`);
+  if (Number.isFinite(data.spawnCount)) parts.push(`刷怪点${data.spawnCount}个`);
+  if (Array.isArray(data.oreClusters)) {
+    const ores = data.oreClusters.filter((ore) => isPlainObject(ore) && typeof ore.ore === "string" && Number.isFinite(ore.clusterCount));
+    if (ores.length) parts.push(`矿簇${ores.slice(0, 5).map((ore) => `${boundedSummaryString(ore.ore, 24)}${ore.clusterCount}簇/${Number.isFinite(ore.totalTiles) ? `${ore.totalTiles}格` : "格数不可用"}`).join("、")}`);
+    else parts.push("未报告矿簇");
+  } else parts.push("矿簇摘要不可用");
+  if (entry.truncated) parts.push("ASCII地图已省略");
+  return parts.length ? `地图摘要：${parts.join("，")}。` : "地图摘要字段不可用。";
 }
 
 function parseMindustryXPoke(value) {
@@ -1076,13 +1286,25 @@ export class CompanionLoop {
 
   openFollowUp(message, at = this.monotonicNow()) {
     const key = this.followUpKey(message);
-    if (key === null) return;
+    if (key === null) return false;
     for (const [existingKey, window] of this.followUpWindows) {
       if (at >= window.expiresAt) this.followUpWindows.delete(existingKey);
     }
     if (!this.followUpWindows.has(key)) {
-      this.followUpWindows.set(key, { expiresAt: at + this.config.followUpWindowMs });
+      this.followUpWindows.set(key, {
+        expiresAt: this.config.followUpWindowMs === 0 ? Number.POSITIVE_INFINITY : at + this.config.followUpWindowMs,
+      });
     }
+    return true;
+  }
+
+  closeFollowUp(message) {
+    if (!this.config.followUpIsolateByUuid) {
+      this.followUpWindows.clear();
+      return true;
+    }
+    const key = this.followUpKey(message);
+    return key !== null && this.followUpWindows.delete(key);
   }
 
   pushBackground(messages) {
@@ -1144,30 +1366,24 @@ export class CompanionLoop {
     return true;
   }
 
-  cachedCommandReply(command) {
+  async quickCommandReply(command) {
     if (command === "status") {
-      const entry = this.readCachedOnly("get_game_state");
-      if (!entry || entry.status !== "available") return "数据不可用。";
-      const data = entry.data;
-      const location = data.mapName ? `，地图${data.mapName}` : "";
-      const wave = Number.isFinite(data.wave) ? `，第${data.wave}波` : "";
-      const state = typeof data.inGame === "boolean" ? (data.inGame ? "正在对局" : "当前不在对局") : "状态未知";
-      return `${state}${location}${wave}。`;
+      return formatGameStateReply(await this.readOnlyTool("get_game_state"));
     }
-    if (command === "resources") {
-      const entry = this.readCachedOnly("get_resources");
-      if (!entry || entry.status !== "available" || entry.data.hasCore !== true || !Array.isArray(entry.data.nonZeroItems)) return "数据不可用。";
-      return `资源快照可用：已报告${entry.data.nonZeroItems.length}项非零库存；未推断缺少项。`;
+    if (command === "inventory") {
+      return formatInventoryReply(await this.readOnlyTool("get_resources"));
     }
-    const entry = this.readCachedOnly("inspect_logistics");
-    if (!entry || entry.status !== "available") return "数据不可用。";
-    const data = entry.data;
-    if (data.healthy === true && data.scanComplete === true && data.truncated === false) return "诊断完整且健康，未发现问题。";
-    if (Number.isFinite(data.detectedCount)) {
-      if (data.truncated === true || data.scanComplete !== true) return `诊断不完整：已检出${data.detectedCount}项，仍需完整扫描。`;
-      if (data.detectedCount > 0) return `诊断发现${data.detectedCount}项。`;
-      return "诊断状态未确认健康。";
+    if (command === "needs") {
+      const [logistics, resources] = await Promise.all([
+        this.readOnlyTool("inspect_logistics"),
+        this.readOnlyTool("get_resources"),
+      ]);
+      return formatNeedsReply(logistics, resources);
     }
+    if (command === "threat") return formatThreatReply(await this.readOnlyTool("get_threats"));
+    if (command === "power") return formatPowerReply(await this.readOnlyTool("inspect_logistics"));
+    if (command === "diagnostics") return formatDiagnosticsReply(await this.readOnlyTool("inspect_logistics"));
+    if (command === "ore") return formatOreReply(await this.readOnlyTool("get_map_overview"));
     return "数据不可用。";
   }
 
@@ -1257,12 +1473,22 @@ export class CompanionLoop {
       return;
     }
     if (command) {
+      let followReply = null;
       if (command === "mute") {
         this.muted = true;
         this.followUpWindows.clear();
       } else if (command === "online") {
         this.muted = false;
+        this.config.triggerMode = "mention";
         this.followUpWindows.clear();
+      } else if (command === "follow") {
+        followReply = this.openFollowUp(message)
+          ? "跟聊已开启。"
+          : "当前身份没有可隔离的 UUID，跟聊窗未开启。";
+      } else if (command === "bye") {
+        followReply = this.closeFollowUp(message)
+          ? "跟聊已关闭。"
+          : "当前身份没有可关闭的隔离跟聊窗。";
       }
       const cooling = this.lastGlobalSentAt !== null && this.now() - this.lastGlobalSentAt < this.config.globalCooldownMs;
       if (cooling) {
@@ -1271,13 +1497,15 @@ export class CompanionLoop {
         return;
       }
       const replies = {
-        mute: "好，我先安静。",
-        online: "我在线了。",
-        status: this.cachedCommandReply("status"),
-        resources: this.cachedCommandReply("resources"),
-        diagnostics: this.cachedCommandReply("diagnostics"),
+        mute: "我已静音。",
+        online: "我在线了，恢复唤醒模式。",
+        follow: followReply,
+        bye: followReply,
+        help: quickCommandHelp,
       };
-      await this.sendReplyOnce(replies[command], lastSeq, message, signal, { includeContext: false });
+      const reply = Object.hasOwn(replies, command) ? replies[command] : await this.quickCommandReply(command);
+      if (signal?.aborted) return;
+      await this.sendReplyOnce(reply, lastSeq, message, signal, { includeContext: false });
       return;
     }
 

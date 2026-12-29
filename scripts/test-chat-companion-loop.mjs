@@ -20,6 +20,7 @@ import {
   isVerifiedHumanChat,
   matchesWakeWord,
   matchesFilter,
+  parseQuickCommand,
   parseArgs,
   requestChatCompletion,
   requestGracefulStop,
@@ -76,11 +77,11 @@ async function makeMcp(t, handlers = {}) {
           ? async () => defaultHistory()
           : name === "wait_for_chat" ? async () => ({ ...defaultHistory(), messages: [], timedOut: true })
             : name === "send_chat" ? async () => ({ sent: true })
-              : name === "get_game_state" ? async () => ({ inGame: true, mapName: "Test Map", wave: 3, bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } })
+              : name === "get_game_state" ? async () => ({ inGame: true, mapName: "Test Map", mapWidth: 120, mapHeight: 90, wave: 3, enemies: 2, players: 4, paused: false, bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } })
                 : name === "get_resources" ? async () => ({ team: "sharded", hasCore: true, totalItems: 12, nonZeroItems: [{ item: "copper", amount: 12 }], bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } })
-                  : name === "get_threats" ? async () => ({ activeEnemyCount: 0, upcomingHasFlying: false, bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } })
+                  : name === "get_threats" ? async () => ({ wave: 3, waveTimeSeconds: 14, activeEnemyCount: 1, activeFlyingEnemies: 1, nearestEnemies: [{ type: "flare", team: "crux", flying: true, distanceToCore: 8 }], activeEnemyTypes: { flare: 1 }, upcomingHasFlying: true, upcomingWaves: [{ wave: 4, totalUnits: 3, hasFlying: true }], bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } })
                     : name === "get_map_overview" ? async () => ({ mapName: "Test Map", width: 120, height: 90, cores: [{}], spawns: [{}], oreClusters: { copper: [{ tiles: 12 }] }, asciiMap: ["large-map"], bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } })
-                      : async () => ({ healthy: true, scanComplete: true, detectedCount: 0, truncated: false, summary: { drills: 1 }, bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } }));
+                      : async () => ({ healthy: true, scanComplete: true, detectedCount: 0, truncated: false, summary: { drills: 1, powerStarvedCount: 0 }, powerNetworkSnapshot: { team: "sharded", graphCount: 1, powerNetworks: [{ graphId: 1, powerProducedPerSec: 50, powerNeededPerSec: 20, powerNetPerSec: 30, batteryStored: 10, batteryCapacity: 20, coordinates: [{ x: 999, y: 999 }] }], unconnectedPowerBuildings: [], suspectedSplits: [] }, bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } }));
         return jsonToolResult(await handler(args));
       } catch (error) {
         return { isError: true, content: [{ type: "text", text: JSON.stringify({ code: error?.code ?? "FAKE_FAILURE" }) }] };
@@ -219,9 +220,14 @@ test("默认 mention 只匹配首尾唤醒词并遵守 ASCII 边界；all 可关
   assert.equal(config.triggerMode, "mention");
   assert.deepEqual(config.wakeWords, ["deepseek", "大肥鱼", "dp"]);
   assert.equal(config.followUpWindowMs, 45000);
+  assert.equal(validateConfig({ followUpWindowMs: 0 }).followUpWindowMs, 0);
+  assert.throws(() => validateConfig({ followUpWindowMs: -1 }), /INVALID_CONFIG_FOLLOW_UP_WINDOW_MS/);
   assert.equal(config.followUpIsolateByUuid, false);
   assert.equal(config.includeGroupBackground, true);
   assert.equal(config.maxBackgroundMessages, 8);
+  const example = JSON.parse(await fs.readFile(path.join(REPO_ROOT, "scripts", "chat-companion.example.json"), "utf8"));
+  assert.equal(example.followUpWindowMs, 45000);
+  assert.match(example.followUpWindowMsNote, /设为 0 表示不限时/);
   assert.equal(matchesWakeWord("  !!!DeepSeek!!! 帮我看一下？ ", config), true);
   assert.equal(matchesWakeWord("麻烦看一下，大肥鱼。", config), true);
   assert.equal(matchesWakeWord("DP 请回答", config), true);
@@ -242,6 +248,29 @@ test("默认 mention 只匹配首尾唤醒词并遵守 ASCII 边界；all 可关
   await loop.initialize();
   await loop.runCycle();
   assert.equal(logs.filter((entry) => entry.event === "dry-run-reply-preview").length, 1);
+});
+
+test(".dp 十二项主命令及全部别名精确匹配，裸 dp 与子串不触发", () => {
+  const commands = [
+    [".dp 在线", "online"], [".dp on", "online"],
+    [".dp 静音", "mute"], [".dp off", "mute"], [".dp 闭嘴", "mute"],
+    [".dp 跟聊", "follow"], [".dp chat", "follow"],
+    [".dp 收工", "bye"], [".dp bye", "bye"],
+    [".dp 帮助", "help"], [".dp help", "help"], [".dp ?", "help"],
+    [".dp 状态", "status"], [".dp st", "status"],
+    [".dp 库存", "inventory"], [".dp res", "inventory"],
+    [".dp 缺啥", "needs"], [".dp need", "needs"],
+    [".dp 威胁", "threat"], [".dp wave", "threat"],
+    [".dp 电力", "power"], [".dp pwr", "power"],
+    [".dp 诊断", "diagnostics"], [".dp diag", "diagnostics"],
+    [".dp 矿脉", "ore"], [".dp ore", "ore"],
+  ];
+  assert.equal(new Set(commands.map(([, action]) => action)).size, 12);
+  for (const [text, action] of commands) assert.equal(parseQuickCommand(`  ${text}  `), action, text);
+  assert.equal(parseQuickCommand(".DP ST"), "status");
+  for (const text of ["dp 状态", "请 .dp 状态", ".dp 状态现在", ".dp  status", ".dpore", "deepseek .dp 状态"]) {
+    assert.equal(parseQuickCommand(text), null, text);
+  }
 });
 
 test("稳定 UUID 在 debounce 窗口内合并；LOCAL 与缺失 UUID 独立处理", async (t) => {
@@ -359,7 +388,7 @@ test("五项只读感知使用有界摘要、4 秒缓存、单飞与切房清缓
 
 test("资源无核心不补造 nonZeroItems，单项只读失败标不可用且命令不刷新缓存", async (t) => {
   let waitIndex = 0;
-  const messages = ["deepseek status?", "dp 缺啥", "dp 状态", "dp 诊断"];
+  const messages = ["deepseek status?", ".dp 缺啥", ".dp 状态", ".dp 诊断"];
   const mcp = await makeMcp(t, {
     wait_for_chat: async () => {
       waitIndex++;
@@ -392,7 +421,10 @@ test("资源无核心不补造 nonZeroItems，单项只读失败标不可用且�
   assert.equal(mcp.calls.filter((call) => call.name === "get_threats").length, threatCallCount);
   assert.equal(mcp.calls.filter((call) => ["get_game_state", "get_resources", "get_threats", "get_map_overview", "inspect_logistics"].includes(call.name)).length, 5);
   assert.deepEqual(mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message), [
-    "answer", "数据不可用。", "正在对局，地图Test Map，第3波。", "诊断完整且健康，未发现问题。",
+    "answer",
+    "检出0项异常；缺料异常计数不可用；当前无核心，库存无法核对；未提供具体缺料明细，不作推断。",
+    "状态快照：正在对局，地图Test Map，尺寸120×90，第3波，敌军2，房间4人，未暂停。",
+    "诊断完整且健康，未检出异常。",
   ]);
 });
 
@@ -494,9 +526,57 @@ test("UUID 隔离跟聊窗不以昵称或 [LOCAL] 作为身份", async (t) => {
   assert.equal(loop.followUpWindows.has("uuid:uuid-b"), true);
 });
 
-test("五个 dp 快捷指令精确匹配、只读缓存且静音时仅 dp 在线 可解除", async (t) => {
+test("冷快捷指令按需取样，4 秒内复用缓存并服从全局冷却", async (t) => {
   let waitIndex = 0;
-  const messages = ["dp 状态", "请看 dp 缺啥", "dp 闭嘴", "deepseek muted question", "dp 在线", "dp 诊断"];
+  const messages = [".dp 状态", ".dp st", ".dp 状态", ".dp 状态"];
+  let now = 10_000;
+  let monotonic = 1_000;
+  let stateCalls = 0;
+  const mcp = await makeMcp(t, {
+    wait_for_chat: async () => {
+      const index = waitIndex++;
+      return { ...defaultHistory({ nextSeq: 10 + index }), messages: [
+        { seq: 10 + index, type: "chat", identityVerified: true, isSelf: false, sender: "Alice", senderUuid: "[LOCAL]", message: messages[index] },
+      ] };
+    },
+    get_game_state: async () => {
+      stateCalls++;
+      return { inGame: true, mapName: "Cold Map", wave: stateCalls, players: 2, paused: false, bridgeSession: { worldSessionId: "session-a", timestamp: "2026-12-29T00:00:00.000Z" } };
+    },
+  });
+  let llmCalls = 0;
+  const loop = loopFor(mcp.client, await makeTempState(t), {
+    runtimeMode: "live", now: () => now, monotonicNow: () => monotonic,
+    config: { globalCooldownMs: 1000 },
+    requestCompletionImpl: async () => { llmCalls++; return { reply: "LLM must not run", elapsedMs: 1 }; },
+  });
+  await loop.initialize();
+  await loop.runCycle();
+  assert.equal(stateCalls, 1);
+  now += 500;
+  monotonic += 500;
+  await loop.runCycle();
+  assert.equal(stateCalls, 1);
+  now += 600;
+  monotonic += 500;
+  await loop.runCycle();
+  assert.equal(stateCalls, 1);
+  now += 1400;
+  monotonic += 3000;
+  await loop.runCycle();
+  assert.equal(stateCalls, 2);
+  assert.equal(llmCalls, 0);
+  assert.equal(mcp.calls.filter((call) => ["get_game_state", "get_resources", "get_threats", "get_map_overview", "inspect_logistics"].includes(call.name)).length, 2);
+  assert.deepEqual(mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message), [
+    "状态快照：正在对局，地图Cold Map，第1波，房间2人，未暂停。",
+    "状态快照：正在对局，地图Cold Map，第1波，房间2人，未暂停。",
+    "状态快照：正在对局，地图Cold Map，第2波，房间2人，未暂停。",
+  ]);
+});
+
+test("控制指令零只读工具与 LLM，跟聊/收工切窗且静音只允许在线解除", async (t) => {
+  let waitIndex = 0;
+  const messages = [".dp chat", ".dp bye", ".dp help", ".dp off", ".dp 状态", "ordinary while muted", ".dp on"];
   const mcp = await makeMcp(t, {
     wait_for_chat: async () => {
       const index = waitIndex++;
@@ -507,22 +587,179 @@ test("五个 dp 快捷指令精确匹配、只读缓存且静音时仅 dp 在线
   });
   let llmCalls = 0;
   const loop = loopFor(mcp.client, await makeTempState(t), {
+    runtimeMode: "live", config: { triggerMode: "all" },
+    requestCompletionImpl: async () => { llmCalls++; return { reply: "LLM must not run", elapsedMs: 1 }; },
+  });
+  await loop.initialize();
+  await loop.runCycle();
+  assert.equal(loop.followUpWindows.has("shared-room"), true);
+  await loop.runCycle();
+  assert.equal(loop.followUpWindows.size, 0);
+  for (let i = 2; i < messages.length; i++) await loop.runCycle();
+  const sent = mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message);
+  assert.equal(sent.length, 5);
+  assert.equal(sent[0], "跟聊已开启。");
+  assert.equal(sent[1], "跟聊已关闭。");
+  assert.match(sent[2], /控制：.*局势：/);
+  assert.equal([...sent[2]].length <= 160, true);
+  assert.equal(sent[3], "我已静音。");
+  assert.equal(sent[4], "我在线了，恢复唤醒模式。");
+  assert.equal(sent.every((line) => !line.includes("\n")), true);
+  assert.equal(llmCalls, 0);
+  assert.equal(mcp.calls.filter((call) => ["get_game_state", "get_resources", "get_threats", "get_map_overview", "inspect_logistics"].includes(call.name)).length, 0);
+  assert.equal(loop.muted, false);
+  assert.equal(loop.config.triggerMode, "mention");
+});
+
+test("局势指令按需处理无核心、失败与未完成物流扫描，不推断缺少物资", async (t) => {
+  let waitIndex = 0;
+  const messages = [".dp 库存", ".dp 缺啥", ".dp 诊断", ".dp 威胁"];
+  const mcp = await makeMcp(t, {
+    wait_for_chat: async () => {
+      const index = waitIndex++;
+      return { ...defaultHistory({ nextSeq: 10 + index }), messages: [
+        { seq: 10 + index, type: "chat", identityVerified: true, isSelf: false, sender: "Alice", senderUuid: "[LOCAL]", message: messages[index] },
+      ] };
+    },
+    get_resources: async () => ({ team: "sharded", hasCore: false, storageCapacity: 0, totalItems: 0 }),
+    inspect_logistics: async () => ({
+      healthy: false, scanComplete: false, detectedCount: 2, truncated: true,
+      summary: { missingInputCount: 2, powerStarvedCount: 1 },
+    }),
+    get_threats: async () => { throw Object.assign(new Error("private tool detail"), { code: "BRIDGE_BUSY" }); },
+  });
+  let llmCalls = 0;
+  const loop = loopFor(mcp.client, await makeTempState(t), {
     runtimeMode: "live",
     requestCompletionImpl: async () => { llmCalls++; return { reply: "LLM must not run", elapsedMs: 1 }; },
   });
   await loop.initialize();
   for (let i = 0; i < messages.length; i++) await loop.runCycle();
   const sent = mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message);
-  assert.deepEqual(sent, ["数据不可用。", "好，我先安静。", "我在线了。", "数据不可用。"]);
+  assert.equal(sent[0], "当前无核心，库存不可用。");
+  assert.match(sent[1], /物流扫描未完成或结果有截断/);
+  assert.match(sent[1], /缺料异常2项/);
+  assert.match(sent[1], /当前无核心，库存无法核对/);
+  assert.match(sent[1], /未提供具体缺料明细，不作推断/);
+  assert.doesNotMatch(sent[1], /库存0|缺少铜|缺少铅/);
+  assert.match(sent[2], /扫描未完成/);
+  assert.match(sent[2], /结果有截断/);
+  assert.equal(sent[3], "威胁数据不可用。");
   assert.equal(llmCalls, 0);
-  assert.equal(mcp.calls.filter((call) => ["get_game_state", "get_resources", "get_threats", "get_map_overview", "inspect_logistics"].includes(call.name)).length, 0);
-  assert.equal(loop.muted, false);
+  assert.equal(mcp.calls.filter((call) => call.name === "get_resources").length, 1);
+  assert.equal(mcp.calls.filter((call) => call.name === "inspect_logistics").length, 1);
+  assert.equal(mcp.calls.filter((call) => call.name === "get_threats").length, 1);
+  assert.deepEqual(mcp.calls.find((call) => call.name === "inspect_logistics").args, { limit: 10 });
+});
+
+test("电力与矿脉指令只返回有界摘要且不会泄露 asciiMap 或坐标明细", async (t) => {
+  let waitIndex = 0;
+  const messages = [".dp 库存", ".dp 威胁", ".dp 电力", ".dp ore"];
+  const mcp = await makeMcp(t, {
+    wait_for_chat: async () => {
+      const index = waitIndex++;
+      return { ...defaultHistory({ nextSeq: 10 + index }), messages: [
+        { seq: 10 + index, type: "chat", identityVerified: true, isSelf: false, sender: "Alice", senderUuid: "[LOCAL]", message: messages[index] },
+      ] };
+    },
+    inspect_logistics: async () => ({
+      healthy: false, scanComplete: true, detectedCount: 1, truncated: false, summary: { powerStarvedCount: 3 },
+      powerNetworkSnapshot: {
+        team: "sharded", graphCount: 2,
+        powerNetworks: [
+          { graphId: 1, powerProducedPerSec: 50, powerNeededPerSec: 20, powerNetPerSec: 30, batteryStored: 10, batteryCapacity: 20, satisfaction: 1, coordinates: [{ x: 999, y: 999 }] },
+          { graphId: 2, powerProducedPerSec: 8, powerNeededPerSec: 12, powerNetPerSec: -4, batteryStored: 0, batteryCapacity: 0, satisfaction: 0.6, coordinates: [{ x: 888, y: 888 }] },
+        ],
+        unconnectedPowerBuildings: [{ x: 777, y: 777 }], suspectedSplits: [{ x: 666, y: 666 }],
+      },
+    }),
+    get_map_overview: async () => ({
+      mapName: "Ore Map", width: 90, height: 70, cores: [{ x: 1 }], spawns: [{ x: 2 }],
+      oreClusters: { copper: [{ tiles: 12 }, { tiles: 4 }], lead: [{ tiles: 8 }] },
+      asciiMap: ["DO_NOT_INCLUDE_ASCII_MAP"],
+    }),
+  });
+  let llmCalls = 0;
+  const loop = loopFor(mcp.client, await makeTempState(t), {
+    runtimeMode: "live",
+    requestCompletionImpl: async () => { llmCalls++; return { reply: "LLM must not run", elapsedMs: 1 }; },
+  });
+  await loop.initialize();
+  for (let i = 0; i < messages.length; i++) await loop.runCycle();
+  const sent = mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message);
+  assert.match(sent[0], /库存快照：总储量12；主要物资：copper 12。/);
+  assert.match(sent[1], /活跃敌军1/);
+  assert.match(sent[1], /其中空军1/);
+  assert.match(sent[1], /最近威胁flare，距核心8格/);
+  assert.match(sent[1], /未来波次含空军/);
+  assert.match(sent[2], /产能58\/s、耗电32\/s、净收支26\/s/);
+  assert.match(sent[2], /缺电建筑3个/);
+  assert.match(sent[2], /未连网电力建筑1个/);
+  assert.match(sent[3], /地图Ore Map，尺寸90×70，核心1个，刷怪点1个/);
+  assert.match(sent[3], /copper2簇\/16格/);
+  assert.match(sent[3], /lead1簇\/8格/);
+  assert.match(sent[3], /ASCII地图已省略/);
+  assert.equal(sent.join(" ").includes("DO_NOT_INCLUDE_ASCII_MAP"), false);
+  assert.equal(sent.join(" ").includes("999"), false);
   assert.equal(sent.every((line) => !line.includes("\n")), true);
+  assert.equal(llmCalls, 0);
+  assert.equal(mcp.calls.filter((call) => call.name === "inspect_logistics").length, 1);
+  assert.deepEqual(mcp.calls.find((call) => call.name === "inspect_logistics").args, { limit: 10 });
+});
+
+test("followUpWindowMs 为 0 时保持无限跟聊，直到 .dp 收工关闭", async (t) => {
+  let monotonic = 0;
+  let waitIndex = 0;
+  const messages = ["deepseek start", "free follow-up", ".dp 收工", "after closing"];
+  const mcp = await makeMcp(t, {
+    wait_for_chat: async () => {
+      const index = waitIndex++;
+      return { ...defaultHistory({ nextSeq: 10 + index }), messages: [
+        { seq: 10 + index, type: "chat", identityVerified: true, isSelf: false, sender: "Alice", senderUuid: "[LOCAL]", message: messages[index] },
+      ] };
+    },
+  });
+  let llmCalls = 0;
+  const loop = loopFor(mcp.client, await makeTempState(t), {
+    runtimeMode: "live", monotonicNow: () => monotonic,
+    config: { debounceMs: 0, followUpWindowMs: 0, cooldownMs: 0, globalCooldownMs: 0 },
+    requestCompletionImpl: async () => { llmCalls++; return { reply: "reply", elapsedMs: 1 }; },
+  });
+  await loop.initialize();
+  await loop.runCycle();
+  monotonic = 120_000;
+  await loop.runCycle();
+  assert.equal(llmCalls, 2);
+  assert.equal(loop.followUpWindows.get("shared-room").expiresAt, Number.POSITIVE_INFINITY);
+  await loop.runCycle();
+  assert.equal(loop.followUpWindows.size, 0);
+  await loop.runCycle();
+  assert.equal(llmCalls, 2);
+  assert.equal(mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message).at(-1), "跟聊已关闭。");
+});
+
+test("电网字段缺失时不补成零", async (t) => {
+  const mcp = await makeMcp(t, {
+    wait_for_chat: async () => ({ ...defaultHistory({ nextSeq: 10 }), messages: [
+      { seq: 10, type: "chat", identityVerified: true, isSelf: false, sender: "Alice", senderUuid: "[LOCAL]", message: ".dp 电力" },
+    ] }),
+    inspect_logistics: async () => ({
+      healthy: false, scanComplete: true, detectedCount: 1, truncated: false,
+      powerNetworkSnapshot: { graphCount: 1, powerNetworks: [{ graphId: 1 }] },
+    }),
+  });
+  const loop = loopFor(mcp.client, await makeTempState(t), { runtimeMode: "live" });
+  await loop.initialize();
+  await loop.runCycle();
+  const reply = mcp.calls.find((call) => call.name === "send_chat").args.message;
+  assert.match(reply, /电网收支字段不完整/);
+  assert.match(reply, /缺电建筑数不可用/);
+  assert.doesNotMatch(reply, /产能0|耗电0|净收支0/);
 });
 
 test("快捷指令共享全局冷却，闭嘴和在线仍立即切换本地状态", async (t) => {
   let waitIndex = 0;
-  const messages = ["dp 状态", "dp 闭嘴", "dp 在线"];
+  const messages = [".dp 状态", ".dp 静音", ".dp 在线"];
   const mcp = await makeMcp(t, {
     wait_for_chat: async () => {
       const index = waitIndex++;
@@ -537,7 +774,9 @@ test("快捷指令共享全局冷却，闭嘴和在线仍立即切换本地状�
   });
   await loop.initialize();
   for (let i = 0; i < messages.length; i++) await loop.runCycle();
-  assert.deepEqual(mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message), ["数据不可用。"]);
+  assert.deepEqual(mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message), [
+    "状态快照：正在对局，地图Test Map，尺寸120×90，第3波，敌军2，房间4人，未暂停。",
+  ]);
   assert.equal(loop.muted, false);
 });
 
