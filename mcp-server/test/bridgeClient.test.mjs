@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { BridgeClient, BridgeRpcError } from "../dist/bridgeClient.js";
-import { jsonResult } from "../dist/index.js";
+import { jsonResult, waitForChat, server, bridgeClient } from "../dist/index.js";
 
 const session = {
   worldSessionId: "6e7a791e-48a1-4cd5-8a34-86b100702d08",
@@ -166,7 +166,7 @@ test("显式 Bridge 路径失效时不回退到默认候选", async (t) => {
   await assert.rejects(client.discoverBridgeInfo(), (error) => {
     assert.ok(error instanceof BridgeRpcError);
     assert.equal(error.code, "BRIDGE_NOT_FOUND");
-    assert.ok(error.message.includes(explicitPath));
+    assert.equal(error.message.includes(explicitPath), false);
     assert.equal(error.message.includes(fallbackPath), false);
     assert.equal(error.message.includes("fallback-secret-token"), false);
     return true;
@@ -194,7 +194,7 @@ test("多个存活 Bridge 候选抛出不含鉴权材料的歧义错误", async 
     assert.match(error.message, /headless=false/);
     assert.match(error.message, /port=4101/);
     assert.match(error.message, /port=4102/);
-    assert.ok(error.message.includes(firstPath));
+    assert.equal(error.message.includes(firstPath), false);
     assert.equal(error.message.includes("first-secret-token"), false);
     assert.equal(error.message.includes("second-secret-token"), false);
     return true;
@@ -245,4 +245,94 @@ test("本地传输超时标记 source=client 并记录调用上下文", async (t
     assert.equal(error.timeoutMs, 40);
     return true;
   });
+});
+
+
+test("建连发现被计入总超时，取消后不会发送请求", async () => {
+  let finish;
+  class DelayedClient extends BridgeClient {
+    async discoverBridgeInfo() { return await new Promise(resolve => { finish = resolve; }); }
+  }
+  const client = new DelayedClient([]);
+  const start = Date.now();
+  await assert.rejects(client.call("ping", {}, 40), e => e.code === "TIMEOUT");
+  assert.ok(Date.now() - start < 1000);
+  finish({ path: "memory", info: { host: "127.0.0.1", port: 1, token: "secret" } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(client.socket, null);
+});
+
+test("AbortSignal 取消发现和在途调用，连接仍可使用", async (t) => {
+  const controller = new AbortController();
+  class DelayedClient extends BridgeClient { async discoverBridgeInfo() { return await new Promise(() => {}); } }
+  const pendingDiscovery = new DelayedClient([]).call("ping", {}, 1000, { signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pendingDiscovery, e => e.code === "ABORTED");
+  const client = await createFakeBridge(t, (request, socket) => { if (request.method === "ping") replyOk(request, socket); });
+  const active = new AbortController();
+  const pending = client.call("slow", {}, 1000, { signal: active.signal });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  active.abort();
+  await assert.rejects(pending, e => e.code === "ABORTED");
+  assert.equal(client.pending.size, 0);
+  assert.deepEqual(await client.call("ping"), { pong: true });
+});
+
+const waitParams = { timeoutMs: 1000, excludeSelf: true, includeSystem: false, limit: 1, afterSeq: 4, worldSessionId: "s" };
+function history(overrides = {}) { return { messages: [], nextSeq: 4, oldestSeq: 1, worldSessionId: "s", sessionChanged: false, cursorExpired: false, ...overrides }; }
+function fakeHistory(fn) { return { callWithEnvelope: async (_method, params, _timeout, options) => ({ result: await fn(params, options), session: null }) }; }
+
+test("聊天等待保留未知身份并只推进到实际返回的消息", async () => {
+  const client = fakeHistory(() => history({ nextSeq: 7, messages: [
+    { seq: 5, isSelf: true, identityVerified: true, type: "chat" },
+    { seq: 6, isSelf: null, identityVerified: false, type: "chat" },
+    { seq: 7, isSelf: false, identityVerified: true, type: "chat" },
+  ] }));
+  const result = await waitForChat(waitParams, new AbortController().signal, client);
+  assert.equal(result.nextSeq, 6);
+  assert.equal(result.messages[0].identityVerified, false);
+  assert.equal(result.messages.length, 1);
+});
+
+test("聊天等待如实返回切房、游标过期和超时", async () => {
+  for (const flag of ["sessionChanged", "cursorExpired"]) {
+    const result = await waitForChat(waitParams, new AbortController().signal, fakeHistory(() => history({ [flag]: true, nextSeq: 11 })));
+    assert.equal(result[flag], true);
+    assert.equal(result.nextSeq, 11);
+  }
+  const result = await waitForChat({ ...waitParams, timeoutMs: 0 }, new AbortController().signal, fakeHistory(() => history()));
+  assert.equal(result.timedOut, true);
+  assert.deepEqual(result.messages, []);
+});
+
+test("聊天等待拒绝并发并在取消后释放", async () => {
+  const controller = new AbortController();
+  const waiting = waitForChat(waitParams, controller.signal, fakeHistory(() => history()));
+  await assert.rejects(waitForChat(waitParams, new AbortController().signal, fakeHistory(() => history())), e => e.code === "WAIT_ALREADY_ACTIVE");
+  controller.abort();
+  await assert.rejects(waiting, e => e.code === "ABORTED");
+  assert.equal((await waitForChat({ ...waitParams, timeoutMs: 0 }, new AbortController().signal, fakeHistory(() => history()))).timedOut, true);
+});
+
+
+test("真实 MCP 入口应用默认值并返回身份未知消息", async (t) => {
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+  const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const previous = bridgeClient.callWithEnvelope;
+  let seen;
+  bridgeClient.callWithEnvelope = async (method, params, timeout, options) => {
+    seen = { method, params, timeout, signal: options.signal };
+    return { result: history({ nextSeq: 5, messages: [{ seq: 5, type: "chat", isSelf: null, identityVerified: false }] }), session: null };
+  };
+  const client = new Client({ name: "test", version: "1" });
+  t.after(async () => { bridgeClient.callWithEnvelope = previous; await client.close(); await server.close(); });
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  const response = await client.callTool({ name: "wait_for_chat", arguments: { afterSeq: 4, worldSessionId: "s" } });
+  const result = JSON.parse(response.content[0].text);
+  assert.equal(result.messages[0].identityVerified, false);
+  assert.equal(result.nextSeq, 5);
+  assert.equal(seen.method, "get_chat_history");
+  assert.equal(seen.params.includeSystem, false);
+  assert.ok(seen.signal instanceof AbortSignal);
 });
