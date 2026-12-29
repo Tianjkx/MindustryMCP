@@ -859,6 +859,99 @@ test("停止信号到达后不再发送回复，当前消息游标保持未消�
   assert.equal(loop.state.nextSeq, 9);
 });
 
+test("停机信号置位后 CONNECTION_CLOSED 静默退出，不输出 wait-retry-backoff", async (t) => {
+  const statePath = await makeTempState(t);
+  const controller = new AbortController();
+  const logs = [];
+  const sleeps = [];
+  let waitCalls = 0;
+  const client = {
+    async callTool({ name }) {
+      if (name === "get_chat_history") return jsonToolResult(defaultHistory());
+      if (name === "wait_for_chat") {
+        waitCalls++;
+        controller.abort();
+        throw Object.assign(new Error("Connection closed"), { code: "CONNECTION_CLOSED" });
+      }
+      throw new Error(`unexpected tool ${name}`);
+    },
+  };
+  const loop = loopFor(client, statePath, {
+    logger: createSafeLogger((line) => logs.push(JSON.parse(line))),
+    sleep: async (ms) => sleeps.push(ms),
+  });
+  await loop.initialize();
+  const result = await loop.run(controller.signal);
+  assert.deepEqual(result, { stopped: true, reason: "signal" });
+  assert.equal(waitCalls, 1);
+  assert.equal(loop.backoffAttempt, 0);
+  assert.deepEqual(sleeps, []);
+  assert.equal(logs.some((entry) => entry.event === "wait-retry-backoff"), false);
+  assert.equal(logs.some((entry) => entry.event === "daemon-stopped"), false);
+
+  const alreadyAborted = await loop.runCycle(controller.signal);
+  assert.deepEqual(alreadyAborted, { stopped: true, reason: "signal" });
+  assert.equal(waitCalls, 1);
+  assert.equal(logs.some((entry) => entry.event === "wait-retry-backoff"), false);
+});
+
+test("LLM 回复后紧接 .dp 指令不被误吞，连续第二条 .dp 查询仍触发冷却抑制", async (t) => {
+  const statePath = await makeTempState(t);
+  const steps = [
+    { now: 10_000, message: "deepseek 看看" },
+    { now: 10_100, message: ".dp 状态" },
+    { now: 10_200, message: ".dp 威胁" },
+    { now: 20_000, message: "deepseek 再看" },
+    { now: 20_050, message: ".dp 帮助" },
+    { now: 20_100, message: ".dp 状态" },
+    { now: 20_150, message: ".dp 静音" },
+    { now: 20_200, message: ".dp 在线" },
+  ];
+  let index = 0;
+  let now = 10_000;
+  let llmCalls = 0;
+  const logs = [];
+  const mcp = await makeMcp(t, {
+    wait_for_chat: async () => {
+      const step = steps[index++];
+      now = step.now;
+      return {
+        ...defaultHistory({ nextSeq: 10 + index }),
+        messages: [
+          { seq: 9 + index, type: "chat", identityVerified: true, isSelf: false, sender: "Alice", senderUuid: "[LOCAL]", message: step.message },
+        ],
+      };
+    },
+  });
+  const loop = loopFor(mcp.client, statePath, {
+    runtimeMode: "live",
+    now: () => now,
+    config: { cooldownMs: 5000, globalCooldownMs: 1200 },
+    logger: createSafeLogger((line) => logs.push(JSON.parse(line))),
+    requestCompletionImpl: async () => {
+      llmCalls++;
+      return { reply: `llm-${llmCalls}`, elapsedMs: 21_970 };
+    },
+  });
+  await loop.initialize();
+  for (let i = 0; i < steps.length; i++) {
+    await loop.runCycle();
+    if (i === 6) assert.equal(loop.muted, true);
+    if (i === 7) assert.equal(loop.muted, false);
+  }
+  const sent = mcp.calls.filter((call) => call.name === "send_chat").map((call) => call.args.message);
+  assert.equal(llmCalls, 2);
+  assert.equal(sent.length, 4);
+  assert.equal(sent[0], "llm-1");
+  assert.match(sent[1], /^状态快照：/);
+  assert.equal(sent[2], "llm-2");
+  assert.match(sent[3], /控制：.*局势：/);
+  const suppressed = logs.filter((entry) => entry.event === "quick-command-suppressed");
+  assert.deepEqual(suppressed.map((entry) => entry.seq), [12, 15, 16, 17]);
+  assert.ok(suppressed.every((entry) => entry.reason === "cooldown" && entry.cooldownMs === 1200));
+  assert.equal(loop.muted, false);
+});
+
 test("发送结果不明写 OUTCOME_UNKNOWN，停发且不自动重试", async (t) => {
   const statePath = await makeTempState(t);
   const logs = [];

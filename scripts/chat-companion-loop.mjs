@@ -1188,6 +1188,8 @@ export class CompanionLoop {
     this.messageObservedMonoAt = new WeakMap();
     this.playerSentAt = new Map();
     this.lastGlobalSentAt = null;
+    // 独立记录快捷指令发送时间，避免慢 LLM 回复刚结束就吞掉玩家紧跟敲下的 .dp 指令。
+    this.lastQuickCommandSentAt = null;
     this.backoffAttempt = 0;
   }
 
@@ -1320,7 +1322,7 @@ export class CompanionLoop {
     }
   }
 
-  async sendReplyOnce(reply, lastSeq, message, signal, { includeContext = true } = {}) {
+  async sendReplyOnce(reply, lastSeq, message, signal, { includeContext = true, isQuickCommand = false } = {}) {
     if (signal?.aborted) return false;
     if (this.runtimeMode !== "live") {
       this.logger("quick-reply-preview", { seq: lastSeq, length: [...reply].length });
@@ -1356,8 +1358,10 @@ export class CompanionLoop {
     this.state.status = "ACTIVE";
     this.state.updatedAt = new Date(this.now()).toISOString();
     await this.advance(lastSeq);
-    this.playerSentAt.set(identityCooldownKey(message), this.now());
-    this.lastGlobalSentAt = this.now();
+    const sentAt = this.now();
+    this.playerSentAt.set(identityCooldownKey(message), sentAt);
+    this.lastGlobalSentAt = sentAt;
+    if (isQuickCommand) this.lastQuickCommandSentAt = sentAt;
     if (includeContext) {
       this.context.push({ role: "assistant", content: safeReply });
       if (this.context.length > this.config.maxContextMessages) this.context.splice(0, this.context.length - this.config.maxContextMessages);
@@ -1490,7 +1494,9 @@ export class CompanionLoop {
           ? "跟聊已关闭。"
           : "当前身份没有可关闭的隔离跟聊窗。";
       }
-      const cooling = this.lastGlobalSentAt !== null && this.now() - this.lastGlobalSentAt < this.config.globalCooldownMs;
+      // 快捷指令仅与其他快捷指令共享 globalCooldownMs，避免刚发完慢 LLM 回复即误吞首次 .dp 指令。
+      const cooling = this.lastQuickCommandSentAt !== null
+        && this.now() - this.lastQuickCommandSentAt < this.config.globalCooldownMs;
       if (cooling) {
         this.logger("quick-command-suppressed", { seq: lastSeq, reason: "cooldown", cooldownMs: this.config.globalCooldownMs });
         await this.advance(lastSeq);
@@ -1505,7 +1511,7 @@ export class CompanionLoop {
       };
       const reply = Object.hasOwn(replies, command) ? replies[command] : await this.quickCommandReply(command);
       if (signal?.aborted) return;
-      await this.sendReplyOnce(reply, lastSeq, message, signal, { includeContext: false });
+      await this.sendReplyOnce(reply, lastSeq, message, signal, { includeContext: false, isQuickCommand: true });
       return;
     }
 
@@ -1740,6 +1746,7 @@ export class CompanionLoop {
 
   async runCycle(signal) {
     if (this.state.status !== "ACTIVE") throw new ChatToolError(this.state.status === "OUTCOME_UNKNOWN" ? "OUTCOME_UNKNOWN" : "STATE_NOT_ACTIVE");
+    if (signal?.aborted) return { stopped: true, reason: "signal" };
     const startedAt = this.now();
     let result;
     try {
@@ -1753,6 +1760,8 @@ export class CompanionLoop {
       });
       if (Array.isArray(result.messages)) result = await this.collectDebounceWindow(result, signal);
     } catch (error) {
+      // 停机关闭连接引起的 wait_for_chat 中断应静默收尾，不打印误导性的重试退避日志。
+      if (signal?.aborted) return { stopped: true, reason: "signal" };
       const code = safeCode(error?.code);
       if (!waitErrorCodes.has(code)) throw error;
       this.backoffAttempt++;
@@ -1762,6 +1771,7 @@ export class CompanionLoop {
       await this.sleep(jittered, signal);
       return { retrying: true, code, delayMs: jittered };
     }
+    if (signal?.aborted) return { stopped: true, reason: "signal" };
 
     this.backoffAttempt = 0;
     if (result.cursorExpired === true) {
@@ -1784,6 +1794,7 @@ export class CompanionLoop {
       this.clearSessionMemory();
       this.playerSentAt.clear();
       this.lastGlobalSentAt = null;
+      this.lastQuickCommandSentAt = null;
       await this.persist();
       this.logger("world-session-reanchored", { seq: result.nextSeq, status: "sessionChanged" });
       return { sessionChanged: true };
