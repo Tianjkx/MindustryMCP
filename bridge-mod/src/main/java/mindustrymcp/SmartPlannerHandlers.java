@@ -14,12 +14,9 @@ import mindustry.type.Item;
 import mindustry.world.Block;
 import mindustry.world.Build;
 import mindustry.world.Tile;
-import mindustry.world.blocks.defense.turrets.ItemTurret;
-import mindustry.world.blocks.defense.turrets.Turret;
 import mindustry.world.blocks.distribution.Conveyor;
 import mindustry.world.blocks.distribution.Junction;
 import mindustry.world.blocks.production.Drill;
-import mindustry.world.blocks.production.GenericCrafter;
 import mindustry.world.blocks.storage.CoreBlock;
 
 import java.util.ArrayList;
@@ -43,6 +40,122 @@ public final class SmartPlannerHandlers {
     private static final int[] DX = {1, 0, -1, 0}; // 0=东, 1=北, 2=西, 3=南
     private static final int[] DY = {0, 1, 0, -1};
     private static final int MAX_ASTAR_NODES = 18_000;
+
+    enum SearchStatus {
+        FOUND,
+        UNREACHABLE,
+        BUDGET_EXHAUSTED,
+        INVALID_ENDPOINT
+    }
+
+    enum QueueDisposition {
+        EMPTY,
+        PREEXISTING,
+        UNKNOWN
+    }
+
+    private record SearchResult(SearchStatus status, List<Node> path, int expanded) {}
+    private record QueueCheck(QueueDisposition disposition, int count) {}
+    private record PlannedDrill(int x, int y, int coverage, List<Node> path, boolean merging) {}
+
+    private static QueueCheck inspectBuildQueue(boolean remoteClient) {
+        if (!remoteClient) return new QueueCheck(QueueDisposition.EMPTY, 0);
+        if (Vars.player == null) return new QueueCheck(QueueDisposition.UNKNOWN, 0);
+        Unit unit = Vars.player.unit();
+        if (unit == null || unit.dead() || unit.plans == null) {
+            return new QueueCheck(QueueDisposition.UNKNOWN, 0);
+        }
+        int count = unit.plans.size;
+        return new QueueCheck(classifyQueueDisposition(true, count), count);
+    }
+
+    static QueueDisposition classifyQueueDisposition(boolean readable, int count) {
+        if (!readable || count < 0) return QueueDisposition.UNKNOWN;
+        return count == 0 ? QueueDisposition.EMPTY : QueueDisposition.PREEXISTING;
+    }
+
+    static SearchStatus classifySearchExit(boolean searchSpaceExhausted, int expanded, int nodeBudget) {
+        if (expanded < 0 || nodeBudget < 0 || expanded > nodeBudget) {
+            throw new IllegalArgumentException("非法 A* 搜索节点计数");
+        }
+        if (searchSpaceExhausted) return SearchStatus.UNREACHABLE;
+        if (expanded == nodeBudget) return SearchStatus.BUDGET_EXHAUSTED;
+        throw new IllegalStateException("搜索仍有待处理节点但未达到预算上限");
+    }
+
+    static boolean legacySuccessStatus(String status) {
+        return "PREVIEW".equals(status) || "QUEUED".equals(status) || "COMPLETED".equals(status);
+    }
+
+    static boolean targetConnectedClaim(boolean plannedConnectionProven, String status) {
+        return plannedConnectionProven && "COMPLETED".equals(status);
+    }
+
+    static boolean partialFailureStatus(String status, boolean sideEffectOccurred, int enqueuedCount, int verifiedCount) {
+        if ("QUEUED".equals(status) || "COMPLETED".equals(status)) return false;
+        return sideEffectOccurred || enqueuedCount > 0 || verifiedCount > 0;
+    }
+
+    static boolean stableConveyorInput(int incomingDir, int receiverDir) {
+        return (incomingDir & 3) == (receiverDir & 3);
+    }
+
+    private static Jval queueGuardResult(QueueCheck queue, String legacyField) {
+        boolean unknown = queue.disposition() == QueueDisposition.UNKNOWN;
+        Jval result = plannerFailure(
+            unknown ? "BUILD_QUEUE_UNKNOWN" : "PREEXISTING_BUILD_QUEUE",
+            unknown ? "无法可靠读取前台 BuildPlan 队列；未提交任何新增计划。"
+                : "前台已有建造或拆除 BuildPlan；队列保持原样，未提交任何新增计划。",
+            legacyField
+        );
+        result.put("status", unknown ? "UNKNOWN" : "FAILED");
+        result.put("partial", false);
+        result.put("preexistingBuildPlanCount", queue.count());
+        return result;
+    }
+
+    private static Jval plannerFailure(String reason, String message, String legacyField) {
+        Jval result = JsonUtil.obj();
+        result.put("status", "FAILED");
+        result.put("reason", reason);
+        result.put("message", message);
+        result.put("partial", false);
+        result.put("plannedDrills", 0);
+        result.put("plannedBelts", 0);
+        result.put("plannedJunctions", 0);
+        result.put("enqueuedDrills", 0);
+        result.put("enqueuedBelts", 0);
+        result.put("enqueuedJunctions", 0);
+        result.put("verifiedDrills", 0);
+        result.put("verifiedBelts", 0);
+        result.put("verifiedJunctions", 0);
+        result.put("placedDrills", 0);
+        result.put("placedBelts", 0);
+        result.put("placedJunctions", 0);
+        result.put("skippedCount", 0);
+        result.put("ok", false);
+        result.put("routed", false);
+        result.put(legacyField, false);
+        return result;
+    }
+
+    private static Jval searchFailure(SearchResult search, String legacyField, int sx, int sy, int gx, int gy) {
+        String reason = switch (search.status()) {
+            case BUDGET_EXHAUSTED -> "BUDGET_EXHAUSTED";
+            case UNREACHABLE -> "UNREACHABLE";
+            case INVALID_ENDPOINT -> "INVALID_ENDPOINT";
+            case FOUND -> "UNKNOWN";
+        };
+        String message = switch (search.status()) {
+            case BUDGET_EXHAUSTED -> "A* 搜索达到节点预算上限，不能据此断言目标不可达。";
+            case UNREACHABLE -> "A* 已耗尽可搜索空间，未找到静态有向连通路径。";
+            case INVALID_ENDPOINT -> "起点或目标不在当前地图可验证范围内。";
+            case FOUND -> "搜索结果状态异常。";
+        };
+        Jval result = plannerFailure(reason, message + " 坐标 (" + sx + "," + sy + ") → (" + gx + "," + gy + ")。", legacyField);
+        result.put("expandedNodes", search.expanded());
+        return result;
+    }
 
     private SmartPlannerHandlers() {}
 
@@ -68,13 +181,20 @@ public final class SmartPlannerHandlers {
         Team team = remoteClient ? Vars.player.team() : resolveTeam(JsonUtil.getString(params, "team", ""));
         boolean godMode = !remoteClient && dispatcher.isGodMode();
 
+        QueueCheck queue = inspectBuildQueue(remoteClient);
+        if (queue.disposition() != QueueDisposition.EMPTY) {
+            return queueGuardResult(queue, "routed");
+        }
+
         Block belt = requireBlock(beltName);
+        if (!(belt instanceof Conveyor)) {
+            return plannerFailure("UNSUPPORTED_ROUTE_BLOCK", "静态物品连通验证仅支持 Conveyor 方块。", "routed");
+        }
+        if (Vars.state.rules.isBanned(belt)) {
+            return plannerFailure("BLOCK_BANNED", "布线方块 '" + belt.name + "' 当前被规则禁用。", "routed");
+        }
         if (!godMode && Vars.state.isCampaign() && !belt.unlockedNow()) {
-            Jval locked = JsonUtil.obj();
-            locked.put("routed", false);
-            locked.put("reason", "BLOCK_LOCKED");
-            locked.put("message", "方块 '" + belt.name + "' 尚未解锁，请先研究科技树。");
-            return locked;
+            return plannerFailure("BLOCK_LOCKED", "方块 '" + belt.name + "' 尚未解锁，请先研究科技树。", "routed");
         }
 
         Block junction = allowJunction ? Vars.content.block("junction") : null;
@@ -82,17 +202,38 @@ public final class SmartPlannerHandlers {
             && (godMode || !Vars.state.isCampaign() || junction.unlockedNow())
             && !Vars.state.rules.isBanned(junction);
 
-        List<Node> path = findAStarPath(x1, y1, x2, y2, team, belt, canUseJunction ? junction : null, false, null, null);
-        if (path == null) {
-            Jval fail = JsonUtil.obj();
-            fail.put("routed", false);
-            fail.put("reason", "NO_PATH_FOUND");
-            fail.put("message", "未能找到从 (" + x1 + "," + y1 + ") 到 (" + x2 + "," + y2 + ") 的有效布线路径。");
-            return fail;
+        Tile target = Vars.world.tile(x2, y2);
+        Item targetItem = target != null && target.build != null ? firstStaticallyAcceptedItem(target.build) : null;
+        if (target != null && target.build != null && targetItem == null) {
+            return plannerFailure("TARGET_NOT_RECEIVER", "目标建筑没有可证明的传送带静态接收关系。", "routed");
+        }
+
+        SearchResult search = findAStarPath(
+            x1, y1, x2, y2, team, belt, canUseJunction ? junction : null, false, targetItem, null, null
+        );
+        if (search.status() != SearchStatus.FOUND) {
+            return searchFailure(search, "routed", x1, y1, x2, y2);
+        }
+        List<Node> path = search.path();
+        if (!isStaticallyDirectedPath(path, team, targetItem)
+            || !pathReachesTarget(path, x2, y2, false, team, targetItem, null)) {
+            return plannerFailure("UNKNOWN_RECEIVER_RELATION", "当前快照无法证明路径每一段均可按方向静态接收。", "routed");
+        }
+        if (!godMode && !Vars.state.rules.isInfiniteResources(team)) {
+            ObjectIntMap<Item> budget = new ObjectIntMap<>();
+            CoreBlock.CoreBuild core = requireCore(team);
+            core.items.each((item, amount) -> budget.put(item, amount));
+            ObjectIntMap<Item> need = new ObjectIntMap<>();
+            addPathRequirements(need, path, belt, junction, null);
+            if (!hasBudget(budget, need)) {
+                return plannerFailure("INSUFFICIENT_BUDGET", "核心库存不足以支付本次完整布线路径。", "routed");
+            }
         }
 
         if (dryRun) {
-            return summarizePath(path, belt.name, true, 0, 0, remoteClient);
+            int[] planned = countPathBuilds(path, belt, junction, team, null, false);
+            return summarizePath(path, belt.name, "PREVIEW", planned[0], planned[1],
+                0, 0, 0, 0, remoteClient, 0, false);
         }
 
         return applyPath(path, belt, junction, team, godMode, remoteClient, false);
@@ -115,6 +256,12 @@ public final class SmartPlannerHandlers {
         Team team = remoteClient ? Vars.player.team() : resolveTeam(JsonUtil.getString(params, "team", ""));
         boolean godMode = !remoteClient && dispatcher.isGodMode();
 
+        QueueCheck queue = inspectBuildQueue(remoteClient);
+        if (queue.disposition() == QueueDisposition.UNKNOWN
+            || (connectToCore && queue.disposition() == QueueDisposition.PREEXISTING)) {
+            return queueGuardResult(queue, "ok");
+        }
+
         Item ore = Vars.content.item(oreName);
         if (ore == null) {
             throw new BridgeDispatcher.BridgeException("ITEM_NOT_FOUND", "未知矿物: " + oreName);
@@ -129,16 +276,24 @@ public final class SmartPlannerHandlers {
                 drill.name + " 等级(" + drill.tier + ") 无法采集 " + ore.name + " (硬度 " + ore.hardness + ")"
             );
         }
+        if (Vars.state.rules.isBanned(drillBlock)) {
+            return plannerFailure("BLOCK_BANNED", "钻头方块 '" + drillBlock.name + "' 当前被规则禁用。", "ok");
+        }
         if (!godMode && Vars.state.isCampaign() && !drillBlock.unlockedNow()) {
-            Jval locked = JsonUtil.obj();
-            locked.put("ok", false);
-            locked.put("reason", "BLOCK_LOCKED");
-            locked.put("message", "钻头 '" + drillBlock.name + "' 尚未解锁，请先研究科技树。");
-            return locked;
+            return plannerFailure("BLOCK_LOCKED", "钻头 '" + drillBlock.name + "' 尚未解锁，请先研究科技树。", "ok");
         }
 
         Block belt = requireBlock(beltName);
+        if (!(belt instanceof Conveyor)) {
+            return plannerFailure("UNSUPPORTED_ROUTE_BLOCK", "自动采矿出矿路径仅支持 Conveyor 方块。", "ok");
+        }
         boolean beltAvailable = godMode || !Vars.state.isCampaign() || belt.unlockedNow();
+        if (Vars.state.rules.isBanned(belt)) {
+            return plannerFailure("BLOCK_BANNED", "传送带方块 '" + belt.name + "' 当前被规则禁用。", "ok");
+        }
+        if (connectToCore && !beltAvailable) {
+            return plannerFailure("BLOCK_LOCKED", "连接目标所需的传送带方块尚未解锁。", "ok");
+        }
         Block junction = allowJunction ? Vars.content.block("junction") : null;
         boolean canUseJunction = junction != null
             && (godMode || !Vars.state.isCampaign() || junction.unlockedNow())
@@ -152,6 +307,17 @@ public final class SmartPlannerHandlers {
 
         int targetX = params.has("targetX") ? JsonUtil.getInt(params, "targetX", core.tileX()) : core.tileX();
         int targetY = params.has("targetY") ? JsonUtil.getInt(params, "targetY", core.tileY()) : core.tileY();
+        if (connectToCore) {
+            Tile targetTile = Vars.world.tile(targetX, targetY);
+            if (targetTile == null || targetTile.build == null || targetTile.build.team != team
+                || firstStaticallyAcceptedItem(targetTile.build, ore) == null) {
+                return plannerFailure(
+                    "TARGET_NOT_RECEIVER",
+                    "指定目标不是当前阵营中可静态接收 " + ore.name + " 的建筑。",
+                    "ok"
+                );
+            }
+        }
 
         int searchCX = params.has("centerX") ? JsonUtil.getInt(params, "centerX", core.tileX()) : core.tileX();
         int searchCY = params.has("centerY") ? JsonUtil.getInt(params, "centerY", core.tileY()) : core.tileY();
@@ -170,198 +336,465 @@ public final class SmartPlannerHandlers {
             }
         }
 
-        // 默认使用「夹心梳状走廊钻头阵」：最大化 coveredOreTiles（钻头效率与覆盖矿格面积严格成正比）、
-        // 笔直支线 + 单根主干总线，天然零死钻头、零回环、零对顶！
-        if (!"legacy".equals(layoutMode) && fillCluster && clusterSize >= drill.size * drill.size) {
-            Jval combRes = planAndBuildCombCluster(
-                ore, drill, belt, junction, canUseJunction, beltAvailable,
-                team, core, cluster, coveredOreTiles,
-                targetX, targetY, minCoverage, maxDrills,
-                connectToCore, remoteClient, godMode
-            );
-            if (combRes != null) {
-                return combRes;
-            }
-        }
-
-        // 2. 回退：原对齐候选阵列（适用于小矿簇或显式 layout="legacy"）
+        // 默认梳状与显式 legacy 候选都交给同一套完整预检和有向路径门槛。
         List<int[]> planSites;
         if (fillCluster && clusterSize >= drill.size * drill.size) {
-            planSites = planAlignedClusterArray(drill, ore, team, cluster, minCoverage, maxDrills, core.tileX(), core.tileY());
+            planSites = planAlignedClusterArray(drill, ore, team, cluster, minCoverage, core.tileX(), core.tileY());
         } else {
             planSites = scoreDrillSites(drill, ore, team, searchCX, searchCY, core.tileX(), core.tileY(), searchRadius);
         }
+        return planAndBuildLegacySites(
+            ore, drill, belt, junction, canUseJunction, team, core, cluster,
+            coveredOreTiles, planSites, targetX, targetY, minCoverage, maxDrills,
+            mergeToBelt, connectToCore, remoteClient, godMode, fillCluster, layoutMode
+        );
+    }
 
+    /** 先为整组候选建立虚拟占位、方向和材料预算，再开始任何前台排队或世界写入。 */
+    private static Jval planAndBuildLegacySites(
+        Item ore,
+        Drill drill,
+        Block belt,
+        Block junction,
+        boolean canUseJunction,
+        Team team,
+        CoreBlock.CoreBuild core,
+        Set<Long> cluster,
+        Set<Long> alreadyCovered,
+        List<int[]> planSites,
+        int targetX,
+        int targetY,
+        int minCoverage,
+        int maxDrills,
+        boolean mergeToBelt,
+        boolean connectToCore,
+        boolean remoteClient,
+        boolean godMode,
+        boolean fillCluster,
+        String requestedLayout
+    ) {
         if (planSites.isEmpty()) {
-            Jval none = JsonUtil.obj();
-            none.put("ok", false);
-            none.put("reason", "NO_VALID_DRILL_SITE");
-            none.put("message", "半径 " + searchRadius + " 格内未找到可放置 " + drill.name + " 开采 " + ore.name + " 的合法位置。");
-            return none;
+            return plannerFailure("NO_VALID_DRILL_SITE", "当前快照中没有合法钻头位置。", "ok");
         }
 
-        // 3. 逐台「放钻头 + 立刻连通传送带」并维护虚拟预算与虚拟占位网格：
-        //    即使在前台 BuildPlan 排队模式下，也严格预扣材料预算、避开已计划钻头/传送带，杜绝断头带与迎面对顶！
         boolean consume = !remoteClient && !godMode && !Vars.state.rules.isInfiniteResources(team);
         boolean trackBudget = !godMode && !Vars.state.rules.isInfiniteResources(team);
         ObjectIntMap<Item> budget = new ObjectIntMap<>();
-        if (trackBudget) {
-            core.items.each((item, amount) -> budget.put(item, amount));
-        }
-        Unit playerUnit = remoteClient && Vars.player != null ? Vars.player.unit() : null;
-        if (remoteClient && (playerUnit == null || playerUnit.dead())) {
-            throw new BridgeDispatcher.BridgeException("NO_PLAYER_UNIT", "当前玩家尚未附着存活机体。");
+        if (trackBudget) core.items.each((item, amount) -> budget.put(item, amount));
+
+        Set<Long> connectedBelts = connectToCore
+            ? collectTargetConnectedBelts(team, ore, targetX, targetY)
+            : new HashSet<>();
+        Map<Long, Integer> preflightBelts = new HashMap<>();
+        for (long key : connectedBelts) {
+            Tile tile = Vars.world.tile(unpackX(key), unpackY(key));
+            if (tile != null && tile.build != null) {
+                preflightBelts.put(key, tile.build.block instanceof Junction ? -1 : (tile.build.rotation & 3));
+            }
         }
 
-        List<int[]> placedDrillRects = new ArrayList<>();
-        Map<Long, Integer> virtualBeltDirs = new HashMap<>(); // pos -> dir (0..3), -1 表示 junction
-        // 预加载当前世界中已有的本阵营传送带方向（仅作避撞与防对顶，不随意混矿汇流）
-        Jval drillsArr = JsonUtil.arr();
-        Jval routesArr = JsonUtil.arr();
+        List<int[]> reservedDrills = new ArrayList<>();
+        List<PlannedDrill> plans = new ArrayList<>();
+        Set<Long> plannedBeltCells = new HashSet<>();
+        Set<Long> plannedJunctionCells = new HashSet<>();
+        Set<Long> plannedCoverage = new HashSet<>(alreadyCovered);
         int drillSize = drill.size;
         int offset = -(drillSize - 1) / 2;
+        int skippedCandidates = 0;
+        String routeFailureReason = "NO_VALID_DRILL_SITE";
+        boolean sawRouteFailure = false;
 
-        // 本矿簇可汇流的传送带主干集合（避免铜铅混线）
-        Set<Long> existingBelts = new HashSet<>();
-        int skippedForBeltBudget = 0;
-        int totalPlacedBelts = 0;
-        int totalPlacedJunctions = 0;
-
-        // 优先把离核心近的黄金位先放下并立刻铺好主干，后续远端钻头直接就近汇入！
-        planSites.sort((a, b) -> {
-            int da = a[3], db = b[3];
-            if (da != db) return Integer.compare(da, db);
-            return Integer.compare(b[2], a[2]);
-        });
-
-        for (int[] cand : planSites) {
-            if (drillsArr.asArray().size >= maxDrills) break;
-            int dx = cand[0];
-            int dy = cand[1];
-            int coverage = cand[2];
-            if (coverage < minCoverage && drillsArr.asArray().size > 0) continue;
-
-            int minX = dx + offset;
-            int minY = dy + offset;
-            if (overlapsAny(minX, minY, drillSize, placedDrillRects)) continue;
-            if (!Build.validPlace(drill, team, dx, dy, 0)) continue;
-
-            // 先检查预算：放完这台钻头之后必须还能付得起把它连回总线/核心的传送带！
-            int routeGoalX = targetX;
-            int routeGoalY = targetY;
-            boolean merging = false;
-            if (mergeToBelt && !existingBelts.isEmpty()) {
-                int[] nearestBelt = findNearestBeltTarget(dx, dy, existingBelts, 12, targetX, targetY);
-                if (nearestBelt != null) {
-                    routeGoalX = nearestBelt[0];
-                    routeGoalY = nearestBelt[1];
-                    merging = true;
-                }
+        for (int[] candidate : planSites) {
+            if (plans.size() >= maxDrills) break;
+            int x = candidate[0];
+            int y = candidate[1];
+            int coverage = candidate[2];
+            int minX = x + offset;
+            int minY = y + offset;
+            if (coverage < minCoverage) {
+                skippedCandidates++;
+                continue;
+            }
+            if (overlapsAny(minX, minY, drillSize, reservedDrills) || !Build.validPlace(drill, team, x, y, 0)) {
+                skippedCandidates++;
+                continue;
             }
 
-            List<Node> plannedPath = null;
-            boolean alreadyConnected = isDrillAlreadyConnected(minX, minY, drillSize, team, existingBelts, virtualBeltDirs);
-            if (connectToCore && beltAvailable && !alreadyConnected) {
-                int[] bestExit = findBestDrillExit(minX, minY, drillSize, routeGoalX, routeGoalY, team, placedDrillRects, virtualBeltDirs);
-                if (bestExit != null) {
-                    int[] goalEdge = merging
-                        ? new int[]{routeGoalX, routeGoalY}
-                        : findAdjacentEdgeToTarget(routeGoalX, routeGoalY, bestExit[0], bestExit[1], team, placedDrillRects, virtualBeltDirs);
-                    int gx = goalEdge != null ? goalEdge[0] : routeGoalX;
-                    int gy = goalEdge != null ? goalEdge[1] : routeGoalY;
-                    plannedPath = findAStarPath(
-                        bestExit[0], bestExit[1], gx, gy,
-                        team, belt, canUseJunction ? junction : null, merging,
-                        placedDrillRects, virtualBeltDirs
-                    );
+            List<Node> path = null;
+            boolean merging = false;
+            if (connectToCore && !isDrillAdjacentToConnectedNetwork(
+                minX, minY, drillSize, team, ore, targetX, targetY, connectedBelts, preflightBelts
+            )) {
+                int routeX = targetX;
+                int routeY = targetY;
+                if (mergeToBelt && !connectedBelts.isEmpty()) {
+                    int[] nearest = findNearestBeltTarget(x, y, connectedBelts, 12, targetX, targetY);
+                    if (nearest != null) {
+                        routeX = nearest[0];
+                        routeY = nearest[1];
+                        merging = true;
+                    }
                 }
-                // 如果这台钻头根本找不出任何出矿通道，跳过绝不堵死！
-                if (plannedPath == null) {
+                SearchResult route = findBestDrillRoute(
+                    minX, minY, drillSize, routeX, routeY, merging, team, ore, belt,
+                    canUseJunction ? junction : null, reservedDrills, preflightBelts
+                );
+                if (route.status() != SearchStatus.FOUND) {
+                    routeFailureReason = route.status() == SearchStatus.BUDGET_EXHAUSTED
+                        ? "BUDGET_EXHAUSTED" : route.status() == SearchStatus.INVALID_ENDPOINT
+                            ? "INVALID_ENDPOINT" : "UNREACHABLE";
+                    sawRouteFailure = true;
+                    skippedCandidates++;
                     continue;
                 }
+                path = route.path();
             }
 
+            if (trackBudget && !canAffordDrillAndPath(budget, drill, path, belt, junction, merging, preflightBelts)) {
+                routeFailureReason = "INSUFFICIENT_BUDGET";
+                sawRouteFailure = true;
+                skippedCandidates++;
+                break;
+            }
+
+            plans.add(new PlannedDrill(x, y, coverage, path, merging));
+            reservedDrills.add(new int[]{minX, minY, drillSize});
             if (trackBudget) {
-                // 计算 drill + plannedPath 的总铜/材料需求（含 remoteClient 虚拟预扣），不够就停止扩张！
-                if (!canAffordDrillAndPath(budget, drill, plannedPath, belt, junction, merging, virtualBeltDirs)) {
-                    skippedForBeltBudget++;
+                deductRequirements(budget, drill.requirements);
+                ObjectIntMap<Item> routeRequirements = new ObjectIntMap<>();
+                addPathRequirements(routeRequirements, path, belt, junction, preflightBelts);
+                deductMap(budget, routeRequirements);
+            }
+
+            if (path != null) {
+                for (int i = 0; i < path.size(); i++) {
+                    Node node = path.get(i);
+                    if (merging && i == path.size() - 1) continue;
+                    long key = packPos(node.x, node.y);
+                    if (!preflightBelts.containsKey(key)) {
+                        if (node.isJunction && junction != null) plannedJunctionCells.add(key);
+                        else plannedBeltCells.add(key);
+                        preflightBelts.put(key, node.isJunction && junction != null ? -1 : (node.dir & 3));
+                    }
+                    connectedBelts.add(key);
+                }
+            }
+            addDrillCoverage(plannedCoverage, x, y, drillSize, offset, ore);
+        }
+
+        if (plans.isEmpty()) {
+            return plannerFailure(sawRouteFailure ? routeFailureReason : "NO_VALID_DRILL_SITE",
+                "没有候选钻头能通过完整的方向、连通与预算预检。", "ok");
+        }
+
+        Unit playerUnit = remoteClient ? Vars.player.unit() : null;
+        int enqueuedDrills = 0;
+        int verifiedDrills = 0;
+        int enqueuedBelts = 0;
+        int enqueuedJunctions = 0;
+        int verifiedBelts = 0;
+        int verifiedJunctions = 0;
+        int failedWrites = 0;
+        boolean uncertain = false;
+        boolean sideEffectOccurred = false;
+        Set<Long> confirmedCoverage = new HashSet<>(alreadyCovered);
+        Map<Long, Integer> executionBelts = new HashMap<>();
+        for (long key : connectedBelts) {
+            Tile tile = Vars.world.tile(unpackX(key), unpackY(key));
+            if (tile != null && tile.build != null && tile.build.team == team) {
+                executionBelts.put(key, tile.build.block instanceof Junction ? -1 : (tile.build.rotation & 3));
+            }
+        }
+        Jval drillsArray = JsonUtil.arr();
+        Jval routesArray = JsonUtil.arr();
+        int planIndex = 0;
+        for (PlannedDrill plan : plans) {
+            Tile tile = Vars.world.tile(plan.x(), plan.y());
+            if (tile == null) {
+                failedWrites++;
+                break;
+            }
+            try {
+                if (remoteClient) {
+                    playerUnit.addBuild(new BuildPlan(plan.x(), plan.y(), 0, drill));
+                    if (!containsBuildPlan(playerUnit, plan.x(), plan.y(), 0, drill)) {
+                        failedWrites++;
+                        break;
+                    }
+                    enqueuedDrills++;
+                } else {
+                    if (consume) {
+                        if (!core.items.has(drill.requirements)) {
+                            failedWrites++;
+                            break;
+                        }
+                        core.items.remove(drill.requirements);
+                        sideEffectOccurred = true;
+                    }
+                    Call.constructFinish(tile, drill, null, (byte) 0, team, null);
+                    sideEffectOccurred = true;
+                    if (!matchesPlacedBlock(tile, drill, team, 0)) {
+                        failedWrites++;
+                        continue;
+                    }
+                    verifiedDrills++;
+                    addDrillCoverage(confirmedCoverage, plan.x(), plan.y(), drillSize, offset, ore);
+                }
+            } catch (Throwable failure) {
+                failedWrites++;
+                uncertain = true;
+                break;
+            }
+
+            Jval drillRow = JsonUtil.obj();
+            drillRow.put("x", plan.x());
+            drillRow.put("y", plan.y());
+            drillRow.put("oreCoverage", plan.coverage());
+            drillRow.put("maxCoverage", drillSize * drillSize);
+            drillsArray.add(drillRow);
+
+            if (plan.path() != null) {
+                Jval applied = applyPath(
+                    plan.path(), belt, junction, team, godMode, remoteClient,
+                    plan.merging(), executionBelts, trackBudget ? budget : null
+                );
+                applied.put("mergedToBelt", plan.merging());
+                routesArray.add(applied);
+                enqueuedBelts += applied.getInt("enqueuedBelts", 0);
+                enqueuedJunctions += applied.getInt("enqueuedJunctions", 0);
+                verifiedBelts += applied.getInt("verifiedBelts", 0);
+                verifiedJunctions += applied.getInt("verifiedJunctions", 0);
+                sideEffectOccurred |= applied.getBool("partial", false);
+                String routeStatus = applied.getString("status", "UNKNOWN");
+                if ("FAILED".equals(routeStatus) || "UNKNOWN".equals(routeStatus)) {
+                    if ("UNKNOWN".equals(routeStatus)) uncertain = true;
+                    failedWrites++;
                     break;
                 }
             }
-
-            // 正式放置钻头
-            Tile tile = Vars.world.tile(dx, dy);
-            if (tile == null) continue;
-            if (trackBudget) {
-                deductRequirements(budget, drill.requirements);
-            }
-            if (remoteClient) {
-                playerUnit.addBuild(new BuildPlan(dx, dy, 0, drill));
-            } else {
-                if (consume) core.items.remove(drill.requirements);
-                Call.constructFinish(tile, drill, null, (byte) 0, team, null);
-            }
-            placedDrillRects.add(new int[]{minX, minY, drillSize});
-
-            for (int oy = 0; oy < drillSize; oy++) {
-                for (int ox = 0; ox < drillSize; ox++) {
-                    Tile ot = Vars.world.tile(minX + ox, minY + oy);
-                    if (ot != null && ot.drop() == ore) {
-                        coveredOreTiles.add(packPos(ot.x, ot.y));
-                    }
-                }
-            }
-
-            Jval dObj = JsonUtil.obj();
-            dObj.put("x", dx);
-            dObj.put("y", dy);
-            dObj.put("oreCoverage", coverage);
-            dObj.put("maxCoverage", drillSize * drillSize);
-            drillsArr.add(dObj);
-
-            // 立刻把这台钻头的传送带铺下去，同步写入虚拟占位网格与虚拟预算！
-            if (plannedPath != null) {
-                Jval applied = applyPath(plannedPath, belt, junction, team, godMode, remoteClient, merging, virtualBeltDirs, trackBudget ? budget : null);
-                applied.put("mergedToBelt", merging);
-                routesArr.add(applied);
-                totalPlacedBelts += applied.getInt("placedBelts", 0);
-                totalPlacedJunctions += applied.getInt("placedJunctions", 0);
-                for (Node n : plannedPath) {
-                    long pk = packPos(n.x, n.y);
-                    Tile pt = Vars.world.tile(n.x, n.y);
-                    if (pt != null && pt.build != null && pt.build.block instanceof CoreBlock) continue;
-                    if (pt != null && pt.build != null && (pt.build.block instanceof Conveyor || pt.build.block instanceof Junction)) {
-                        existingBelts.add(pk);
-                        virtualBeltDirs.putIfAbsent(pk, pt.build.block instanceof Junction ? -1 : (pt.build.rotation & 3));
-                    } else if (remoteClient) {
-                        existingBelts.add(pk);
-                        virtualBeltDirs.putIfAbsent(pk, n.isJunction ? -1 : (n.dir & 3));
-                    }
-                }
-            }
+            planIndex++;
         }
 
-        if (remoteClient && drillsArr.asArray().size > 0) {
+        if (remoteClient && (enqueuedDrills + enqueuedBelts + enqueuedJunctions) > 0) {
             ClientPlayerHandlers.enableBuildAutopilot();
         }
+        boolean allDrillsAccepted = remoteClient && enqueuedDrills == plans.size() && failedWrites == 0;
+        boolean allServerEntitiesVerified = !remoteClient && verifiedDrills == plans.size() && failedWrites == 0;
+        String status = allDrillsAccepted ? "QUEUED" : allServerEntitiesVerified ? "COMPLETED"
+            : uncertain ? "UNKNOWN" : "FAILED";
+        int plannedBelts = plannedBeltCells.size();
+        int plannedJunctions = plannedJunctionCells.size();
+        boolean partial = partialFailureStatus(status, sideEffectOccurred,
+            enqueuedDrills + enqueuedBelts + enqueuedJunctions,
+            verifiedDrills + verifiedBelts + verifiedJunctions);
+        float utilization = cluster.size() > 0 ? round2((plannedCoverage.size() * 100f) / cluster.size()) : 0f;
+        Jval result = JsonUtil.obj();
+        result.put("status", status);
+        result.put("ok", "QUEUED".equals(status) || "COMPLETED".equals(status));
+        result.put("reason", failedWrites > 0 ? (uncertain ? "WRITE_RESULT_UNKNOWN" : "EXECUTION_PARTIAL") : "");
+        result.put("partial", partial);
+        result.put("ore", ore.name);
+        result.put("drill", drill.name);
+        result.put("fillCluster", fillCluster);
+        result.put("requestedLayout", requestedLayout);
+        result.put("plannerLayout", "route-gated-candidate-sites");
+        result.put("clusterOreTiles", cluster.size());
+        result.put("preexistingCoveredOreTiles", alreadyCovered.size());
+        result.put("plannedCoveredOreTiles", plannedCoverage.size());
+        result.put("confirmedCoveredOreTiles", confirmedCoverage.size());
+        result.put("coveredOreTiles", plannedCoverage.size());
+        result.put("coveredOreTilesSemantics", "deprecated alias of plannedCoveredOreTiles, including preexisting coverage");
+        result.put("utilizationPercent", Math.min(100f, utilization));
+        result.put("plannedDrills", plans.size());
+        result.put("enqueuedDrills", enqueuedDrills);
+        result.put("verifiedDrills", verifiedDrills);
+        result.put("placedDrills", verifiedDrills);
+        result.put("plannedBelts", plannedBelts);
+        result.put("enqueuedBelts", enqueuedBelts);
+        result.put("verifiedBelts", verifiedBelts);
+        result.put("placedBelts", verifiedBelts);
+        result.put("plannedJunctions", plannedJunctions);
+        result.put("enqueuedJunctions", enqueuedJunctions);
+        result.put("verifiedJunctions", verifiedJunctions);
+        result.put("placedJunctions", verifiedJunctions);
+        result.put("skippedCount", skippedCandidates + failedWrites);
+        result.put("stoppedByBeltBudget", "INSUFFICIENT_BUDGET".equals(routeFailureReason));
+        result.put("drills", drillsArray);
+        result.put("routes", routesArray);
+        result.put("clientMode", remoteClient);
+        result.put("connectToCore", connectToCore);
+        boolean plannedTargetConnectionProven = connectToCore && !plans.isEmpty();
+        result.put("plannedTargetConnectionProven", plannedTargetConnectionProven);
+        result.put("targetConnectedClaim", targetConnectedClaim(plannedTargetConnectionProven, status));
+        result.put("continuousFlowProven", false);
+        return result;
+    }
 
-        float utilization = clusterSize > 0 ? round2((coveredOreTiles.size() * 100f) / clusterSize) : 0f;
-        Jval res = JsonUtil.obj();
-        res.put("ok", drillsArr.asArray().size > 0);
-        res.put("ore", ore.name);
-        res.put("drill", drill.name);
-        res.put("fillCluster", fillCluster);
-        res.put("clusterOreTiles", clusterSize);
-        res.put("coveredOreTiles", coveredOreTiles.size());
-        res.put("utilizationPercent", Math.min(100f, utilization));
-        res.put("placedDrills", drillsArr.asArray().size);
-        res.put("placedBelts", totalPlacedBelts);
-        res.put("placedJunctions", totalPlacedJunctions);
-        res.put("stoppedByBeltBudget", skippedForBeltBudget > 0);
-        res.put("drills", drillsArr);
-        res.put("routes", routesArr);
-        res.put("clientMode", remoteClient);
-        return res;
+    private static void addDrillCoverage(Set<Long> covered, int x, int y, int size, int offset, Item ore) {
+        int minX = x + offset;
+        int minY = y + offset;
+        for (int oy = 0; oy < size; oy++) {
+            for (int ox = 0; ox < size; ox++) {
+                Tile tile = Vars.world.tile(minX + ox, minY + oy);
+                if (tile != null && tile.drop() == ore) covered.add(packPos(tile.x, tile.y));
+            }
+        }
+    }
+
+    private static Set<Long> collectTargetConnectedBelts(Team team, Item item, int targetX, int targetY) {
+        Map<Long, Integer> directions = new HashMap<>();
+        for (int y = 0; y < Vars.world.height(); y++) {
+            for (int x = 0; x < Vars.world.width(); x++) {
+                Tile tile = Vars.world.tile(x, y);
+                if (tile != null && tile.build != null && tile.build.team == team && tile.build.block instanceof Conveyor) {
+                    directions.put(packPos(x, y), tile.build.rotation & 3);
+                }
+            }
+        }
+        Set<Long> connected = new HashSet<>();
+        boolean changed;
+        do {
+            changed = false;
+            for (Map.Entry<Long, Integer> entry : directions.entrySet()) {
+                long key = entry.getKey();
+                if (connected.contains(key)) continue;
+                int x = unpackX(key), y = unpackY(key), dir = entry.getValue();
+                int nx = x + DX[dir], ny = y + DY[dir];
+                Tile next = Vars.world.tile(nx, ny);
+                if (next == null) continue;
+                Tile requestedTarget = Vars.world.tile(targetX, targetY);
+                if (requestedTarget != null && requestedTarget.build != null && next.build == requestedTarget.build
+                    && staticBeltAccepts(next.build, item, dir)) {
+                    connected.add(key);
+                    changed = true;
+                    continue;
+                }
+                long nextKey = packPos(nx, ny);
+                if (connected.contains(nextKey) && next.build != null && next.build.team == team
+                    && staticBeltAccepts(next.build, item, dir)) {
+                    connected.add(key);
+                    changed = true;
+                }
+            }
+        } while (changed);
+        return connected;
+    }
+
+    private static boolean isDrillAdjacentToConnectedNetwork(
+        int minX,
+        int minY,
+        int size,
+        Team team,
+        Item item,
+        int targetX,
+        int targetY,
+        Set<Long> connectedBelts,
+        Map<Long, Integer> virtualBelts
+    ) {
+        Tile targetTile = Vars.world.tile(targetX, targetY);
+        for (int y = minY; y < minY + size; y++) {
+            for (int x = minX; x < minX + size; x++) {
+                for (int dir = 0; dir < 4; dir++) {
+                    int nx = x + DX[dir], ny = y + DY[dir];
+                    long key = packPos(nx, ny);
+                    if (connectedBelts.contains(key) || virtualBelts.containsKey(key)) {
+                        Tile beltTile = Vars.world.tile(nx, ny);
+                        Integer plannedDir = virtualBelts.get(key);
+                        int sourceDir = dir;
+                        if (plannedDir != null && (plannedDir == -1 || plannedDir == sourceDir)) return true;
+                        if (beltTile != null && beltTile.build != null && beltTile.build.team == team
+                            && staticBeltAccepts(beltTile.build, item, sourceDir)) return true;
+                    }
+                    if (targetTile != null && targetTile.build != null && targetTile.build.team == team
+                        && targetTile.build == (Vars.world.tile(nx, ny) == null ? null : Vars.world.tile(nx, ny).build)
+                        && staticBeltAccepts(targetTile.build, item, dir)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static SearchResult findBestDrillRoute(
+        int minX,
+        int minY,
+        int size,
+        int targetX,
+        int targetY,
+        boolean mergeGoal,
+        Team team,
+        Item item,
+        Block belt,
+        Block junction,
+        List<int[]> reservedDrills,
+        Map<Long, Integer> virtualBelts
+    ) {
+        SearchResult best = null;
+        for (int x = minX; x < minX + size; x++) {
+            int[][] edges = {{x, minY - 1}, {x, minY + size}};
+            for (int[] edge : edges) {
+                best = considerDrillExit(best, edge[0], edge[1], minX, minY, size,
+                    targetX, targetY, mergeGoal, team, item, belt, junction, reservedDrills, virtualBelts);
+            }
+        }
+        for (int y = minY; y < minY + size; y++) {
+            int[][] edges = {{minX - 1, y}, {minX + size, y}};
+            for (int[] edge : edges) {
+                best = considerDrillExit(best, edge[0], edge[1], minX, minY, size,
+                    targetX, targetY, mergeGoal, team, item, belt, junction, reservedDrills, virtualBelts);
+            }
+        }
+        return best == null ? new SearchResult(SearchStatus.UNREACHABLE, List.of(), 0) : best;
+    }
+
+    private static SearchResult considerDrillExit(
+        SearchResult best,
+        int sx,
+        int sy,
+        int minX,
+        int minY,
+        int size,
+        int targetX,
+        int targetY,
+        boolean mergeGoal,
+        Team team,
+        Item item,
+        Block belt,
+        Block junction,
+        List<int[]> reservedDrills,
+        Map<Long, Integer> virtualBelts
+    ) {
+        if (!isWalkableStart(sx, sy, team, reservedDrills, virtualBelts)) return best;
+        SearchResult candidate = findAStarPath(
+            sx, sy, targetX, targetY, team, belt, junction, mergeGoal, item, reservedDrills, virtualBelts
+        );
+        if (candidate.status() == SearchStatus.FOUND
+            && isStaticallyDirectedPath(candidate.path(), team, item)
+            && pathReachesTarget(candidate.path(), targetX, targetY, mergeGoal, team, item, virtualBelts)
+            && drillCanFeedFirstBelt(candidate.path(), minX, minY, size)) {
+            return best == null || best.status() != SearchStatus.FOUND
+                || candidate.path().size() < best.path().size() ? candidate : best;
+        }
+        if (best == null || (best.status() != SearchStatus.FOUND
+            && candidate.status() == SearchStatus.BUDGET_EXHAUSTED)) return candidate;
+        return best;
+    }
+
+    private static boolean drillCanFeedFirstBelt(List<Node> path, int minX, int minY, int size) {
+        if (path == null || path.isEmpty()) return false;
+        Node first = path.get(0);
+        int drillMinX = minX;
+        int drillMinY = minY;
+        for (int y = drillMinY; y < drillMinY + size; y++) {
+            for (int x = drillMinX; x < drillMinX + size; x++) {
+                int dx = first.x - x;
+                int dy = first.y - y;
+                if (Math.abs(dx) + Math.abs(dy) == 1) {
+                    int outputDir = dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 1 : 3;
+                    return (first.dir & 3) == outputDir;
+                }
+            }
+        }
+        return false;
     }
 
     private static Jval inspectLogistics(BridgeDispatcher dispatcher, Jval params) {
@@ -372,8 +805,8 @@ public final class SmartPlannerHandlers {
         return LogisticsInspector.inspect(team, limit, dispatcher.getSessionSnapshot());
     }
 
-    /** 带转向惩罚、虚拟占位避撞、防迎面对顶与交叉器识别的 A* 布线搜索。 */
-    private static List<Node> findAStarPath(
+    /** 使用静态方向接收关系搜索；满载只影响瞬时接收，不作为永久断路。 */
+    private static SearchResult findAStarPath(
         int sx,
         int sy,
         int gx,
@@ -382,29 +815,54 @@ public final class SmartPlannerHandlers {
         Block belt,
         Block junction,
         boolean mergeGoal,
+        Item item,
         List<int[]> reservedDrills,
         Map<Long, Integer> virtualBeltDirs
     ) {
         int w = Vars.world.width();
         int h = Vars.world.height();
         if (sx < 0 || sy < 0 || gx < 0 || gy < 0 || sx >= w || sy >= h || gx >= w || gy >= h) {
-            return null;
+            return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
         }
         if (reservedDrills != null && isInsideRects(sx, sy, reservedDrills)) {
-            return null;
+            return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
         }
         // 起点若已被本批传送带占用且不是汇流目标，直接拒绝避免覆盖朝向
         if (virtualBeltDirs != null && virtualBeltDirs.containsKey(packPos(sx, sy)) && !(mergeGoal && sx == gx && sy == gy)) {
-            return null;
+            return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
+        }
+
+        Tile start = Vars.world.tile(sx, sy);
+        if (start == null || (start.solid() && start.build == null)
+            || (start.floor() != null && start.floor().isDeep())) {
+            return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
+        }
+        if (start.build != null && start.build.team != team) {
+            return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
+        }
+        if (start.build != null && !(start.build.block instanceof Conveyor || start.build.block instanceof Junction)) {
+            return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
+        }
+
+        Tile goalTile = Vars.world.tile(gx, gy);
+        if (goalTile == null) return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
+        Integer virtualGoalDir = virtualBeltDirs == null ? null : virtualBeltDirs.get(packPos(gx, gy));
+        if (mergeGoal && virtualGoalDir == null && (goalTile.build == null || goalTile.build.team != team
+            || !(goalTile.build.block instanceof Conveyor || goalTile.build.block instanceof Junction))) {
+            return new SearchResult(SearchStatus.INVALID_ENDPOINT, List.of(), 0);
         }
 
         PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(Node::f));
         Map<Long, Float> bestG = new HashMap<>();
 
-        // 起点尝试四个初始朝向
+        // 已有传送带只能沿真实朝向延伸；空格才尝试四个起始朝向。
+        int firstDirection = start.build != null && start.build.block instanceof Conveyor
+            ? (start.build.rotation & 3) : -1;
+        boolean startJunction = start.build != null && start.build.block instanceof Junction;
         for (int d = 0; d < 4; d++) {
+            if (firstDirection >= 0 && d != firstDirection) continue;
             float hCost = Math.abs(gx - sx) + Math.abs(gy - sy);
-            Node n = new Node(sx, sy, d, 0f, hCost, false, null);
+            Node n = new Node(sx, sy, d, 0f, hCost, startJunction, null);
             long key = packKey(sx, sy, d);
             bestG.put(key, 0f);
             open.add(n);
@@ -415,8 +873,12 @@ public final class SmartPlannerHandlers {
             Node cur = open.poll();
             expanded++;
 
-            // 抵达目标格本身，或已紧贴目标核心/接收建筑
-            if ((cur.x == gx && cur.y == gy) || (!mergeGoal && isGoalAdjacentBuilding(cur.x, cur.y, gx, gy, team))) {
+            boolean reachedMerge = mergeGoal && cur.x == gx && cur.y == gy
+                && mergeGoalAccepts(goalTile.build, virtualGoalDir, item, cur.dir);
+            int receiverDirection = mergeGoal ? -1 : receiverDirectionToTarget(cur.x, cur.y, gx, gy, team, item);
+            boolean reachedReceiver = receiverDirection >= 0;
+            boolean reachedEmptyGoal = !mergeGoal && goalTile.build == null && cur.x == gx && cur.y == gy;
+            if (reachedMerge || reachedReceiver || reachedEmptyGoal) {
                 List<Node> raw = new ArrayList<>();
                 Node p = cur;
                 while (p != null) {
@@ -432,20 +894,23 @@ public final class SmartPlannerHandlers {
                     if (i + 1 < raw.size()) {
                         Node nxt = raw.get(i + 1);
                         outDir = dirBetween(curr.x, curr.y, nxt.x, nxt.y);
+                    } else if (receiverDirection >= 0) {
+                        outDir = receiverDirection;
                     } else if (curr.x != gx || curr.y != gy) {
                         outDir = dirBetween(curr.x, curr.y, gx, gy);
                     }
                     oriented.add(new Node(curr.x, curr.y, outDir, curr.g, curr.f, curr.isJunction, null));
                 }
-                return oriented;
+                return new SearchResult(SearchStatus.FOUND, oriented, expanded);
             }
 
             long curKey = packKey(cur.x, cur.y, cur.dir);
             if (cur.g > bestG.getOrDefault(curKey, Float.POSITIVE_INFINITY) + 0.001f) continue;
 
             for (int nd = 0; nd < 4; nd++) {
-                // 不原地掉头
-                if (nd == ((cur.dir + 2) & 3) && cur.parent != null) continue;
+                // 弯道需靠侧向接收，满载时才可能临时接纳，不能作为稳定静态连通。
+                if (cur.parent != null && nd != cur.dir) continue;
+                if (cur.parent == null && start.build != null && start.build.block instanceof Conveyor && nd != cur.dir) continue;
                 int nx = cur.x + DX[nd];
                 int ny = cur.y + DY[nd];
                 if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
@@ -462,44 +927,33 @@ public final class SmartPlannerHandlers {
 
                 // 检查同批次虚拟传送带占位（避免覆盖、避免对顶）
                 Integer vDir = virtualBeltDirs != null ? virtualBeltDirs.get(packPos(nx, ny)) : null;
-                if (vDir != null) {
+                if (isGoalTile && !mergeGoal && nt.build != null) continue;
+                if (isGoalTile && mergeGoal) {
+                    if (!mergeGoalAccepts(nt.build, vDir, item, nd)) continue;
+                } else if (vDir != null) {
                     if (isGoalTile && mergeGoal) {
-                        // 汇流进入已有/已规划主干时，严禁迎面对顶！
-                        if (vDir >= 0 && vDir == ((nd + 2) & 3)) continue;
-                        // 允许侧面或顺向汇入
+                        if (!mergeGoalAccepts(nt.build, vDir, item, nd)) continue;
                     } else if (vDir == -1) {
                         stepJunction = true;
-                        stepCost = 1.6f;
-                    } else if (junction != null && (vDir & 1) != (nd & 1)) {
-                        stepJunction = true;
-                        stepCost = 2.6f;
-                    } else {
+                    } else if (vDir != nd) {
                         continue;
+                    } else {
+                        // 新带道沿同一方向连续接入。
                     }
                 } else if (!isGoalTile) {
                     if (nt.solid() && nt.build == null) continue;
                     if (nt.floor() != null && nt.floor().isDeep()) continue;
                     if (nt.build != null) {
                         if (nt.build.team != team) continue;
-                        if (nt.build.block instanceof CoreBlock) {
-                            // 碰到核心直接视为抵达（目标若是核心）
-                            if (Math.abs(nx - gx) <= 2 && Math.abs(ny - gy) <= 2) {
-                                // 允许作为终点进入
-                            } else {
-                                continue;
-                            }
-                        } else if (nt.build.block instanceof Conveyor && junction != null) {
+                        if (nt.build.block instanceof Conveyor && junction != null
+                            && (nt.build.rotation & 3) != nd) {
                             // 垂直穿越已有传送带时可自动替换为 junction 交叉器
-                            int existingDir = nt.build.rotation & 3;
-                            if ((existingDir & 1) != (nd & 1)) {
-                                stepJunction = true;
-                                stepCost = 2.6f;
-                            } else {
-                                continue;
-                            }
+                            if ((nt.build.rotation & 1) == (nd & 1)) continue;
+                            stepJunction = true;
                         } else if (nt.build.block instanceof Junction) {
                             stepJunction = true;
-                            stepCost = 1.6f;
+                        } else if (nt.build.block instanceof Conveyor) {
+                            if ((nt.build.rotation & 3) != nd) continue;
                         } else {
                             continue;
                         }
@@ -515,9 +969,6 @@ public final class SmartPlannerHandlers {
                     }
                 }
 
-                // 尽量不要把起点放进刚穿过交叉器的同轴以外（防止拐弯交叉）
-                if (cur.isJunction && nd != cur.dir) continue;
-
                 float ng = cur.g + stepCost;
                 long nKey = packKey(nx, ny, nd);
                 if (ng < bestG.getOrDefault(nKey, Float.POSITIVE_INFINITY)) {
@@ -527,7 +978,7 @@ public final class SmartPlannerHandlers {
                 }
             }
         }
-        return null;
+        return new SearchResult(classifySearchExit(open.isEmpty(), expanded, MAX_ASTAR_NODES), List.of(), expanded);
     }
 
     private static Jval applyPath(
@@ -557,9 +1008,16 @@ public final class SmartPlannerHandlers {
         CoreBlock.CoreBuild core = consume ? requireCore(team) : null;
         Unit playerUnit = remoteClient && Vars.player != null ? Vars.player.unit() : null;
 
-        int placedBelts = 0;
-        int placedJunctions = 0;
+        int[] planned = countPathBuilds(path, belt, junction, team, virtualBeltDirs, mergeGoal);
+        int plannedBelts = planned[0];
+        int plannedJunctions = planned[1];
+        int enqueuedBelts = 0;
+        int enqueuedJunctions = 0;
+        int verifiedBelts = 0;
+        int verifiedJunctions = 0;
         int skipped = 0;
+        boolean uncertain = false;
+        boolean sideEffectOccurred = false;
 
         for (int i = 0; i < path.size(); i++) {
             Node n = path.get(i);
@@ -583,8 +1041,8 @@ public final class SmartPlannerHandlers {
             }
             Block placeBlock = (n.isJunction && junction != null) ? junction : belt;
 
-            // 如果已经是同款交叉器或已规划同款交叉器，直接跳过
-            if (tile.build != null && tile.build.block == placeBlock && placeBlock instanceof Junction) {
+            if (tile.build != null && tile.build.team == team && tile.build.block == placeBlock
+                && (placeBlock instanceof Junction || (tile.build.rotation & 3) == (n.dir & 3))) {
                 continue;
             }
             if (vDir != null && placeBlock instanceof Junction && vDir == -1) {
@@ -596,20 +1054,33 @@ public final class SmartPlannerHandlers {
             }
 
             if (remoteClient) {
-                if (playerUnit != null && !playerUnit.dead()) {
+                if (playerUnit == null || playerUnit.dead() || playerUnit.plans == null) {
+                    uncertain = true;
+                    skipped++;
+                    break;
+                }
+                try {
                     if (budget != null) deductRequirements(budget, placeBlock.requirements);
                     playerUnit.addBuild(new BuildPlan(n.x, n.y, n.dir, placeBlock));
-                    if (virtualBeltDirs != null) {
-                        virtualBeltDirs.put(pk, placeBlock == junction ? -1 : (n.dir & 3));
+                    if (containsBuildPlan(playerUnit, n.x, n.y, n.dir, placeBlock)) {
+                        if (placeBlock instanceof Junction) enqueuedJunctions++;
+                        else enqueuedBelts++;
+                    } else {
+                        skipped++;
                     }
-                    if (placeBlock == junction) placedJunctions++;
-                    else placedBelts++;
+                    if (virtualBeltDirs != null) {
+                        virtualBeltDirs.put(pk, placeBlock instanceof Junction ? -1 : (n.dir & 3));
+                    }
+                } catch (Throwable failure) {
+                    skipped++;
+                    uncertain = true;
+                    break;
                 }
                 continue;
             }
 
             // 交叉器覆盖已有垂直传送带时允许直接替换
-            boolean allowReplace = n.isJunction && tile.build != null && tile.build.block instanceof Conveyor;
+            boolean allowReplace = placeBlock instanceof Junction && tile.build != null && tile.build.block instanceof Conveyor;
             if (!allowReplace && !Build.validPlace(placeBlock, team, n.x, n.y, n.dir)) {
                 skipped++;
                 continue;
@@ -620,59 +1091,128 @@ public final class SmartPlannerHandlers {
             }
             if (consume) {
                 core.items.remove(placeBlock.requirements);
+                sideEffectOccurred = true;
             }
             if (budget != null) {
                 deductRequirements(budget, placeBlock.requirements);
             }
-            Call.constructFinish(tile, placeBlock, null, (byte) n.dir, team, null);
-            if (virtualBeltDirs != null) {
-                virtualBeltDirs.put(pk, placeBlock == junction ? -1 : (n.dir & 3));
+            try {
+                Call.constructFinish(tile, placeBlock, null, (byte) n.dir, team, null);
+                sideEffectOccurred = true;
+            } catch (Throwable failure) {
+                skipped++;
+                uncertain = true;
+                break;
             }
-            if (placeBlock == junction) placedJunctions++;
-            else placedBelts++;
+            if (!matchesPlacedBlock(tile, placeBlock, team, n.dir)) {
+                skipped++;
+                continue;
+            }
+            if (virtualBeltDirs != null) {
+                virtualBeltDirs.put(pk, placeBlock instanceof Junction ? -1 : (n.dir & 3));
+            }
+            if (placeBlock instanceof Junction) verifiedJunctions++;
+            else verifiedBelts++;
         }
 
-        if (remoteClient && (placedBelts + placedJunctions) > 0) {
+        if (remoteClient && (enqueuedBelts + enqueuedJunctions) > 0) {
             ClientPlayerHandlers.enableBuildAutopilot();
         }
-        return summarizePath(path, belt.name, false, placedBelts, placedJunctions, remoteClient, skipped);
+        String status;
+        if (remoteClient && skipped == 0 && enqueuedBelts == plannedBelts && enqueuedJunctions == plannedJunctions) {
+            status = "QUEUED";
+        } else if (!remoteClient && skipped == 0 && verifiedBelts == plannedBelts && verifiedJunctions == plannedJunctions) {
+            status = "COMPLETED";
+        } else {
+            status = uncertain ? "UNKNOWN" : "FAILED";
+        }
+        return summarizePath(path, belt.name, status, plannedBelts, plannedJunctions,
+            enqueuedBelts, enqueuedJunctions, verifiedBelts, verifiedJunctions,
+            remoteClient, skipped,
+            partialFailureStatus(status, sideEffectOccurred,
+                enqueuedBelts + enqueuedJunctions, verifiedBelts + verifiedJunctions));
     }
 
     private static Jval summarizePath(
         List<Node> path,
         String beltName,
-        boolean dryRun,
-        int placedBelts,
-        int placedJunctions,
-        boolean remoteClient
-    ) {
-        return summarizePath(path, beltName, dryRun, placedBelts, placedJunctions, remoteClient, 0);
-    }
-
-    private static Jval summarizePath(
-        List<Node> path,
-        String beltName,
-        boolean dryRun,
-        int placedBelts,
-        int placedJunctions,
+        String status,
+        int plannedBelts,
+        int plannedJunctions,
+        int enqueuedBelts,
+        int enqueuedJunctions,
+        int verifiedBelts,
+        int verifiedJunctions,
         boolean remoteClient,
-        int skipped
+        int skipped,
+        boolean partial
     ) {
         Jval res = JsonUtil.obj();
-        res.put("routed", true);
-        res.put("dryRun", dryRun);
+        boolean accepted = legacySuccessStatus(status);
+        res.put("status", status);
+        res.put("ok", accepted);
+        res.put("routed", accepted);
+        res.put("dryRun", "PREVIEW".equals(status));
+        res.put("partial", partial);
         res.put("block", beltName);
         res.put("pathLength", path.size());
-        res.put("placedBelts", placedBelts);
-        res.put("placedJunctions", placedJunctions);
+        res.put("plannedBelts", plannedBelts);
+        res.put("plannedJunctions", plannedJunctions);
+        res.put("enqueuedBelts", enqueuedBelts);
+        res.put("enqueuedJunctions", enqueuedJunctions);
+        res.put("verifiedBelts", verifiedBelts);
+        res.put("verifiedJunctions", verifiedJunctions);
+        res.put("placedBelts", verifiedBelts);
+        res.put("placedJunctions", verifiedJunctions);
         res.put("skippedCount", skipped);
         res.put("clientMode", remoteClient);
+        res.put("continuousFlowProven", false);
         if (!path.isEmpty()) {
             res.put("start", path.get(0).x + "," + path.get(0).y);
             Node last = path.get(path.size() - 1);
             res.put("end", last.x + "," + last.y);
         }
         return res;
+    }
+
+    private static int[] countPathBuilds(
+        List<Node> path,
+        Block belt,
+        Block junction,
+        Team team,
+        Map<Long, Integer> virtualBeltDirs,
+        boolean mergeGoal
+    ) {
+        int belts = 0;
+        int junctions = 0;
+        for (int i = 0; i < path.size(); i++) {
+            Node node = path.get(i);
+            Tile tile = Vars.world.tile(node.x, node.y);
+            if (tile == null || (mergeGoal && i == path.size() - 1)) continue;
+            Integer plannedDir = virtualBeltDirs == null ? null : virtualBeltDirs.get(packPos(node.x, node.y));
+            Block plannedBlock = node.isJunction && junction != null ? junction : belt;
+            if (plannedDir != null) continue;
+            if (tile.build != null && tile.build.team == team
+                && (tile.build.block instanceof Junction
+                    || (tile.build.block instanceof Conveyor && (tile.build.rotation & 3) == (node.dir & 3)))) continue;
+            if (plannedBlock instanceof Junction) junctions++;
+            else belts++;
+        }
+        return new int[]{belts, junctions};
+    }
+
+    private static boolean containsBuildPlan(Unit unit, int x, int y, int rotation, Block block) {
+        for (BuildPlan plan : unit.plans) {
+            if (!plan.breaking && plan.x == x && plan.y == y && plan.block == block && (plan.rotation & 3) == (rotation & 3)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesPlacedBlock(Tile tile, Block block, Team team, int rotation) {
+        return tile != null && tile.build != null && tile.build.team == team
+            && tile.build.block == block && (block.size > 1 || (tile.build.rotation & 3) == (rotation & 3));
     }
 
     private static List<int[]> scoreDrillSites(
@@ -786,474 +1326,112 @@ public final class SmartPlannerHandlers {
         return t.build == null || t.build.block instanceof CoreBlock || t.build.block instanceof Conveyor;
     }
 
-    private static boolean isGoalAdjacentBuilding(int x, int y, int gx, int gy, Team team) {
-        Tile gt = Vars.world.tile(gx, gy);
-        if (gt == null || gt.build == null || gt.build.team != team) return false;
-        return Math.abs(x - gx) + Math.abs(y - gy) == 1 && isValidBeltReceiver(gt.build);
+    private static int receiverDirectionToTarget(int x, int y, int gx, int gy, Team team, Item item) {
+        Tile goalTile = Vars.world.tile(gx, gy);
+        if (goalTile == null || goalTile.build == null || goalTile.build.team != team) return -1;
+        Building goal = goalTile.build;
+        int offset = -(goal.block.size - 1) / 2;
+        int minX = goal.tileX() + offset;
+        int minY = goal.tileY() + offset;
+        for (int ty = minY; ty < minY + goal.block.size; ty++) {
+            for (int tx = minX; tx < minX + goal.block.size; tx++) {
+                int dx = tx - x;
+                int dy = ty - y;
+                if (Math.abs(dx) + Math.abs(dy) != 1) continue;
+                int incomingDir = dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 1 : 3;
+                if (staticBeltAccepts(goal, item, incomingDir)) return incomingDir;
+            }
+        }
+        return -1;
     }
 
-    private static boolean isValidBeltReceiver(Building b) {
-        if (b == null || b.block == null) return false;
-        if (b.block instanceof CoreBlock) return true;
-        if (b.block instanceof Conveyor) return true;
-        if (b.block instanceof Junction) return true;
-        if (b.block.hasItems && !(b.block instanceof Drill)) return true;
-        String name = b.block.name;
-        return name.contains("router") || name.contains("distributor") || name.contains("overflow") || name.contains("underflow") || name.contains("bridge");
+    /** 只检查静态接收关系，不把临时满载当成永久拒收。 */
+    private static boolean staticBeltAccepts(Building target, Item item, int incomingDir) {
+        if (target == null || target.block == null) return false;
+        if (target.block instanceof CoreBlock || target.block instanceof Junction) return true;
+        if (target.block instanceof Conveyor) return stableConveyorInput(incomingDir, target.rotation);
+        return item != null && target.block.hasItems && target.block.consumesItem(item);
     }
 
-    private record CombPlan(
-        boolean horizontal,
-        int trunkCoord,
-        int trunkFlowDir,
-        int branchFlowDir,
-        List<int[]> drills,          // [cx, cy, coverage, distSqToExit]
-        Map<Long, Integer> belts,    // pos -> dir (支线 + 主干总线)
-        int exitX,
-        int exitY,
-        int coveredOreTiles,
-        int beltOnOreCount,
-        String patternName
-    ) {}
+    private static Item firstStaticallyAcceptedItem(Building target) {
+        return firstStaticallyAcceptedItem(target, null);
+    }
 
-    /**
-     * 夹心梳状走廊钻头阵（Sandwich Comb-Corridor Array）：
-     * 枚举水平/竖直方向、相位偏移与排布模式（双排夹 1 格收集带 / 单排紧贴收集带），
-     * 严格最大化 coveredOreTiles（钻头效率与覆盖矿格面积成线性正比），
-     * 并输出笔直单向支线 + 1 根主干总线，最后仅调用 1 次 A* 连回核心/目标。
-     */
-    private static Jval planAndBuildCombCluster(
-        Item ore,
-        Drill drill,
-        Block belt,
-        Block junction,
-        boolean canUseJunction,
-        boolean beltAvailable,
-        Team team,
-        CoreBlock.CoreBuild core,
-        Set<Long> cluster,
-        Set<Long> alreadyCovered,
+    private static Item firstStaticallyAcceptedItem(Building target, Item preferred) {
+        if (target == null || target.block == null) return null;
+        if (target.block instanceof CoreBlock || target.block instanceof Conveyor || target.block instanceof Junction) {
+            if (preferred != null) return preferred;
+            return Vars.content.items().size > 0 ? Vars.content.items().first() : null;
+        }
+        if (preferred != null) return staticBeltAccepts(target, preferred, 0) ? preferred : null;
+        for (Item item : Vars.content.items()) {
+            if (staticBeltAccepts(target, item, 0)) return item;
+        }
+        return null;
+    }
+
+    private static boolean mergeGoalAccepts(Building target, Integer virtualDir, Item item, int incomingDir) {
+        if (virtualDir != null) return virtualDir == -1 || (virtualDir & 3) == (incomingDir & 3);
+        return staticBeltAccepts(target, item, incomingDir);
+    }
+
+    private static boolean isStaticallyDirectedPath(List<Node> path, Team team, Item item) {
+        if (path == null || path.isEmpty()) return false;
+        for (int i = 0; i < path.size(); i++) {
+            Node node = path.get(i);
+            Tile tile = Vars.world.tile(node.x, node.y);
+            if (tile == null || (tile.solid() && tile.build == null)
+                || (tile.floor() != null && tile.floor().isDeep())) return false;
+            if (tile.build != null) {
+                if (tile.build.team != team) return false;
+                if (node.isJunction) {
+                    if (!(tile.build.block instanceof Junction || tile.build.block instanceof Conveyor)) return false;
+                } else if (tile.build.block instanceof Conveyor) {
+                    if (!stableConveyorInput(node.dir, tile.build.rotation)) return false;
+                } else if (!(tile.build.block instanceof Junction)) {
+                    return false;
+                }
+            }
+        }
+        for (int i = 0; i + 1 < path.size(); i++) {
+            Node from = path.get(i);
+            Node to = path.get(i + 1);
+            int incomingDir = dirBetween(from.x, from.y, to.x, to.y);
+            if ((from.dir & 3) != incomingDir) return false;
+            if (to.isJunction) continue;
+            if ((to.dir & 3) != incomingDir) return false;
+            Tile tile = Vars.world.tile(to.x, to.y);
+            if (tile != null && tile.build != null && tile.build.team != team) return false;
+        }
+        return true;
+    }
+
+    private static boolean pathReachesTarget(
+        List<Node> path,
         int targetX,
         int targetY,
-        int minCoverage,
-        int maxDrills,
-        boolean connectToCore,
-        boolean remoteClient,
-        boolean godMode
-    ) {
-        int size = drill.size;
-        int offset = -(size - 1) / 2;
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
-        for (long key : cluster) {
-            int x = unpackX(key), y = unpackY(key);
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-        }
-        int cxMid = (minX + maxX) / 2;
-        int cyMid = (minY + maxY) / 2;
-
-        CombPlan best = null;
-        int bestScore = Integer.MIN_VALUE;
-
-        // 枚举水平 (horizontal=true) 与竖直 (horizontal=false) 两个主方向
-        for (boolean horizontal : new boolean[]{true, false}) {
-            // 模式：0=双排夹心(D|B|DD|B|DD), 1=单排夹带(D|B|D|B), 2=双排夹心偏置(DD|B|DD|B)
-            for (int mode = 0; mode < 3; mode++) {
-                for (int phaseCross = 0; phaseCross < size; phaseCross++) {
-                    for (int phaseAlong = 0; phaseAlong < size; phaseAlong++) {
-                        CombPlan cand = evaluateCombCandidate(
-                            horizontal, mode, phaseCross, phaseAlong,
-                            ore, drill, belt, team, cluster, alreadyCovered,
-                            minX, minY, maxX, maxY, cxMid, cyMid,
-                            targetX, targetY, minCoverage, maxDrills
-                        );
-                        if (cand == null || cand.drills.isEmpty()) continue;
-                        // 评分：绝对优先最大化覆盖矿格总数，其次减少占用矿格的传送带与总带长
-                        int score = cand.coveredOreTiles * 100
-                            - cand.beltOnOreCount * 6
-                            - cand.belts.size()
-                            + (mode != 1 ? 8 : 0); // 同分偏好更紧凑的双排夹心
-                        if (score > bestScore) {
-                            bestScore = score;
-                            best = cand;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (best == null) return null;
-
-        boolean consume = !remoteClient && !godMode && !Vars.state.rules.isInfiniteResources(team);
-        boolean trackBudget = !godMode && !Vars.state.rules.isInfiniteResources(team);
-        ObjectIntMap<Item> budget = new ObjectIntMap<>();
-        if (trackBudget) {
-            core.items.each((item, amount) -> budget.put(item, amount));
-        }
-        Unit playerUnit = remoteClient && Vars.player != null ? Vars.player.unit() : null;
-        if (remoteClient && (playerUnit == null || playerUnit.dead())) {
-            throw new BridgeDispatcher.BridgeException("NO_PLAYER_UNIT", "当前玩家尚未附着存活机体。");
-        }
-
-        List<int[]> reservedDrills = new ArrayList<>();
-        for (int[] d : best.drills) {
-            reservedDrills.add(new int[]{d[0] + offset, d[1] + offset, size});
-        }
-
-        // 先计算唯一 1 条从主干出口 (exitX, exitY) 连回核心/目标的干线！
-        Map<Long, Integer> reservedAllBelts = new HashMap<>(best.belts);
-        List<Node> trunkToGoal = null;
-        if (connectToCore && beltAvailable) {
-            int[] goalEdge = findAdjacentEdgeToTarget(targetX, targetY, best.exitX, best.exitY, team, reservedDrills, reservedAllBelts);
-            int gx = goalEdge != null ? goalEdge[0] : targetX;
-            int gy = goalEdge != null ? goalEdge[1] : targetY;
-            // 从出口紧邻下一格开始寻路，避免重复占住 exit 格本身
-            int sx = best.exitX + DX[best.trunkFlowDir];
-            int sy = best.exitY + DY[best.trunkFlowDir];
-            Tile st = Vars.world.tile(sx, sy);
-            boolean goalIsCoreOrDirect = (sx == gx && sy == gy)
-                || (st != null && st.build != null && st.build.team == team && st.build.block instanceof CoreBlock);
-            if (!goalIsCoreOrDirect) {
-                trunkToGoal = findAStarPath(
-                    sx, sy, gx, gy,
-                    team, belt, canUseJunction ? junction : null, false,
-                    reservedDrills, reservedAllBelts
-                );
-                if (trunkToGoal == null) {
-                    // 尝试从出口本身寻路（允许朝任意方向拐离）
-                    Map<Long, Integer> withoutExit = new HashMap<>(reservedAllBelts);
-                    withoutExit.remove(packPos(best.exitX, best.exitY));
-                    trunkToGoal = findAStarPath(
-                        best.exitX, best.exitY, gx, gy,
-                        team, belt, canUseJunction ? junction : null, false,
-                        reservedDrills, withoutExit
-                    );
-                }
-            }
-        }
-
-        // 预算校验：优先确保「能付得起全部主干 + 回核心干线 + 尽量多台钻头」；若钱不够，按距离出口由近到远裁剪钻头
-        Jval drillsArr = JsonUtil.arr();
-        int placedBelts = 0;
-        int placedJunctions = 0;
-        boolean stoppedByBudget = false;
-        Set<Long> finalCovered = new HashSet<>(alreadyCovered);
-
-        // 先放内部收集带与主干（仅当至少能放 1 台钻头时）
-        if (trackBudget) {
-            ObjectIntMap<Item> needTrunk = new ObjectIntMap<>();
-            addPathRequirements(needTrunk, trunkToGoal, belt, junction, reservedAllBelts);
-            for (long pk : best.belts.keySet()) {
-                Tile bt = Vars.world.tile(unpackX(pk), unpackY(pk));
-                if (bt != null && bt.build != null && bt.build.team == team
-                    && (bt.build.block == belt || bt.build.block instanceof Junction)) continue;
-                addReqs(needTrunk, belt.requirements);
-            }
-            // 若全量预算够则全放；不够则只放前 k 台钻头，并保证至少放得下 1 台
-            if (!hasBudget(budget, needTrunk)) {
-                // 连主干都付不起，直接返回 null 交给 legacy 或提示缺铜
-                return null;
-            }
-            // 预扣主干 + 支线 + 回核心干线费用
-            deductMap(budget, needTrunk);
-        }
-
-        // 按离出口由近到远尝试放入钻头
-        List<int[]> sortedDrills = new ArrayList<>(best.drills);
-        sortedDrills.sort((a, b) -> {
-            if (b[2] != a[2]) return Integer.compare(b[2], a[2]);
-            return Integer.compare(a[3], b[3]);
-        });
-
-        List<int[]> placedDrillsList = new ArrayList<>();
-        for (int[] d : sortedDrills) {
-            if (placedDrillsList.size() >= maxDrills) break;
-            if (trackBudget) {
-                ObjectIntMap<Item> dNeed = new ObjectIntMap<>();
-                addReqs(dNeed, drill.requirements);
-                if (!hasBudget(budget, dNeed)) {
-                    stoppedByBudget = true;
-                    break;
-                }
-                deductMap(budget, dNeed);
-            }
-            int dx = d[0], dy = d[1], cov = d[2];
-            Tile tile = Vars.world.tile(dx, dy);
-            if (tile == null) continue;
-            if (remoteClient) {
-                playerUnit.addBuild(new BuildPlan(dx, dy, 0, drill));
-            } else {
-                if (consume) core.items.remove(drill.requirements);
-                Call.constructFinish(tile, drill, null, (byte) 0, team, null);
-            }
-            placedDrillsList.add(d);
-            for (int oy = 0; oy < size; oy++) {
-                for (int ox = 0; ox < size; ox++) {
-                    Tile ot = Vars.world.tile(dx + offset + ox, dy + offset + oy);
-                    if (ot != null && ot.drop() == ore) finalCovered.add(packPos(ot.x, ot.y));
-                }
-            }
-            Jval dObj = JsonUtil.obj();
-            dObj.put("x", dx);
-            dObj.put("y", dy);
-            dObj.put("oreCoverage", cov);
-            dObj.put("maxCoverage", size * size);
-            drillsArr.add(dObj);
-        }
-
-        if (placedDrillsList.isEmpty()) return null;
-
-        // 铺设梳状收集支线与主干总线
-        for (Map.Entry<Long, Integer> entry : best.belts.entrySet()) {
-            int bx = unpackX(entry.getKey());
-            int by = unpackY(entry.getKey());
-            int dir = entry.getValue();
-            Tile bt = Vars.world.tile(bx, by);
-            if (bt == null) continue;
-            if (bt.build != null && bt.build.team == team && bt.build.block instanceof CoreBlock) continue;
-            if (bt.build != null && bt.build.team == team && bt.build.block == belt && (bt.build.rotation & 3) == dir) continue;
-            if (remoteClient) {
-                playerUnit.addBuild(new BuildPlan(bx, by, dir, belt));
-                placedBelts++;
-            } else {
-                if (!Build.validPlace(belt, team, bx, by, dir)) continue;
-                if (consume && !core.items.has(belt.requirements)) break;
-                if (consume) core.items.remove(belt.requirements);
-                Call.constructFinish(bt, belt, null, (byte) dir, team, null);
-                placedBelts++;
-            }
-        }
-
-        // 铺设唯一 1 条出口 -> 核心/目标 的干线
-        Jval routesArr = JsonUtil.arr();
-        if (trunkToGoal != null && !trunkToGoal.isEmpty()) {
-            Jval applied = applyPath(trunkToGoal, belt, junction, team, godMode, remoteClient, false, null, null);
-            routesArr.add(applied);
-            placedBelts += applied.getInt("placedBelts", 0);
-            placedJunctions += applied.getInt("placedJunctions", 0);
-        }
-
-        if (remoteClient) {
-            ClientPlayerHandlers.enableBuildAutopilot();
-        }
-
-        int clusterSize = cluster.size();
-        float util = clusterSize > 0 ? round2((finalCovered.size() * 100f) / clusterSize) : 0f;
-        Jval res = JsonUtil.obj();
-        res.put("ok", true);
-        res.put("layout", best.patternName);
-        res.put("ore", ore.name);
-        res.put("drill", drill.name);
-        res.put("fillCluster", true);
-        res.put("clusterOreTiles", clusterSize);
-        res.put("coveredOreTiles", finalCovered.size());
-        res.put("utilizationPercent", Math.min(100f, util));
-        res.put("placedDrills", drillsArr.asArray().size);
-        res.put("placedBelts", placedBelts);
-        res.put("placedJunctions", placedJunctions);
-        res.put("stoppedByBeltBudget", stoppedByBudget);
-        res.put("drills", drillsArr);
-        res.put("routes", routesArr);
-        res.put("clientMode", remoteClient);
-        return res;
-    }
-
-    private static CombPlan evaluateCombCandidate(
-        boolean horizontal,
-        int mode,
-        int phaseCross,
-        int phaseAlong,
-        Item ore,
-        Drill drill,
-        Block belt,
+        boolean mergeGoal,
         Team team,
-        Set<Long> cluster,
-        Set<Long> alreadyCovered,
-        int minX, int minY, int maxX, int maxY,
-        int cxMid, int cyMid,
-        int targetX, int targetY,
-        int minCoverage,
-        int maxDrills
+        Item item,
+        Map<Long, Integer> virtualBelts
     ) {
-        int size = drill.size;
-        int offset = -(size - 1) / 2;
-        int cMin = horizontal ? minY : minX;
-        int cMax = horizontal ? maxY : maxX;
-        int aMin = horizontal ? minX : minY;
-        int aMax = horizontal ? maxX : maxY;
-
-        // 决定主干总线放在哪一侧（靠近目标那一侧）
-        boolean positiveSide = horizontal ? (targetX >= cxMid) : (targetY >= cyMid);
-        int trunkCoord = positiveSide ? (aMax + 2) : (aMin - 2);
-        int branchDir = horizontal ? (positiveSide ? 0 : 2) : (positiveSide ? 1 : 3);
-        int trunkDir = horizontal ? (targetY >= cyMid ? 1 : 3) : (targetX >= cxMid ? 0 : 2);
-
-        // 生成交叉轴上的钻头带 (drillBandStart) 与紧邻收集走廊 (corridorCoord)
-        List<int[]> bands = new ArrayList<>(); // [drillStart, corridorCoord]
-        int pos = cMin - phaseCross;
-        int idx = 0;
-        while (pos <= cMax + 1) {
-            if (mode == 1) {
-                // 单排夹单带: D | B | D | B
-                bands.add(new int[]{pos, pos + size});
-                pos += size + 1;
-            } else if (mode == 0) {
-                // 双排夹心: D | B | D D | B | D D
-                if (idx == 0) {
-                    bands.add(new int[]{pos, pos + size});
-                    pos += size + 1;
-                } else if (idx % 2 == 1) {
-                    bands.add(new int[]{pos, pos - 1}); // 向上/左排吐进刚建的走廊
-                    pos += size;
-                } else {
-                    bands.add(new int[]{pos, pos + size}); // 向下/右排吐进新走廊
-                    pos += size + 1;
-                }
-            } else {
-                // 双排夹心偏置: D D | B | D D | B
-                if (idx % 2 == 0) {
-                    bands.add(new int[]{pos, pos + size});
-                    pos += size;
-                } else {
-                    bands.add(new int[]{pos + 1, pos}); // 等一下，留 1 格走廊在 pos+size 处，简化如下
-                    pos += size + 1;
-                }
-            }
-            idx++;
+        if (path == null || path.isEmpty()) return false;
+        Node last = path.get(path.size() - 1);
+        if (mergeGoal) {
+            if (last.x != targetX || last.y != targetY) return false;
+            Tile target = Vars.world.tile(targetX, targetY);
+            Integer virtualDir = virtualBelts == null ? null : virtualBelts.get(packPos(targetX, targetY));
+            if (virtualDir != null) return virtualDir == -1 || (virtualDir & 3) == (last.dir & 3);
+            return target != null && target.build != null && target.build.team == team
+                && (target.build.block instanceof Conveyor || target.build.block instanceof Junction)
+                && staticBeltAccepts(target.build, item, last.dir);
         }
 
-        // 修正 mode == 2 避免交叠：直接用清晰的 (D, D, B) 步进
-        if (mode == 2) {
-            bands.clear();
-            pos = cMin - phaseCross;
-            while (pos <= cMax + 1) {
-                bands.add(new int[]{pos, pos + size});
-                bands.add(new int[]{pos + size + 1, pos + size});
-                pos += size * 2 + 1;
-            }
-        }
-
-        List<int[]> drills = new ArrayList<>();
-        Set<Long> covered = new HashSet<>(alreadyCovered);
-        Map<Long, Integer> belts = new HashMap<>();
-        int beltOnOre = 0;
-
-        int trunkMinAlong = Integer.MAX_VALUE;
-        int trunkMaxAlong = Integer.MIN_VALUE;
-
-        for (int[] b : bands) {
-            int crossStart = b[0];
-            int corr = b[1];
-            int farAlong = positiveSide ? Integer.MAX_VALUE : Integer.MIN_VALUE;
-            List<int[]> bandDrills = new ArrayList<>();
-
-            for (int aStart = aMin - phaseAlong; aStart <= aMax + 1; aStart += size) {
-                // 严禁任何钻头压到主干总线所在列/行
-                if (positiveSide && aStart + size - 1 >= trunkCoord) continue;
-                if (!positiveSide && aStart <= trunkCoord) continue;
-                int cx = horizontal ? (aStart - offset) : (crossStart - offset);
-                int cy = horizontal ? (crossStart - offset) : (aStart - offset);
-                if (!Build.validPlace(drill, team, cx, cy, 0)) continue;
-                int cov = 0;
-                for (int oy = 0; oy < size; oy++) {
-                    for (int ox = 0; ox < size; ox++) {
-                        Tile t = Vars.world.tile(cx + offset + ox, cy + offset + oy);
-                        if (t != null && t.drop() == ore) cov++;
-                    }
-                }
-                if (cov < minCoverage) continue;
-                bandDrills.add(new int[]{cx, cy, cov, 0});
-                if (positiveSide) farAlong = Math.min(farAlong, aStart);
-                else farAlong = Math.max(farAlong, aStart + size - 1);
-            }
-
-            if (bandDrills.isEmpty()) continue;
-
-            // 校验这条笔直收集支线到 trunkCoord 是否全程无障碍（非墙/非深水/不穿钻头）
-            int fromA = Math.min(farAlong, trunkCoord);
-            int toA = Math.max(farAlong, trunkCoord);
-            boolean branchOk = true;
-            List<long[]> branchCells = new ArrayList<>();
-            for (int a = fromA; a <= toA; a++) {
-                int bx = horizontal ? a : corr;
-                int by = horizontal ? corr : a;
-                Tile bt = Vars.world.tile(bx, by);
-                if (bt == null || (bt.solid() && bt.build == null) || (bt.floor() != null && bt.floor().isDeep())) {
-                    branchOk = false;
-                    break;
-                }
-                if (bt.build != null && (bt.build.team != team
-                    || !(bt.build.block instanceof Conveyor || bt.build.block instanceof Junction || bt.build.block instanceof CoreBlock))) {
-                    branchOk = false;
-                    break;
-                }
-                branchCells.add(new long[]{bx, by});
-            }
-            if (!branchOk) continue;
-
-            // 写入支线传送带（除 trunk 格交点留给主干方向）
-            for (long[] cell : branchCells) {
-                int bx = (int) cell[0], by = (int) cell[1];
-                boolean isTrunk = horizontal ? (bx == trunkCoord) : (by == trunkCoord);
-                long pk = packPos(bx, by);
-                if (!isTrunk) {
-                    if (!belts.containsKey(pk)) {
-                        Tile bt = Vars.world.tile(bx, by);
-                        if (bt != null && bt.drop() == ore) beltOnOre++;
-                        belts.put(pk, branchDir);
-                    }
-                }
-            }
-            trunkMinAlong = Math.min(trunkMinAlong, corr);
-            trunkMaxAlong = Math.max(trunkMaxAlong, corr);
-
-            for (int[] d : bandDrills) {
-                drills.add(d);
-                for (int oy = 0; oy < size; oy++) {
-                    for (int ox = 0; ox < size; ox++) {
-                        Tile t = Vars.world.tile(d[0] + offset + ox, d[1] + offset + oy);
-                        if (t != null && t.drop() == ore) covered.add(packPos(t.x, t.y));
-                    }
-                }
-            }
-        }
-
-        if (drills.isEmpty() || trunkMinAlong > trunkMaxAlong) return null;
-
-        // 生成唯一 1 根笔直主干总线，并检查是否可通行
-        for (int c = trunkMinAlong; c <= trunkMaxAlong; c++) {
-            int tx = horizontal ? trunkCoord : c;
-            int ty = horizontal ? c : trunkCoord;
-            Tile tt = Vars.world.tile(tx, ty);
-            if (tt == null || (tt.solid() && tt.build == null) || (tt.floor() != null && tt.floor().isDeep())) {
-                return null;
-            }
-            if (tt.build != null && (tt.build.team != team
-                || !(tt.build.block instanceof Conveyor || tt.build.block instanceof Junction || tt.build.block instanceof CoreBlock))) {
-                return null;
-            }
-            long pk = packPos(tx, ty);
-            if (!belts.containsKey(pk) && tt.drop() == ore) beltOnOre++;
-            belts.put(pk, trunkDir);
-        }
-
-        int exitCross = (trunkDir == 1 || trunkDir == 0) ? trunkMaxAlong : trunkMinAlong;
-        int exitX = horizontal ? trunkCoord : exitCross;
-        int exitY = horizontal ? exitCross : trunkCoord;
-
-        // 记录每台钻头到出口的曼哈顿距离（预算裁剪时优先留离出口近的）
-        for (int[] d : drills) {
-            d[3] = Math.abs(d[0] - exitX) + Math.abs(d[1] - exitY);
-        }
-
-        String pName = (horizontal ? "comb-h-" : "comb-v-") + (mode == 1 ? "single" : "sandwich");
-        return new CombPlan(
-            horizontal, trunkCoord, trunkDir, branchDir,
-            drills, belts, exitX, exitY, covered.size(), beltOnOre, pName
-        );
+        Tile target = Vars.world.tile(targetX, targetY);
+        if (target == null) return false;
+        if (target.build == null) return last.x == targetX && last.y == targetY;
+        int receiverDir = receiverDirectionToTarget(last.x, last.y, targetX, targetY, team, item);
+        return receiverDir >= 0 && (last.dir & 3) == receiverDir;
     }
 
     private static void addReqs(ObjectIntMap<Item> target, mindustry.type.ItemStack[] reqs) {
@@ -1376,7 +1554,6 @@ public final class SmartPlannerHandlers {
         Team team,
         Set<Long> cluster,
         int minCoverage,
-        int maxDrills,
         int coreX,
         int coreY
     ) {
@@ -1455,10 +1632,6 @@ public final class SmartPlannerHandlers {
             if (b[2] != a[2]) return Integer.compare(b[2], a[2]);
             return Integer.compare(a[3], b[3]);
         });
-        // 若超过 maxDrills 截断
-        if (bestPlan.size() > maxDrills) {
-            return new ArrayList<>(bestPlan.subList(0, maxDrills));
-        }
         return bestPlan;
     }
 

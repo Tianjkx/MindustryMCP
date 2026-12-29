@@ -43,10 +43,19 @@ val tmiSelfCheck = tasks.register<JavaExec>("tmiSelfCheck") {
     mainClass.set("mindustrymcp.knowledge.TmiKnowledgeProviderSelfCheck")
 }
 
+val mineRoutingSelfCheck = tasks.register<JavaExec>("mineRoutingSelfCheck") {
+    group = "verification"
+    description = "运行梳状采矿路由状态、BuildPlan 门禁与静态方向合同自检。"
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets.named("test").get().runtimeClasspath + files(mindustryJar)
+    mainClass.set("mindustrymcp.SmartPlannerHandlersSelfCheck")
+}
+
 tasks.test {
     failOnNoDiscoveredTests = false
 }
 
 tasks.named("check") {
     dependsOn(tmiSelfCheck)
+    dependsOn(mineRoutingSelfCheck)
 }
