@@ -18,6 +18,7 @@ import mindustry.world.Tile;
 import mindustry.world.blocks.defense.Wall;
 import mindustry.world.blocks.defense.turrets.BaseTurret;
 import mindustry.world.blocks.defense.turrets.Turret;
+import mindustry.world.blocks.distribution.ItemBridge;
 import mindustry.world.blocks.power.PowerGraph;
 import mindustry.world.blocks.production.Drill;
 import mindustry.world.blocks.storage.CoreBlock;
@@ -771,9 +772,14 @@ public final class SpatialHandlers {
             obj.put("totalAmmo", tb.totalAmmo);
             obj.put("hasAmmo", tb.hasAmmo());
         }
-        Object cfg = b.config();
-        if (cfg != null) {
-            obj.put("config", String.valueOf(cfg));
+        if (b instanceof ItemBridge.ItemBridgeBuild bridge && bridge.link == -1) {
+            // 未链接的物品桥/液体桥（LiquidBridgeBuild 继承自 ItemBridgeBuild）默认 config() 会解包 -1 产生无效相对坐标，显式序列化为 null。
+            obj.put("config", Jval.NULL);
+        } else {
+            Object cfg = b.config();
+            if (cfg != null) {
+                obj.put("config", String.valueOf(cfg));
+            }
         }
         if (includeItems && b.items != null && b.items.total() > 0) {
             Jval items = JsonUtil.obj();
