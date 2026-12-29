@@ -809,7 +809,8 @@ public final class LogisticsInspector {
         }
         if (receiver.block.itemFilter == null) return true;
         for (Item item : items) {
-            if (receiver.block.itemFilter.get(item)) return true;
+            if (item != null && item.id >= 0 && item.id < receiver.block.itemFilter.length
+                && receiver.block.itemFilter[item.id]) return true;
         }
         return false;
     }
