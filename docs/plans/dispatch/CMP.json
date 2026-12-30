@@ -418,7 +418,7 @@
         {
           "cardId": "CMP-04-01",
           "title": "L2 内部规划合同（输入、快照、评价、择优与基准结构）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/cmp-04-01-planning-contracts-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -433,13 +433,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:2d3ba69f9929020b582e5a583f869d2d5e1d8d8a84c1fb5071f3c6628c62958f",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-cmp-04-01-planning-c-32b7f1e317305609",
-            "branch": "t3/cmp-04-01-planning-contracts"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "7359a1a081e9379f23374e92c5adec1916f6ad87",
+            "commits": [
+              "478c8ca1186a4fc24636aa1b5948ab3fb298963f",
+              "7359a1a081e9379f23374e92c5adec1916f6ad87"
+            ],
+            "checks": [
+              {
+                "command": "npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build && npm --prefix mcp-server test (31/31, planningContracts 8/8)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/cmp-04-01-gate2.md",
+              "docs/plans/draft/cmp-04-01-planning-contracts-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T07:33:53.684773Z",
-          "evidence": null,
           "blocker": null
         }
       ]
