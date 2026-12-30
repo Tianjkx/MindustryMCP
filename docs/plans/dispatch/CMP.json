@@ -588,7 +588,7 @@
         {
           "cardId": "CMP-04-03",
           "title": "矿簇钻位与空间候选组合",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/cmp-04-03-spatial-candidates-plan.md",
           "dependsOn": [
             "BRG-02-01",
@@ -607,8 +607,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "mcp:launch:dfc323813eb87ab511e8310ef0d3531de923bdb2e8133148ab3352547701ba6a",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-cmp-04-03-spatial-ca-ccf0b5c570bcf52b",
+            "branch": "t3/cmp-04-03-spatial-candidates"
+          },
+          "startedAt": "2026-12-30T10:15:34.438172Z",
           "evidence": null,
           "blocker": null
         }
