@@ -48,6 +48,7 @@ public class MindustryMcpPlugin extends Plugin {
         TechHandlers.registerAll(dispatcher);
         SmartPlannerHandlers.registerAll(dispatcher);
         PlanningHandlers.registerAll(dispatcher);
+        PlanningExecutionHandlers.registerAll(dispatcher);
         ComputedHandlers.registerAll(dispatcher);
         attachWorldSessionListeners();
 
