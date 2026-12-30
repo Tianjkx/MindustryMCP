@@ -614,7 +614,7 @@
         {
           "cardId": "BEN-03-01",
           "title": "桌面桥容量采样规范与稳定窗口计算",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-m2-wave1-plan.md",
           "dependsOn": [
             "BRG-02-01",
@@ -637,13 +637,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:a382de610f09caf690263425299a02b37c8d5900c95b00b855ea613b794e7506",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-ben-03-01-bridge-cal-8bc23e347800c29f",
-            "branch": "t3/ben-03-01-bridge-calibration"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "b3ca19766f83b1b80bc3d7f82d7adae0cdd9577e",
+            "commits": [
+              "949164ca2345e27f35ac16e1bc8d6a5d26e4f8e5",
+              "b3ca19766f83b1b80bc3d7f82d7adae0cdd9577e"
+            ],
+            "checks": [
+              {
+                "command": "mcp-server typecheck && build && test (102/102, bridgeCapacityCalibration 12/12)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/l2-m2-wave1-gate2.md",
+              "docs/plans/draft/l2-m2-wave1-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T11:28:29.769200Z",
-          "evidence": null,
           "blocker": null
         }
       ]
