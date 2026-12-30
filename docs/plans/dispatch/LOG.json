@@ -318,7 +318,7 @@
         {
           "cardId": "LOG-03-01",
           "title": "L2 采矿 Best-of 统一评价器与多线路有向物流候选",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/log-03-01-logistics-evaluator-plan.md",
           "dependsOn": [
             "BRG-02-01",
@@ -346,8 +346,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "mcp:launch:b1553f6160ec4058be47f7e83840de21033b6eb171413e68996a981cd2cc050",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-log-03-01-logistics--67f1c008c11e79e1",
+            "branch": "t3/log-03-01-logistics-evaluator"
+          },
+          "startedAt": "2026-12-30T09:16:33.215643Z",
           "evidence": null,
           "blocker": null
         }
