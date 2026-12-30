@@ -296,6 +296,62 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "LOG-03",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/log-03-01-logistics-evaluator-plan.md",
+      "reviewDoc": "docs/plans/log-03-01-gate2.md",
+      "goal": "L2 采矿 Best-of 统一评价器与多线路有向物流候选",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "61da5ce4afa951b3b4dfee41d76dc726a8bc668e:docs/plans/log-03-01-gate2.md#log-03-01",
+        "approvedPlanBlob": "6b16ad4c51753d0181141e0d0878182e2581fa8a",
+        "approvals": [
+          {
+            "cardId": "LOG-03-01",
+            "writeSetDigest": "ecd61c8e27df1417c4c73aea84ae13c94336e61ea70d6a01a803d885d5b27689"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "LOG-03-01",
+          "title": "L2 采矿 Best-of 统一评价器与多线路有向物流候选",
+          "state": "OPEN",
+          "from": "docs/plans/draft/log-03-01-logistics-evaluator-plan.md",
+          "dependsOn": [
+            "BRG-02-01",
+            "LOG-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningEvaluator.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningEvaluator.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/logisticsCandidates.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planningLogisticsCandidates.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
