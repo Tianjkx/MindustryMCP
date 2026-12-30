@@ -223,7 +223,7 @@
         {
           "cardId": "ACT-02-01",
           "title": "修复 batch 停发原因文案与 place_line 失败计数",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-m2-wave1-plan.md",
           "dependsOn": [
             "ACT-01-02"
@@ -240,13 +240,26 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:9b2813c06c0dd52341d714308bde94f251de39d089287ce735ab3905422f0d63",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-act-02-01-action-rec-d5f7809da35a1d0a",
-            "branch": "t3/act-02-01-action-receipt-fix"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "da7df05ccc980a2437d7d23ef066e5f46d5faec4",
+            "commits": [
+              "66b55798e2082ac9446ed65e30e1f78d2e0c9809",
+              "da7df05ccc980a2437d7d23ef066e5f46d5faec4"
+            ],
+            "checks": [
+              {
+                "command": "gradle check jar (actionThrottleSelfCheck cases=33) + 隔离桌面实测 batch/place_line",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/l2-m2-wave1-gate2.md",
+              "docs/plans/draft/l2-m2-wave1-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T11:28:27.038329Z",
-          "evidence": null,
           "blocker": null
         },
         {
