@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 4 · DONE: 54
+ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 3 · DONE: 54
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 4
 | BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
 | BRG | BRG-02-01 | L2 一致快照与格网求值内部桥接（只读） | DONE |  |
-| BRG | BRG-03-01 | L2 候选原生预检、B2 节流与 BuildPlan 入队桥接 | READY |  |
+| BRG | BRG-03-01 | L2 候选原生预检、B2 节流与 BuildPlan 入队桥接 | ACTIVE | t3/brg-03-01-planning-execution |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |

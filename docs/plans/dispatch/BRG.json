@@ -333,7 +333,7 @@
         {
           "cardId": "BRG-03-01",
           "title": "L2 候选原生预检、B2 节流与 BuildPlan 入队桥接",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-m2-wave1-plan.md",
           "dependsOn": [
             "BRG-02-01",
@@ -361,8 +361,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "mcp:launch:2a5434ee7d6a5b09cadfb4dd53b7c69975d6016bfb495e4e4e6153ef1f48f95c",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-brg-03-01-planning-e-e7fe12f6dd2b48c8",
+            "branch": "t3/brg-03-01-planning-execution"
+          },
+          "startedAt": "2026-12-30T11:28:25.208897Z",
           "evidence": null,
           "blocker": null
         }
