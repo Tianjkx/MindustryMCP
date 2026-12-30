@@ -219,6 +219,8 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
                 .condition("仅匹配同一行星环境中的非墙面 Floor.itemDrop；速率按单个匹配矿格计算（60 / drillTimeTicks），未乘钻头覆盖矿格数、液体加速或暖机");
             float drillTimeTicks = drill.getDrillTime(item);
             builder.metadata("drillTimeTicks", positiveString(drillTimeTicks));
+            builder.metadata("drillTimeUnit", "ticks").metadata("drillTimeBasis", "perItem")
+                .craftTime(finiteValueOrNull(drillTimeTicks), "ticks", "perItem", secondsFromTicks(drillTimeTicks));
             Float rate = perSecondFromDurationTicks(drillTimeTicks);
             builder.output(Recipe.Quantity.output(resourceId(Recipe.ResourceType.ITEM, item.name),
                 Recipe.ResourceType.ITEM, rate == null ? null : rate.doubleValue(), "item/second",
@@ -246,6 +248,8 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
                 .condition("仅匹配同一行星环境中的墙面 Floor.itemDrop；速率按正面一个匹配矿格计算（60 / drillTimeTicks），未乘正面匹配矿格数、增益或效率");
             float drillTimeTicks = drill.getDrillTime(item);
             builder.metadata("drillTimeTicks", positiveString(drillTimeTicks));
+            builder.metadata("drillTimeUnit", "ticks").metadata("drillTimeBasis", "perItem")
+                .craftTime(finiteValueOrNull(drillTimeTicks), "ticks", "perItem", secondsFromTicks(drillTimeTicks));
             Float rate = perSecondFromDurationTicks(drillTimeTicks);
             builder.output(Recipe.Quantity.output(resourceId(Recipe.ResourceType.ITEM, item.name),
                 Recipe.ResourceType.ITEM, rate == null ? null : rate.doubleValue(), "item/second",
@@ -259,6 +263,9 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
     private void addSolidPump(List<Recipe> target, SolidPump pump, Block block, String source) {
         Recipe.Builder builder = baseBuilder(block, "liquid-" + (pump.result == null ? "unknown" : pump.result.name))
             .metadata("source", source)
+            .metadata("pumpAmount", finiteString(pump.pumpAmount))
+            .metadata("pumpAmountUnit", "liquid/tick")
+            .metadata("pumpAmountBasis", "perStructure")
             .condition("所在区域需满足方块的地表属性和放置条件");
         Recipe.Status status;
         if (pump.result == null) {
@@ -281,6 +288,9 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
     private void addGenericPump(List<Recipe> target, Pump pump) {
         Recipe.Builder builder = baseBuilder(pump, "environment-liquid")
             .metadata("source", "pump")
+            .metadata("pumpAmount", finiteString(pump.pumpAmount))
+            .metadata("pumpAmountUnit", "liquid/tick")
+            .metadata("pumpAmountBasis", "perTile")
             .condition("输出液体由所在格地面决定，方块定义中没有固定液体名称");
         Float rate = perSecondFromTicks(pump.pumpAmount);
         builder.output(Recipe.Quantity.output(null, Recipe.ResourceType.LIQUID,
@@ -294,7 +304,11 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
     private void addGenericCrafter(List<Recipe> target, GenericCrafter crafter) {
         Recipe.Builder builder = baseBuilder(crafter, "craft")
             .metadata("source", "recipe")
-            .metadata("craftTimeTicks", positiveString(crafter.craftTime));
+            .metadata("craftTimeTicks", positiveString(crafter.craftTime))
+            .metadata("craftTimeUnit", "ticks")
+            .metadata("craftTimeBasis", "perCraft")
+            .craftTime(finiteValueOrNull(crafter.craftTime), "ticks", "perCraft",
+                secondsFromTicks(crafter.craftTime));
         boolean hasOutput = appendGenericOutputs(builder, crafter) || crafter instanceof HeatProducer;
         Recipe.Status status = hasOutput ? Recipe.Status.VERIFIED : Recipe.Status.UNKNOWN;
         if (!hasOutput) builder.condition("该方块没有静态可识别的产出字段");
@@ -782,6 +796,13 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
         return result;
     }
 
+    /** 供 TMI 提供器复用同一套官方行星归属判断；无法证明时返回 null。 */
+    String planetScopeFor(Block block) {
+        if (block == null) return null;
+        Set<String> planets = planetScopeSet(block);
+        return planets.isEmpty() ? null : formatPlanetScope(planets);
+    }
+
     /** 将行星集合写成稳定的逗号分隔配方元数据。 */
     private static String formatPlanetScope(Set<String> planets) {
         if (planets.isEmpty()) return "other";
@@ -816,6 +837,16 @@ public final class VanillaKnowledgeProvider implements KnowledgeProvider {
         if (!Float.isFinite(ticksPerItem) || ticksPerItem <= 0f) return null;
         float result = 60f / ticksPerItem;
         return Float.isFinite(result) && result > 0f ? result : null;
+    }
+
+    private static Double secondsFromTicks(float ticks) {
+        if (!Float.isFinite(ticks) || ticks <= 0f) return null;
+        double seconds = ticks / 60d;
+        return Double.isFinite(seconds) ? seconds : null;
+    }
+
+    private static Double finiteValueOrNull(float value) {
+        return Float.isFinite(value) ? (double) value : null;
     }
 
     private static Double finitePositiveOrNull(float value) {

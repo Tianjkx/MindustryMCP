@@ -8,6 +8,9 @@ import mindustry.Vars;
 import mindustry.core.ContentLoader;
 import mindustry.core.GameState;
 import mindustry.core.Platform;
+import mindustry.type.ItemStack;
+import mindustry.world.Block;
+import mindustry.world.blocks.production.Separator;
 import mindustrymcp.KnowledgeHandlers;
 
 import javax.tools.DiagnosticCollector;
@@ -93,12 +96,14 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         check(referenceOutputId != null, "原版配方没有可用于回退比对的产出资源");
         check(referenceInputId != null, "原版配方没有可用于回退比对的输入资源");
 
+        checkVanillaTimeAndPumpMetadata();
         checkMissingTmi();
         checkHeadlessShortCircuit();
         checkVersionAndApiShape();
         checkReflectionFailure();
         checkIncompleteAndExpansionFallback();
         checkEmptySnapshotFallback();
+        checkUnknownPlanetScopeFallback();
         checkLocalizedTypeTags();
         checkNormalFixture();
         System.out.println("TMI_SELF_CHECK_OK compatibilityCases=6 localizedTypeTags=true normalFixture=true"
@@ -200,6 +205,52 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         System.out.println("TMI_EMPTY_SNAPSHOT_OK source=vanilla-v8 degradedReason=EMPTY_SNAPSHOT fallbackQueries=true");
     }
 
+    /** 无法从关联原版方块证明星球范围时，整包回退而不混入部分 TMI 配方。 */
+    private void checkUnknownPlanetScopeFallback() {
+        FakeRecipe unknownScope = new FakeRecipe("unknown-planet-scope",
+            new FakeItem("unproven-owner", "block"), 40d,
+            List.of(stack("copper", 1d)), List.of(), "crafting");
+        TmiKnowledgeProvider provider = new TmiKnowledgeProvider(vanilla,
+            new CountingProbe(false, loadedMod("3.3",
+                new CountingManager(List.of(validRecipe("valid-before-unknown-scope"), unknownScope)))));
+        assertFallback(provider, "PLANET_SCOPE_UNKNOWN", "TMI 未知星球范围");
+        check(provider.allRecipes().stream().noneMatch(recipe -> recipe.id().contains("valid-before-unknown")),
+            "星球范围未知时仍混入了前置 TMI 配方");
+        System.out.println("TMI_PLANET_SCOPE_FALLBACK_OK source=vanilla-v8 degradedReason=PLANET_SCOPE_UNKNOWN"
+            + " partialTmiData=false");
+    }
+
+    /** 对照原版 GenericCrafter、钻头与泵字段的显式计量形状。 */
+    private void checkVanillaTimeAndPumpMetadata() {
+        Recipe genericCrafter = vanillaRecipes.stream()
+            .filter(recipe -> "recipe".equals(recipe.metadata().get("source"))
+                && recipe.craftTime() != null && "ticks".equals(recipe.craftTime().unit()))
+            .findFirst().orElseThrow(() -> new IllegalStateException("Vanilla GenericCrafter 没有规范时间对象"));
+        check("perCraft".equals(genericCrafter.craftTime().basis()), "Vanilla craftTime basis 不符");
+        check(genericCrafter.craftTimeSeconds() != null, "Vanilla craftTimeSeconds 未由 ticks 生成");
+        check("ticks".equals(genericCrafter.metadata().get("craftTimeUnit"))
+                && "perCraft".equals(genericCrafter.metadata().get("craftTimeBasis")),
+            "Vanilla craftTimeTicks metadata 单位不明");
+
+        Recipe drill = vanillaRecipes.stream()
+            .filter(recipe -> recipe.metadata().containsKey("drillTimeTicks"))
+            .findFirst().orElseThrow(() -> new IllegalStateException("Vanilla Drill 缺少 drillTimeTicks"));
+        check("ticks".equals(drill.metadata().get("drillTimeUnit"))
+                && "perItem".equals(drill.metadata().get("drillTimeBasis")),
+            "Vanilla drillTimeTicks 单位或 basis 不符");
+        check(drill.craftTime() != null && "ticks".equals(drill.craftTime().unit())
+                && "perItem".equals(drill.craftTime().basis()),
+            "Vanilla drillTimeTicks 没有同步到规范时间对象");
+
+        Recipe pump = vanillaRecipes.stream()
+            .filter(recipe -> "pump".equals(recipe.metadata().get("source")))
+            .findFirst().orElseThrow(() -> new IllegalStateException("Vanilla Pump 缺少 pumpAmount 夹具"));
+        check(pump.metadata().containsKey("pumpAmount")
+                && "liquid/tick".equals(pump.metadata().get("pumpAmountUnit"))
+                && "perTile".equals(pump.metadata().get("pumpAmountBasis")),
+            "Vanilla pumpAmount 计量口径不完整");
+    }
+
     /** 本地化分类 tag 不影响按真实 Mindustry 内容类型生成稳定资源 ID。 */
     private void checkLocalizedTypeTags() {
         List<FakeRecipe> recipes = List.of(
@@ -247,6 +298,25 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         recipes.add(recipe("grouped-recipe", List.of(stack("lead", 0.1d)), List.of(
             List.of(stack("group-a", 0.1d), stack("group-b", 0.2d)),
             List.of(stack("group-c", 0.3d), stack("group-d", 0.4d))), 20d));
+        recipes.add(recipe("generic-craft-time",
+            new FakeItem("graphite-press", "block", Vars.content.block("graphite-press")),
+            List.of(stack("graphite", 2d / 60d)),
+            List.of(List.of(stack("coal", 1d / 60d, true))), 60d));
+        recipes.add(recipe("unknown-output-mode",
+            new FakeItem("copper-wall", "block", Vars.content.block("copper-wall")),
+            List.of(stack("copper", 1d)), List.of(), 60d));
+        recipes.add(recipe("missing-optional-flag",
+            new FakeItem("graphite-press", "block", Vars.content.block("graphite-press")),
+            List.of(stack("graphite", 2d / 60d)),
+            List.of(List.of(new FakeStack(new FakeItem("coal", "item"), 1d / 60d, (Boolean) null))), 60d));
+
+        Block separatorBlock = Vars.content.block("separator");
+        check(separatorBlock instanceof Separator, "Vanilla separator 内容夹具不可用");
+        Separator separator = (Separator) separatorBlock;
+        List<FakeStack> separatorOutputs = new ArrayList<>();
+        for (ItemStack output : separator.results) separatorOutputs.add(stack(output.item.name, 1d));
+        recipes.add(recipe("separator-probability", new FakeItem("separator", "block", separator),
+            separatorOutputs, List.of(), 60d));
 
         CountingManager manager = new CountingManager(recipes);
         TmiKnowledgeProvider provider = new TmiKnowledgeProvider(vanilla,
@@ -267,11 +337,56 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         assertQuantity(itemRecipe.outputs().get(0), "item:copper", 20d, "items", "perCraft",
             "每 tick 到每 craft 换算");
         assertQuantity(findRecipe(provider.allRecipes(), "liquid-rate").outputs().get(0),
-            "liquid:water", 15d, "liquid/s", "perSecond", "液体每秒换算");
+            "liquid:water", 0.25d, "liquid/s", "perSecond", "TMI 原始每秒液体量");
         assertQuantity(findRecipe(provider.allRecipes(), "power-rate").outputs().get(0),
-            "power:electricity", 30d, "power/s", "perSecond", "电力每秒换算");
+            "power:electricity", 0.5d, "power/s", "perSecond", "TMI 原始每秒电力量");
         assertQuantity(findRecipe(provider.allRecipes(), "heat-rate").outputs().get(0),
             "heat:heat", 0.5d, "heat/tick", "perTick", "热量标准资源 ID");
+
+        Recipe genericTime = findRecipe(provider.allRecipes(), "generic-craft-time");
+        check(genericTime.craftTime() != null && genericTime.craftTime().value() == 60d,
+            "GenericCrafter 原始 craftTime 没有保留");
+        check("ticks".equals(genericTime.craftTime().unit()) && "perCraft".equals(genericTime.craftTime().basis()),
+            "GenericCrafter 时间单位或 basis 不符");
+        check(genericTime.craftTimeSeconds() != null && Math.abs(genericTime.craftTimeSeconds() - 1d) < 0.000001d,
+            "GenericCrafter tick 没有按 60 tick/秒换算");
+        assertQuantity(genericTime.outputs().get(0), "item:graphite", 2d, "items", "perCraft",
+            "GenericCrafter 每 craft 产量");
+        check(Boolean.TRUE.equals(genericTime.inputs().get(0).optionalValue()),
+            "TMI 直接暴露的可选输入没有保留");
+
+        Recipe unknownTime = findRecipe(provider.allRecipes(), "same-output-a");
+        check(unknownTime.craftTime() != null && "unknown".equals(unknownTime.craftTime().unit()),
+            "非 GenericCrafter 时间单位被猜成已知");
+        check(unknownTime.craftTimeSeconds() == null, "未知时间单位被换算成 craftTimeSeconds");
+        check(unknownTime.status() != Recipe.Status.VERIFIED, "TMI 配方仍被默认标成 verified");
+
+        Recipe unknownOutputMode = findRecipe(provider.allRecipes(), "unknown-output-mode");
+        check(unknownOutputMode.outputs().get(0).outputMode() == Recipe.OutputMode.UNKNOWN,
+            "无法证明的输出模式没有保留为 unknown");
+        check(unknownOutputMode.status() == Recipe.Status.UNKNOWN && !unknownOutputMode.conditions().isEmpty(),
+            "无法证明的输出语义没有降级状态并留下条件");
+
+        Recipe missingOptional = findRecipe(provider.allRecipes(), "missing-optional-flag");
+        check(missingOptional.inputs().get(0).optionalValue() == null,
+            "缺失 TMI optional 字段被伪装成必需输入");
+        check(missingOptional.status() == Recipe.Status.UNKNOWN,
+            "缺失 TMI optional 字段没有降低 recipe status");
+        check(missingOptional.toJson().toString().contains("\"optional\":null"),
+            "未知 optional 字段没有以 JSON null 序列化");
+
+        Recipe separatorRecipe = findRecipe(provider.allRecipes(), "separator-probability");
+        double probabilityTotal = 0d;
+        for (Recipe.Quantity output : separatorRecipe.outputs()) {
+            check(output.outputMode() == Recipe.OutputMode.PROBABILISTIC,
+                "Separator 输出没有保留互斥概率模式");
+            check(output.weight() != null && output.probability() != null,
+                "Separator 权重或概率字段为空");
+            check("exclusive:separator-results".equals(output.exclusiveGroup()),
+                "Separator 互斥组没有保留");
+            probabilityTotal += output.probability();
+        }
+        check(Math.abs(probabilityTotal - 1d) < 0.000001d, "Separator 概率总和不为 1");
         check(vanilla.capabilities().get("source").equals(capabilities.get("vanillaSource")),
             "正常能力没有保留原版提供器的 source 说明");
 
@@ -293,8 +408,9 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         }
         check(combinations.size() == 4, "材料组分支存在重复组合");
         System.out.println("TMI_NORMAL_FIXTURE_OK recipes=" + provider.allRecipes().size()
-            + " sameOutputIds=2 perCraft=true liquidPerSecond=true powerPerSecond=true"
-            + " independentBranches=" + grouped.size() + " protectedGetRecipes=true");
+            + " sameOutputIds=2 genericTicks=true unknownTime=true optionalPreserved=true"
+            + " separatorProbability=true unknownOutputMode=true independentBranches=" + grouped.size()
+            + " protectedGetRecipes=true");
     }
 
     /** 比对全部原版配方及代表查询，防止失败时返回部分 TMI 快照。 */
@@ -371,7 +487,13 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
 
     private static FakeRecipe recipe(String id, List<FakeStack> outputs,
                                      List<List<FakeStack>> groups, double craftTime) {
-        return new FakeRecipe(id, new FakeItem("mechanical-drill", "block"), craftTime,
+        return recipe(id, new FakeItem("mechanical-drill", "block", Vars.content.block("mechanical-drill")),
+            outputs, groups, craftTime);
+    }
+
+    private static FakeRecipe recipe(String id, FakeItem owner, List<FakeStack> outputs,
+                                     List<List<FakeStack>> groups, double craftTime) {
+        return new FakeRecipe(id, owner, craftTime,
             outputs, groups, "crafting");
     }
 
@@ -383,6 +505,10 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
 
     private static FakeStack stack(String name, double amount) {
         return new FakeStack(new FakeItem(name, resourceType(name)), amount);
+    }
+
+    private static FakeStack stack(String name, double amount, boolean optional) {
+        return new FakeStack(new FakeItem(name, resourceType(name)), amount, optional);
     }
 
     private static String resourceType(String name) {
@@ -490,7 +616,8 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
 
     private static final class NullProductionsRecipe extends FakeRecipe {
         private NullProductionsRecipe(String id) {
-            super(id, new FakeItem("mechanical-drill", "block"), 40d, List.of(), List.of(), "crafting");
+            super(id, new FakeItem("mechanical-drill", "block", Vars.content.block("mechanical-drill")),
+                40d, List.of(), List.of(), "crafting");
         }
 
         @Override
@@ -499,7 +626,7 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
 
     private static final class ExplodingCraftTimeRecipe extends FakeRecipe {
         private ExplodingCraftTimeRecipe(String id) {
-            super(id, new FakeItem("mechanical-drill", "block"), 40d,
+            super(id, new FakeItem("mechanical-drill", "block", Vars.content.block("mechanical-drill")), 40d,
                 List.of(stack("lead", 0.5d)), List.of(), "crafting");
         }
 
@@ -517,7 +644,9 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         }
 
         public String getFlattenID() { return id; }
-        public Object getOwnerBlock() { return new FakeItem("mechanical-drill", "block"); }
+        public Object getOwnerBlock() {
+            return new FakeItem("mechanical-drill", "block", Vars.content.block("mechanical-drill"));
+        }
         public Double getCraftTime() { return 40d; }
         public List<List<FakeStack>> getMaterialGroups() { return List.of(); }
     }
@@ -547,14 +676,21 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
     private static final class FakeStack {
         private final FakeItem item;
         private final Double amount;
+        private final Boolean optional;
 
         private FakeStack(FakeItem item, Number amount) {
+            this(item, amount, Boolean.FALSE);
+        }
+
+        private FakeStack(FakeItem item, Number amount, Boolean optional) {
             this.item = item;
             this.amount = amount == null ? null : amount.doubleValue();
+            this.optional = optional;
         }
 
         public Object getItem() { return item; }
         public Double getAmount() { return amount; }
+        public Boolean isOptional() { return optional; }
     }
 
     private static final class FakeRecipeType {
