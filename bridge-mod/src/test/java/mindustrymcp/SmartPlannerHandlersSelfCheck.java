@@ -165,6 +165,80 @@ public final class SmartPlannerHandlersSelfCheck {
         check(SmartPlannerHandlers.junctionExitDirection(3) == 3,
             "交叉器必须沿对应进料方向直通，不能把横竖通道混接");
 
+        check(LogisticsInspector.classifyConveyorOutput(true, true, true, true, false, false) == null,
+            "满载串联带的动态拒收不能被诊断为断头");
+        check(LogisticsInspector.classifyConveyorOutput(true, true, true, true, false, false) == null,
+            "合法弯向或侧向汇入的静态接收路径不能被诊断为断头");
+        check(LogisticsInspector.classifyConveyorOutput(true, true, true, true, false, false) == null,
+            "传送带输出到满核时不能被诊断为断头");
+        check(LogisticsInspector.classifyConveyorOutput(true, true, true, true, false, false) == null,
+            "传送带输出到交叉器时不能被诊断为断头");
+        check("BELT_HEAD_ON".equals(LogisticsInspector.classifyConveyorOutput(
+                true, true, true, true, true, false)), "反向对顶仍必须报告 BELT_HEAD_ON");
+        check("BELT_DEAD_END".equals(LogisticsInspector.classifyConveyorOutput(
+                true, false, false, false, false, false)), "朝空地仍必须报告真断头");
+        check("BELT_DEAD_END".equals(LogisticsInspector.classifyConveyorOutput(
+                true, true, false, false, false, false)), "朝敌方建筑仍必须报告真断头");
+        check("BELT_DEAD_END".equals(LogisticsInspector.classifyConveyorOutput(
+                true, true, true, false, false, false)), "不接收该物品的建筑仍必须报告真断头");
+        check("BELT_DEAD_END".equals(LogisticsInspector.classifyConveyorOutput(
+                true, true, true, true, false, true)), "自环仍必须报告真断头");
+        check(LogisticsInspector.classifyConveyorOutput(false, true, true, false, false, false) == null,
+            "空带且未知输出物品时必须保留不诊断保护");
+        // 验证诊断信封构造会真实通过 DiagnosticEnvelope.validateReferences（防 sourceRefs 错配回归）。
+        mindustry.core.ContentLoader previousContent = mindustry.Vars.content;
+        try {
+            mindustry.Vars.content = new mindustry.core.ContentLoader();
+            mindustry.world.blocks.distribution.Conveyor testConveyor =
+                new mindustry.world.blocks.distribution.Conveyor("selfcheck-conveyor");
+            mindustry.gen.Building deadEndBelt = testConveyor.newBuilding();
+            deadEndBelt.tile = new mindustry.world.Tile(10, 10);
+            deadEndBelt.block = testConveyor;
+            deadEndBelt.team = mindustry.game.Team.sharded;
+            deadEndBelt.rotation = 0;
+            DiagnosticEnvelope deadEndEnvelope = LogisticsInspector.buildOrientationDiagnostic(
+                "BELT_DEAD_END", "朝空地", deadEndBelt, null,
+                mindustry.game.Team.sharded, "selfcheck-session", 1L, false, List.of(), false
+            );
+            check("BELT_DEAD_END".equals(deadEndEnvelope.code())
+                && deadEndEnvelope.confirmedFacts().stream()
+                    .anyMatch(f -> "frontAcceptsOutput".equals(f.id())
+                        && f.sourceRefs().contains("itemFilter")),
+                "BELT_DEAD_END 信封必须通过引用校验并引用已注册的 itemFilter 证据源");
+            mindustry.gen.Building frontBelt = testConveyor.newBuilding();
+            frontBelt.tile = new mindustry.world.Tile(11, 10);
+            frontBelt.block = testConveyor;
+            frontBelt.team = mindustry.game.Team.sharded;
+            frontBelt.rotation = 2;
+            DiagnosticEnvelope headOnEnvelope = LogisticsInspector.buildOrientationDiagnostic(
+                "BELT_HEAD_ON", "对头", deadEndBelt, frontBelt,
+                mindustry.game.Team.sharded, "selfcheck-session", 1L, false, List.of(), true
+            );
+            check("BELT_HEAD_ON".equals(headOnEnvelope.code())
+                && headOnEnvelope.confirmedFacts().stream()
+                    .anyMatch(f -> "frontRotation".equals(f.id())),
+                "BELT_HEAD_ON 信封必须通过引用校验并包含 frontRotation 事实");
+
+            // 验证 Mindustry 160.9 全 false itemFilter 数组（核心/交叉器/路由器/桥/容器）不会被误判为拒收。
+            mindustry.type.Item copper = new mindustry.type.Item("selfcheck-copper");
+            mindustry.type.Item lead = new mindustry.type.Item("selfcheck-lead");
+            boolean[] allFalseFilter = new boolean[Math.max(copper.id, lead.id) + 1];
+            boolean[] copperOnlyFilter = new boolean[allFalseFilter.length];
+            copperOnlyFilter[copper.id] = true;
+            check(LogisticsInspector.staticFilterAcceptsAny(true, allFalseFilter, List.of(copper)),
+                "acceptsItems=true 且 itemFilter 全 false 的通用物流/核心方块必须视为静态可接收");
+            check(LogisticsInspector.staticFilterAcceptsAny(true, null, List.of(lead)),
+                "acceptsItems=true 且 itemFilter=null 的方块必须视为静态可接收");
+            check(LogisticsInspector.staticFilterAcceptsAny(true, copperOnlyFilter, List.of(copper)),
+                "带静态白名单的方块遇到匹配物品必须判定为可接收");
+            check(!LogisticsInspector.staticFilterAcceptsAny(true, copperOnlyFilter, List.of(lead)),
+                "带静态白名单的方块遇到不匹配物品必须判定为拒收");
+            check(!LogisticsInspector.staticFilterAcceptsAny(false, allFalseFilter, List.of(copper)),
+                "acceptsItems=false 的墙体等方块必须判定为拒收");
+        } finally {
+            mindustry.Vars.content = previousContent;
+        }
+
         SmartPlannerHandlers.FlowGraph twoRowGraph = new SmartPlannerHandlers.FlowGraph();
         SmartPlannerHandlers.Port upperDrill = new SmartPlannerHandlers.Port(
             Point2.pack(2, 1), 0, SmartPlannerHandlers.PortKind.GROUND

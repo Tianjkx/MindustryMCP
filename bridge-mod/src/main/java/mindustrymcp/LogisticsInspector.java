@@ -205,18 +205,21 @@ public final class LogisticsInspector {
         Building front = building.front();
         List<Item> expectedItems = expectedOutputItems(building);
         boolean knownOutputItems = !expectedItems.isEmpty();
-        boolean acceptsOutput = knownOutputItems && front != null && front.team == team
-            && acceptsAny(front, building, expectedItems);
         boolean headOn = conveyor
             && front != null
             && front.block instanceof Conveyor
             && ((front.rotation & 3) == ((building.rotation + 2) & 3));
-        if (!headOn && !knownOutputItems && front != null && front.team == team) return;
-        if (acceptsOutput && !headOn) return;
+        boolean acceptsOutput = knownOutputItems && front != null && front.team == team
+            && staticallyAcceptsOutput(front, building, expectedItems)
+            && (front != building);
+        String conveyorDiagnostic = conveyor
+            ? classifyConveyorOutput(knownOutputItems, front != null, front != null && front.team == team,
+                acceptsOutput, headOn, front == building)
+            : null;
+        if (conveyor && conveyorDiagnostic == null) return;
+        if (!conveyor && acceptsOutput) return;
 
-        String code = headOn
-            ? "BELT_HEAD_ON"
-            : conveyor ? "BELT_DEAD_END" : "OUTPUT_DIRECTION_MISMATCH";
+        String code = conveyor ? conveyorDiagnostic : "OUTPUT_DIRECTION_MISMATCH";
         String message = headOn
             ? "传送带前方传送带朝向相反，当前出口无法形成连续物流。"
             : front == null
@@ -225,6 +228,34 @@ public final class LogisticsInspector {
                     ? "当前输出朝向指向其他阵营建筑。"
                     : "当前输出朝向前方不接受该建筑可输出的物品。";
 
+        DiagnosticEnvelope envelope = buildOrientationDiagnostic(
+            code,
+            message,
+            building,
+            front,
+            team,
+            worldSessionId,
+            tick,
+            acceptsOutput,
+            expectedItems,
+            headOn
+        );
+        diagnostics.add(envelope);
+    }
+
+    /** 构造朝向/断头/对头诊断信封并触发证据引用校验（独立成包级方法便于无头自检）。 */
+    static DiagnosticEnvelope buildOrientationDiagnostic(
+        String code,
+        String message,
+        Building building,
+        Building front,
+        Team team,
+        String worldSessionId,
+        Long tick,
+        boolean acceptsOutput,
+        List<Item> expectedItems,
+        boolean headOn
+    ) {
         DiagnosticEnvelope.Builder issue = issue(
             code,
             DiagnosticEnvelope.Severity.WARNING,
@@ -237,11 +268,11 @@ public final class LogisticsInspector {
         );
         addSource(issue, "rotation", "engine-state", "mindustry.gen.Building", "rotation");
         addSource(issue, "front", "engine-topology", "mindustry.gen.Building", "front");
-        addSource(issue, "acceptItem", "engine-contract", "mindustry.gen.Building", "acceptItem");
+        addSource(issue, "itemFilter", "engine-contract", "mindustry.world.Block", "acceptsItems/itemFilter");
         List<String> outputSources = addExpectedOutputSources(issue, building);
         fact(issue, "rotationValue", "rotation", Jval.valueOf(building.rotation & 3), "rotation");
         fact(issue, "frontTarget", "frontTarget", buildingValue(front), "front");
-        fact(issue, "frontAcceptsOutput", "frontAcceptsOutput", Jval.valueOf(acceptsOutput), "front", "acceptItem");
+        fact(issue, "frontAcceptsOutput", "frontAcceptsOutput", Jval.valueOf(acceptsOutput), "front", "itemFilter");
         fact(issue, "knownOutputItemTypes", "knownOutputItemTypes", itemNames(expectedItems), outputSources.toArray(new String[0]));
         if (headOn) {
             fact(issue, "frontRotation", "frontRotation", Jval.valueOf(front.rotation & 3), "rotation", "front");
@@ -255,7 +286,7 @@ public final class LogisticsInspector {
             "frontTarget",
             "frontAcceptsOutput"
         );
-        diagnostics.add(issue.build());
+        return issue.build();
     }
 
     private static void detectBridgeLink(
@@ -440,7 +471,7 @@ public final class LogisticsInspector {
 
         String code = building.block instanceof Drill
             ? "DRILL_NO_OUTPUT"
-            : building.block instanceof Conveyor ? "BELT_DEAD_END" : "OUTPUT_BLOCKED";
+            : "OUTPUT_BLOCKED";
         DiagnosticEnvelope.Builder issue = issue(
             code,
             DiagnosticEnvelope.Severity.WARNING,
@@ -794,6 +825,55 @@ public final class LogisticsInspector {
             if (receiver.acceptItem(source, item)) return true;
         }
         return false;
+    }
+
+    /** 只读取接收端静态物品契约；运行时库存容量不属于拓扑判定。 */
+    private static boolean staticallyAcceptsOutput(Building receiver, Building source, List<Item> items) {
+        if (receiver == null || source == null || receiver == source || receiver.team != source.team
+            || items.isEmpty() || !receiver.block.acceptsItems) return false;
+        if (receiver.block instanceof Conveyor) {
+            // 同向串联和合法转弯/侧向汇入均可达；仅反向对顶由调用方单独诊断。
+            return true;
+        }
+        return staticFilterAcceptsAny(receiver.block.acceptsItems, receiver.block.itemFilter, items);
+    }
+
+    /**
+     * 判定接收端静态物品契约：在 Mindustry 160.9 中，核心、交叉器、路由器、桥梁与容器等
+     * 通用物流/存储方块的 itemFilter 为全 false 数组（并非 null），仅带消费配方的方块才会置 true；
+     * 因此仅当 itemFilter 至少存在一个 true 项时才视为静态物品白名单过滤。
+     */
+    static boolean staticFilterAcceptsAny(boolean acceptsItems, boolean[] itemFilter, List<Item> items) {
+        if (!acceptsItems || items.isEmpty()) return false;
+        if (itemFilter == null) return true;
+        boolean hasWhitelist = false;
+        for (boolean allowed : itemFilter) {
+            if (allowed) {
+                hasWhitelist = true;
+                break;
+            }
+        }
+        if (!hasWhitelist) return true;
+        for (Item item : items) {
+            if (item != null && item.id >= 0 && item.id < itemFilter.length && itemFilter[item.id]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static String classifyConveyorOutput(
+        boolean knownItems,
+        boolean frontExists,
+        boolean sameTeam,
+        boolean staticReceiverAccepts,
+        boolean headOn,
+        boolean selfLoop
+    ) {
+        if (headOn) return "BELT_HEAD_ON";
+        if (!knownItems && frontExists && sameTeam && !selfLoop) return null;
+        if (frontExists && sameTeam && staticReceiverAccepts && !selfLoop) return null;
+        return "BELT_DEAD_END";
     }
 
     private static List<Item> acceptedItems(Boolf<Item> filter) {
