@@ -245,6 +245,39 @@ public final class ActionHandlers {
         return operation;
     }
 
+    enum BatchStopReason {
+        NONE,
+        STOP_ON_ERROR,
+        THROTTLE
+    }
+
+    static boolean shouldExecuteBatchAction(BatchStopReason reason) {
+        return reason == BatchStopReason.NONE;
+    }
+
+    static BatchStopReason nextBatchStopReason(
+        BatchStopReason current,
+        boolean ok,
+        boolean stopOnError,
+        String errorCode
+    ) {
+        if (current != BatchStopReason.NONE) return current;
+        if (isThrottleErrorCode(errorCode)) return BatchStopReason.THROTTLE;
+        if (!ok && stopOnError) return BatchStopReason.STOP_ON_ERROR;
+        return BatchStopReason.NONE;
+    }
+
+    static String batchStoppedMessage(BatchStopReason reason) {
+        if (reason == BatchStopReason.THROTTLE) {
+            return "操作节流已停止本批次；本项未执行。";
+        }
+        return "stopOnError=true，前序 action 失败后本项未执行。";
+    }
+
+    private static boolean isThrottleErrorCode(String errorCode) {
+        return "THROTTLED".equals(errorCode) || "THROTTLE_CONFIG_INVALID".equals(errorCode);
+    }
+
     private static Jval batchActions(BridgeDispatcher dispatcher, Jval params) {
         if (params == null || !params.isObject() || !params.has("actions") || !params.get("actions").isArray()) {
             throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "batch_actions 需要 actions 数组。");
@@ -278,7 +311,7 @@ public final class ActionHandlers {
         int failedCount = 0;
         int placedCount = 0;
         int removedCount = 0;
-        boolean stopped = false;
+        BatchStopReason stopReason = BatchStopReason.NONE;
         boolean allVerified = true;
         boolean hasRunning = false;
         String throttleErrorCode = null;
@@ -288,13 +321,13 @@ public final class ActionHandlers {
         for (Jval action : actions.asArray()) {
             String type = actionType(action);
             Jval actionResult;
-            if (stopped) {
+            if (!shouldExecuteBatchAction(stopReason)) {
                 actionResult = failedOperationResult(
                     dispatcher,
                     type.isEmpty() ? "batch_action" : type,
                     action,
                     "BATCH_STOPPED",
-                    "stopOnError=true，前序 action 失败后本项未执行。"
+                    batchStoppedMessage(stopReason)
                 );
                 actionResult.put("executed", false);
                 actionResult.put("acceptedCount", 0);
@@ -318,12 +351,11 @@ public final class ActionHandlers {
             String itemStatus = JsonUtil.getString(actionResult, "status", OperationTracker.Status.FAILED.name());
             boolean ok = JsonUtil.getBool(actionResult, "ok", !OperationTracker.Status.FAILED.name().equals(itemStatus));
             String itemErrorCode = JsonUtil.getString(actionResult, "errorCode", "");
-            if ("THROTTLED".equals(itemErrorCode) || "THROTTLE_CONFIG_INVALID".equals(itemErrorCode)) {
+            if (isThrottleErrorCode(itemErrorCode)) {
                 throttleErrorCode = itemErrorCode;
                 throttleRetryAfterMs = JsonUtil.getInt(actionResult, "retryAfterMs", 0);
-                stopped = true;
             }
-            if (!ok && stopOnError) stopped = true;
+            stopReason = nextBatchStopReason(stopReason, ok, stopOnError, itemErrorCode);
             acceptedCount += JsonUtil.getInt(actionResult, "acceptedCount", 0);
             queuedCount += JsonUtil.getInt(actionResult, "queuedCount", 0);
             completedCount += JsonUtil.getInt(actionResult, "completedCount", 0);
@@ -871,11 +903,9 @@ public final class ActionHandlers {
         int placedCount = 0;
         int acceptedCount = 0;
         int queuedCount = 0;
-        int failedCount = 0;
         boolean outcomeUnknown = false;
         String throttleErrorCode = null;
         long throttleRetryAfterMs = 0;
-        int skippedCount = 0;
         Jval skipped = JsonUtil.arr();
         Jval queued = JsonUtil.arr();
         int lastAutoRot = 0;
@@ -894,24 +924,18 @@ public final class ActionHandlers {
 
             Tile tile = Vars.world.tile(cx, cy);
             if (tile == null) {
-                skippedCount++;
-                failedCount++;
-                addSkipped(skipped, cx, cy, "OUT_OF_BOUNDS");
+                recordLineFailure(skipped, cx, cy, "OUT_OF_BOUNDS");
                 continue;
             }
             Jval check = evaluatePlacement(block, team, cx, cy, rot, godMode);
             if (!check.get("canPlace").asBool()) {
                 String reason = JsonUtil.getString(check, "reason", "INVALID_PLACE");
-                skippedCount++;
-                failedCount++;
-                addSkipped(skipped, cx, cy, reason);
+                recordLineFailure(skipped, cx, cy, reason);
                 if ("INSUFFICIENT_RESOURCES".equals(reason)) break;
                 continue;
             }
             if (enforceBudget && !hasBudgetFor(budget, team, block)) {
-                skippedCount++;
-                failedCount++;
-                addSkipped(skipped, cx, cy, "INSUFFICIENT_RESOURCES");
+                recordLineFailure(skipped, cx, cy, "INSUFFICIENT_RESOURCES");
                 break;
             }
             ActionThrottle.Reservation reservation = ActionThrottle.global().reserve();
@@ -919,9 +943,7 @@ public final class ActionHandlers {
                 Jval rejection = ActionThrottle.rejection(reservation);
                 throttleErrorCode = JsonUtil.getString(rejection, "errorCode", "THROTTLED");
                 throttleRetryAfterMs = reservation.retryAfterMs();
-                failedCount++;
-                skippedCount++;
-                addSkipped(skipped, cx, cy, throttleErrorCode);
+                recordLineFailure(skipped, cx, cy, throttleErrorCode);
                 break;
             }
             if (remoteClient) {
@@ -946,9 +968,8 @@ public final class ActionHandlers {
             try {
                 Call.constructFinish(tile, block, null, (byte) rot, team, null);
             } catch (RuntimeException e) {
-                failedCount++;
+                recordLineFailure(skipped, cx, cy, "PLACEMENT_EXECUTION_FAILED");
                 outcomeUnknown = true;
-                addSkipped(skipped, cx, cy, "PLACEMENT_EXECUTION_FAILED");
                 break;
             }
             Tile completedTile = Vars.world.tile(cx, cy);
@@ -956,10 +977,12 @@ public final class ActionHandlers {
                 && completedTile.build.block == block && completedTile.build.team == team) {
                 placedCount++;
             } else {
-                failedCount++;
-                addSkipped(skipped, cx, cy, "PLACEMENT_NOT_VERIFIED");
+                recordLineFailure(skipped, cx, cy, "PLACEMENT_NOT_VERIFIED");
             }
         }
+
+        int failedCount = lineFailureCount(skipped);
+        int skippedCount = failedCount;
 
         if (remoteClient && queuedCount > 0) ClientPlayerHandlers.enableBuildAutopilot();
 
@@ -1790,6 +1813,14 @@ public final class ActionHandlers {
     private static int normalizeRotation(int rot) {
         int r = rot % 4;
         return r < 0 ? r + 4 : r;
+    }
+
+    static void recordLineFailure(Jval arr, int x, int y, String reason) {
+        addSkipped(arr, x, y, reason);
+    }
+
+    static int lineFailureCount(Jval skipped) {
+        return skipped.asArray().size;
     }
 
     private static void addSkipped(Jval arr, int x, int y, String reason) {

@@ -95,6 +95,51 @@ public final class ActionThrottleSelfCheck {
                 && partial.get("partial").asBool() && partial.get("retryAfterMs").asInt() == 250,
             "中途限流回执须保留已提交数量并标记 partial");
 
+        ActionHandlers.BatchStopReason stopReason = ActionHandlers.BatchStopReason.NONE;
+        int attemptedActions = 0;
+        boolean[] actionOk = {false, true, false, true};
+        String[] actionErrors = {"INVALID_PLACE", "", "THROTTLED", ""};
+        for (int i = 0; i < actionOk.length; i++) {
+            if (!ActionHandlers.shouldExecuteBatchAction(stopReason)) break;
+            attemptedActions++;
+            stopReason = ActionHandlers.nextBatchStopReason(stopReason, actionOk[i], false, actionErrors[i]);
+        }
+        check(attemptedActions == 3 && stopReason == ActionHandlers.BatchStopReason.THROTTLE,
+            "stopOnError=false 遇普通失败应继续，遇节流仍须立即停止");
+        check("操作节流已停止本批次；本项未执行。".equals(ActionHandlers.batchStoppedMessage(stopReason)),
+            "stopOnError=false 遇节流后，后续子项文案须准确说明节流停发");
+        check("stopOnError=true，前序 action 失败后本项未执行。".equals(ActionHandlers.batchStoppedMessage(
+                ActionHandlers.BatchStopReason.STOP_ON_ERROR)),
+            "stopOnError=true 停发文案须保留原配置原因");
+        check(ActionHandlers.nextBatchStopReason(ActionHandlers.BatchStopReason.NONE, false, true, "INVALID_PLACE")
+                == ActionHandlers.BatchStopReason.STOP_ON_ERROR,
+            "stopOnError=true 遇普通失败应选择配置停发原因");
+        check(ActionHandlers.nextBatchStopReason(
+                ActionHandlers.BatchStopReason.NONE, false, false, "THROTTLE_CONFIG_INVALID"
+            ) == ActionHandlers.BatchStopReason.THROTTLE,
+            "节流配置无效时也必须停发后续 action");
+
+        Jval lineFailures = JsonUtil.arr();
+        String[] lineFailureReasons = {
+            "OUT_OF_BOUNDS",
+            "INVALID_PLACE",
+            "INSUFFICIENT_RESOURCES",
+            "INSUFFICIENT_RESOURCES",
+            "THROTTLED",
+            "THROTTLE_CONFIG_INVALID",
+            "PLACEMENT_EXECUTION_FAILED",
+            "PLACEMENT_NOT_VERIFIED"
+        };
+        int expectedLineFailures = 0;
+        for (String reason : lineFailureReasons) {
+            ActionHandlers.recordLineFailure(lineFailures, expectedLineFailures, 0, reason);
+            expectedLineFailures++;
+            check(ActionHandlers.lineFailureCount(lineFailures) == expectedLineFailures,
+                "place_line 每个位置拒绝/预算或节流中断/执行异常/读回失配须只记一次");
+        }
+        check(ActionHandlers.lineFailureCount(lineFailures) == lineFailures.asArray().size,
+            "place_line 失败数与 skipped 明细数必须一致");
+
         ActionThrottle helperBucket = throttle(Map.of(ActionThrottle.RATE_ENV, "1", ActionThrottle.BURST_ENV, "3"), clock);
         check(helperBucket.reserve().allowed(), "批次 action 的公开入口预留一枚令牌");
         check(helperBucket.reserve().allowed(), "内部 helper 不额外预留时，下一项 action 只消费一枚令牌");
