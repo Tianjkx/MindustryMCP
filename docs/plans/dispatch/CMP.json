@@ -675,7 +675,7 @@
         {
           "cardId": "CMP-04-04",
           "title": "L2 六策略联合有界求解器、fixtures 与 CLI",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/cmp-04-04-solver-cli-plan.md",
           "dependsOn": [
             "CMP-04-02",
@@ -724,13 +724,31 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:632475f72012feda6062225e9427a5a10c874d8d190f178fa5d38f66aea4cf97",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-cmp-04-04-solver-cli-3caee52977b07845",
-            "branch": "t3/cmp-04-04-solver-cli"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "cbcc4f0aef48a3b431356504d7baddf25b212540",
+            "commits": [
+              "259e86b933a3f9c75be34e5b8f655f550a3711b4",
+              "cbcc4f0aef48a3b431356504d7baddf25b212540"
+            ],
+            "checks": [
+              {
+                "command": "npm --prefix mcp-server run typecheck && build && test (90/90, planningSolver 12/12)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "node scripts/run-l2-planner.mjs 01..04 fixtures + --benchmark",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/cmp-04-04-gate2.md",
+              "docs/plans/draft/cmp-04-04-solver-cli-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T10:38:33.968555Z",
-          "evidence": null,
           "blocker": null
         }
       ]
