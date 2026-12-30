@@ -2,6 +2,13 @@ package mindustrymcp.knowledge;
 
 import mindustry.Vars;
 import mindustry.ctype.UnlockableContent;
+import mindustry.type.ItemStack;
+import mindustry.world.Block;
+import mindustry.world.blocks.production.Drill;
+import mindustry.world.blocks.production.GenericCrafter;
+import mindustry.world.blocks.production.Pump;
+import mindustry.world.blocks.production.Separator;
+import mindustry.world.blocks.production.SolidPump;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -162,48 +169,134 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
         if (rawOwner == null) throw ProviderFailure.incompleteRecipe();
         ItemDescriptor owner = describeItem(rawOwner);
         if (owner == null) throw ProviderFailure.incompleteRecipe();
+        if (!(owner.content() instanceof Block ownerBlock)) throw ProviderFailure.planetScopeUnknown();
+        String planetScope = vanilla.planetScopeFor(ownerBlock);
+        if (planetScope == null) throw ProviderFailure.planetScopeUnknown();
 
+        String recipeType = optionalRecipeType(tmiRecipe);
+        boolean buildingRecipe = "building".equalsIgnoreCase(recipeType);
         Object craftTimeValue = invokeRequired(tmiRecipe, "getCraftTime");
         if (!(craftTimeValue instanceof Number craftTimeNumber)) throw ProviderFailure.incompleteRecipe();
         double craftTime = craftTimeNumber.doubleValue();
+        if (!Double.isFinite(craftTime)) throw ProviderFailure.incompleteRecipe();
 
         Object rawProductions = invokeRequired(tmiRecipe, "getProductions");
         List<StackSnapshot> outputs = readStackList(rawProductions, craftTime);
+        if (outputs.isEmpty() && !buildingRecipe) throw ProviderFailure.incompleteRecipe();
 
         Object rawGroups = invokeRequired(tmiRecipe, "getMaterialGroups");
-        List<List<StackSnapshot>> groups = readMaterialGroups(rawGroups, craftTime);
+        List<List<StackSnapshot>> groups = readMaterialGroups(rawGroups, craftTime, buildingRecipe);
         int branchCount = branchCount(groups);
         if (branchCount > MAX_BRANCHES_PER_RECIPE) {
             throw new ProviderFailure("EXPANSION_LIMIT_EXCEEDED");
         }
 
-        String recipeType = optionalRecipeType(tmiRecipe);
-        boolean buildingRecipe = "building".equalsIgnoreCase(recipeType);
+        boolean genericCrafter = !buildingRecipe && ownerBlock instanceof GenericCrafter;
+        String craftTimeBasis = buildingRecipe ? "perStructure" : "perCraft";
         List<List<StackSnapshot>> branches = expandGroups(groups, branchCount);
         List<Recipe> result = new ArrayList<>(branches.size());
         for (int branchIndex = 0; branchIndex < branches.size(); branchIndex++) {
             String branchId = branches.size() == 1 ? recipeId : recipeId + "#branch-" + (branchIndex + 1);
             Recipe.Builder builder = Recipe.builder(branchId)
                 .producer(owner.displayName(), owner.className())
-                .metadata("source", TMI_SOURCE);
+                .metadata("source", TMI_SOURCE)
+                .metadata("block", owner.name())
+                .metadata("producerFamily", owner.className())
+                .metadata("planetScope", planetScope)
+                .metadata("craftTimeUnit", genericCrafter ? "ticks" : "unknown")
+                .metadata("craftTimeBasis", craftTimeBasis)
+                .craftTime(craftTime, genericCrafter ? "ticks" : "unknown", craftTimeBasis,
+                    genericCrafter ? secondsFromTicks(craftTime) : null);
+            if (genericCrafter) builder.metadata("craftTimeTicks", finiteString(craftTime));
+
+            Recipe.Status status = Recipe.Status.CONDITIONAL;
+            builder.condition(buildingRecipe
+                ? "TMI building 配方记录 Block.requirements 建造成本，不表示运行时产出"
+                : "TMI 3.3 提供静态配方；运行效率、环境修正与未公开条件仍需按实际方块确认");
 
             for (StackSnapshot output : outputs) {
-                builder.output(Recipe.Quantity.output(output.resourceId(), output.type(), output.value(),
-                    output.unit(), output.basis(), Recipe.OutputMode.CO_PRODUCT));
+                Recipe.OutputMode outputMode = outputMode(ownerBlock, outputs.size());
+                Recipe.Quantity quantity;
+                if (ownerBlock instanceof Separator separator) {
+                    SeparatorYield yield = separatorYield(separator, output.resourceId());
+                    if (yield.probability() != null) {
+                        quantity = Recipe.Quantity.output(output.resourceId(), output.type(), 1d,
+                            output.type() == Recipe.ResourceType.ITEM ? "item" : output.unit(),
+                            output.type() == Recipe.ResourceType.ITEM ? "perSuccessfulCraft" : output.basis(),
+                            Recipe.OutputMode.PROBABILISTIC)
+                            .withWeight(yield.weight(), yield.probability(), "exclusive:separator-results")
+                            .withOptional(output.optional());
+                    } else {
+                        quantity = Recipe.Quantity.output(output.resourceId(), output.type(), output.value(),
+                            output.unit(), output.basis(), Recipe.OutputMode.UNKNOWN)
+                            .withOptional(output.optional());
+                        status = Recipe.Status.UNKNOWN;
+                        builder.condition("Separator 结果权重不完整，概率与互斥关系保持未知");
+                    }
+                } else {
+                    quantity = Recipe.Quantity.output(output.resourceId(), output.type(), output.value(),
+                        output.unit(), output.basis(), outputMode).withOptional(output.optional());
+                    if (outputMode == Recipe.OutputMode.UNKNOWN) {
+                        status = Recipe.Status.UNKNOWN;
+                        builder.condition("TMI 未提供可核实的产物共生、互斥或概率语义");
+                    }
+                }
+                if (output.optional() == null) {
+                    status = Recipe.Status.UNKNOWN;
+                    builder.condition("TMI 配方栈没有可读取的 optional 字段");
+                }
+                builder.output(quantity);
             }
             for (StackSnapshot input : branches.get(branchIndex)) {
                 Recipe.Quantity quantity = Recipe.Quantity.input(input.resourceId(), input.type(), input.value(),
                     input.unit(), input.basis(), buildingRecipe
-                        ? Recipe.UseRole.BUILD_COST : Recipe.UseRole.RECIPE_INPUT, false);
+                        ? Recipe.UseRole.BUILD_COST : Recipe.UseRole.RECIPE_INPUT, false)
+                    .withOptional(input.optional());
+                if (input.optional() == null) {
+                    status = Recipe.Status.UNKNOWN;
+                    builder.condition("TMI 配方栈没有可读取的 optional 字段");
+                }
                 if (buildingRecipe) builder.buildCost(quantity);
                 else builder.input(quantity);
             }
-            result.add(builder.build());
+            result.add(builder.status(status).build());
         }
         return result;
     }
 
+    /** 只对能从 Mindustry 原生方块字段确认的产物族声明共产品语义。 */
+    private static Recipe.OutputMode outputMode(Block owner, int outputCount) {
+        if (owner instanceof GenericCrafter) return Recipe.OutputMode.CO_PRODUCT;
+        if (owner instanceof Separator) return Recipe.OutputMode.PROBABILISTIC;
+        if (outputCount == 1 && (owner instanceof Drill || owner instanceof Pump || owner instanceof SolidPump)) {
+            return Recipe.OutputMode.CO_PRODUCT;
+        }
+        return Recipe.OutputMode.UNKNOWN;
+    }
+
+    /** Separator.results 直接保存各互斥产物的权重，可据此计算成功一次的概率。 */
+    private static SeparatorYield separatorYield(Separator separator, String resourceId) {
+        if (separator.results == null || resourceId == null || !resourceId.startsWith("item:")) {
+            return SeparatorYield.unknown();
+        }
+        double totalWeight = 0d;
+        Double matchingWeight = null;
+        for (ItemStack stack : separator.results) {
+            if (stack == null || stack.item == null || stack.amount <= 0) continue;
+            totalWeight += stack.amount;
+            if (resourceId.equals("item:" + stack.item.name)) matchingWeight = (double) stack.amount;
+        }
+        if (!Double.isFinite(totalWeight) || totalWeight <= 0d || matchingWeight == null) {
+            return SeparatorYield.unknown();
+        }
+        return new SeparatorYield(matchingWeight, matchingWeight / totalWeight);
+    }
+
     private List<StackSnapshot> readStackList(Object rawStacks, double craftTime) {
+        return readStackList(rawStacks, craftTime, false);
+    }
+
+    private List<StackSnapshot> readStackList(Object rawStacks, double craftTime, boolean directAmounts) {
         if (rawStacks == null) throw ProviderFailure.incompleteRecipe();
         List<Object> values = asList(rawStacks, "INCOMPLETE_RECIPE");
         List<StackSnapshot> result = new ArrayList<>(values.size());
@@ -212,19 +305,19 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
             Object rawItem = invokeRequired(stack, "getItem");
             ItemDescriptor item = describeItem(rawItem);
             if (item == null) throw ProviderFailure.incompleteRecipe();
-            double perTick = numericAmount(stack);
-            if (!Double.isFinite(perTick)) throw ProviderFailure.incompleteRecipe();
-            result.add(convertAmount(item, perTick, craftTime));
+            double amount = numericAmount(stack);
+            if (!Double.isFinite(amount)) throw ProviderFailure.incompleteRecipe();
+            result.add(convertAmount(item, amount, craftTime, optionalValue(stack), directAmounts));
         }
         return List.copyOf(result);
     }
 
-    private List<List<StackSnapshot>> readMaterialGroups(Object rawGroups, double craftTime) {
+    private List<List<StackSnapshot>> readMaterialGroups(Object rawGroups, double craftTime, boolean directAmounts) {
         if (rawGroups == null) throw ProviderFailure.incompleteRecipe();
         List<Object> rawGroupList = asList(rawGroups, "INCOMPLETE_RECIPE");
         List<List<StackSnapshot>> groups = new ArrayList<>(rawGroupList.size());
         for (Object rawGroup : rawGroupList) {
-            List<StackSnapshot> group = readStackList(rawGroup, craftTime);
+            List<StackSnapshot> group = readStackList(rawGroup, craftTime, directAmounts);
             if (group.isEmpty()) throw ProviderFailure.incompleteRecipe();
             groups.add(group);
         }
@@ -260,27 +353,39 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
         return List.copyOf(immutable);
     }
 
-    private static StackSnapshot convertAmount(ItemDescriptor item, double perTick, double craftTime) {
+    private static StackSnapshot convertAmount(ItemDescriptor item, double amount, double craftTime,
+                                               Boolean optional, boolean directAmount) {
+        if (directAmount) {
+            String unit = switch (item.type()) {
+                case ITEM -> "items";
+                case LIQUID -> "liquid";
+                case POWER -> "power";
+                case HEAT -> "heat";
+                case UNIT -> "units";
+                case BLOCK -> "blocks";
+                case UNKNOWN -> "unknown";
+            };
+            return new StackSnapshot(item.resourceId(), item.type(), amount, unit, "perStructure", optional);
+        }
         if (item.type() == Recipe.ResourceType.LIQUID || item.type() == Recipe.ResourceType.POWER) {
-            double perSecond = perTick * 60d;
-            if (Double.isFinite(perSecond)) {
-                return new StackSnapshot(item.resourceId(), item.type(), perSecond,
-                    item.type() == Recipe.ResourceType.POWER ? "power/s" : "liquid/s", "perSecond");
+            if (Double.isFinite(amount)) {
+                return new StackSnapshot(item.resourceId(), item.type(), amount,
+                    item.type() == Recipe.ResourceType.POWER ? "power/s" : "liquid/s", "perSecond", optional);
             }
-            return perTickSnapshot(item, perTick);
+            return perTickSnapshot(item, amount, optional);
         }
         if ((item.type() == Recipe.ResourceType.ITEM || item.type() == Recipe.ResourceType.UNIT)
             && Double.isFinite(craftTime) && craftTime > 0d) {
-            double perCraft = perTick * craftTime;
+            double perCraft = amount * craftTime;
             if (Double.isFinite(perCraft)) {
                 return new StackSnapshot(item.resourceId(), item.type(), perCraft,
-                    item.type() == Recipe.ResourceType.UNIT ? "units" : "items", "perCraft");
+                    item.type() == Recipe.ResourceType.UNIT ? "units" : "items", "perCraft", optional);
             }
         }
-        return perTickSnapshot(item, perTick);
+        return perTickSnapshot(item, amount, optional);
     }
 
-    private static StackSnapshot perTickSnapshot(ItemDescriptor item, double perTick) {
+    private static StackSnapshot perTickSnapshot(ItemDescriptor item, double perTick, Boolean optional) {
         String unit = switch (item.type()) {
             case LIQUID -> "liquid/tick";
             case POWER -> "power/tick";
@@ -290,7 +395,23 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
             case HEAT -> "heat/tick";
             case UNKNOWN -> "unknown/tick";
         };
-        return new StackSnapshot(item.resourceId(), item.type(), perTick, unit, "perTick");
+        return new StackSnapshot(item.resourceId(), item.type(), perTick, unit, "perTick", optional);
+    }
+
+    /** TMI 3.3 的 RecipeItemStack.isOptional() 是直接证据；缺失时保留未知。 */
+    private static Boolean optionalValue(Object stack) {
+        Object value = invokeOptional(stack, "isOptional");
+        return value instanceof Boolean optional ? optional : null;
+    }
+
+    private static Double secondsFromTicks(double ticks) {
+        if (!Double.isFinite(ticks) || ticks <= 0d) return null;
+        double seconds = ticks / 60d;
+        return Double.isFinite(seconds) ? seconds : null;
+    }
+
+    private static String finiteString(double value) {
+        return Double.isFinite(value) ? Double.toString(value) : null;
     }
 
     private static double numericAmount(Object stack) {
@@ -341,7 +462,7 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
             case BLOCK -> "block:" + name;
             case UNKNOWN -> "unknown:" + typeTag + ":" + name;
         };
-        return new ItemDescriptor(resourceId, type, displayName, className);
+        return new ItemDescriptor(name, resourceId, type, displayName, className, rawContent);
     }
 
     private static Recipe.ResourceType contentResourceType(Object rawContent) {
@@ -531,8 +652,13 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
     }
 
     private record Initialization(List<Recipe> recipes, String degradedReason) {}
-    private record ItemDescriptor(String resourceId, Recipe.ResourceType type, String displayName, String className) {}
-    private record StackSnapshot(String resourceId, Recipe.ResourceType type, Double value, String unit, String basis) {}
+    private record ItemDescriptor(String name, String resourceId, Recipe.ResourceType type, String displayName,
+                                  String className, Object content) {}
+    private record StackSnapshot(String resourceId, Recipe.ResourceType type, Double value, String unit,
+                                 String basis, Boolean optional) {}
+    private record SeparatorYield(Double weight, Double probability) {
+        private static SeparatorYield unknown() { return new SeparatorYield(null, null); }
+    }
 
     private static final class ProviderFailure extends RuntimeException {
         private final String reason;
@@ -545,6 +671,7 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
         private String reason() { return reason; }
         private static ProviderFailure apiShape() { return new ProviderFailure("API_SHAPE_MISMATCH"); }
         private static ProviderFailure incompleteRecipe() { return new ProviderFailure("INCOMPLETE_RECIPE"); }
+        private static ProviderFailure planetScopeUnknown() { return new ProviderFailure("PLANET_SCOPE_UNKNOWN"); }
         private static ProviderFailure reflectionFailure() { return new ProviderFailure("REFLECTION_FAILURE"); }
     }
 

@@ -16,7 +16,7 @@ public final class Recipe {
     public enum ResourceType { ITEM, LIQUID, POWER, HEAT, UNIT, BLOCK, UNKNOWN }
 
     /** 单项输出的共产品、互斥产物或概率产物语义。 */
-    public enum OutputMode { CO_PRODUCT, EXCLUSIVE, PROBABILISTIC }
+    public enum OutputMode { CO_PRODUCT, EXCLUSIVE, PROBABILISTIC, UNKNOWN }
 
     /** 反查用途时使用的角色。 */
     public enum UseRole { RECIPE_INPUT, BUILD_COST, FUEL_OR_AMMO, UNIT_INPUT }
@@ -36,11 +36,18 @@ public final class Recipe {
         private final Double weight;
         private final Double probability;
         private final String exclusiveGroup;
-        private final boolean optional;
+        private final Boolean optional;
 
         public Quantity(String resourceId, ResourceType type, Double value, String unit, String basis,
                         UseRole role, OutputMode outputMode, Double weight, Double probability,
                         String exclusiveGroup, boolean optional) {
+            this(resourceId, type, value, unit, basis, role, outputMode, weight, probability,
+                exclusiveGroup, Boolean.valueOf(optional));
+        }
+
+        private Quantity(String resourceId, ResourceType type, Double value, String unit, String basis,
+                         UseRole role, OutputMode outputMode, Double weight, Double probability,
+                         String exclusiveGroup, Boolean optional) {
             this.resourceId = resourceId;
             this.type = Objects.requireNonNull(type, "type");
             this.value = value;
@@ -69,6 +76,12 @@ public final class Recipe {
                 outputWeight, outputProbability, group, optional);
         }
 
+        /** 保留接口直接提供的可选性；null 表示来源没有证明该语义。 */
+        public Quantity withOptional(Boolean value) {
+            return new Quantity(resourceId, type, this.value, unit, basis, role, outputMode,
+                weight, probability, exclusiveGroup, value);
+        }
+
         public String resourceId() { return resourceId; }
         public ResourceType type() { return type; }
         public Double value() { return value; }
@@ -79,7 +92,9 @@ public final class Recipe {
         public Double weight() { return weight; }
         public Double probability() { return probability; }
         public String exclusiveGroup() { return exclusiveGroup; }
-        public boolean optional() { return optional; }
+        /** 兼容既有调用方；未知按 false 返回，序列化与 optionalValue() 会保留未知状态。 */
+        public boolean optional() { return Boolean.TRUE.equals(optional); }
+        public Boolean optionalValue() { return optional; }
 
         /** 将数量全部写出；未知字段显式写 JSON null，避免被误读为零。 */
         public Jval toJson() {
@@ -94,7 +109,32 @@ public final class Recipe {
             put(json, "weight", weight);
             put(json, "probability", probability);
             put(json, "exclusiveGroup", exclusiveGroup);
-            json.put("optional", optional);
+            json.put("optional", optional == null ? Jval.NULL : Jval.valueOf(optional.booleanValue()));
+            return json;
+        }
+    }
+
+    /** 配方的原始生产周期；单位或计量基准未知时仍显式保留对应标记。 */
+    public static final class CraftTime {
+        private final Double value;
+        private final String unit;
+        private final String basis;
+
+        private CraftTime(Double value, String unit, String basis) {
+            this.value = value;
+            this.unit = Objects.requireNonNull(unit, "unit");
+            this.basis = Objects.requireNonNull(basis, "basis");
+        }
+
+        public Double value() { return value; }
+        public String unit() { return unit; }
+        public String basis() { return basis; }
+
+        private Jval toJson() {
+            Jval json = Jval.newObject();
+            put(json, "value", value);
+            json.put("unit", unit);
+            json.put("basis", basis);
             return json;
         }
     }
@@ -108,6 +148,8 @@ public final class Recipe {
     private final Status status;
     private final List<String> conditions;
     private final Map<String, String> metadata;
+    private final CraftTime craftTime;
+    private final Double craftTimeSeconds;
 
     private Recipe(Builder builder) {
         id = Objects.requireNonNull(builder.id, "id");
@@ -119,6 +161,8 @@ public final class Recipe {
         status = builder.status;
         conditions = List.copyOf(builder.conditions);
         metadata = Collections.unmodifiableMap(new LinkedHashMap<>(builder.metadata));
+        craftTime = builder.craftTime;
+        craftTimeSeconds = builder.craftTimeSeconds;
     }
 
     public static Builder builder(String id) { return new Builder(id); }
@@ -131,6 +175,8 @@ public final class Recipe {
     public Status status() { return status; }
     public List<String> conditions() { return conditions; }
     public Map<String, String> metadata() { return metadata; }
+    public CraftTime craftTime() { return craftTime; }
+    public Double craftTimeSeconds() { return craftTimeSeconds; }
 
     /** 生成稳定的 JSON 对象，保留条件、空值、权重和输出模式。 */
     public Jval toJson() {
@@ -151,6 +197,8 @@ public final class Recipe {
                 ? Jval.NULL : Jval.valueOf(entry.getValue()));
         }
         json.put("metadata", metadataObject);
+        json.put("craftTime", craftTime == null ? Jval.NULL : craftTime.toJson());
+        put(json, "craftTimeSeconds", craftTimeSeconds);
         return json;
     }
 
@@ -179,6 +227,8 @@ public final class Recipe {
         private Status status = Status.VERIFIED;
         private final List<String> conditions = new ArrayList<>();
         private final Map<String, String> metadata = new LinkedHashMap<>();
+        private CraftTime craftTime;
+        private Double craftTimeSeconds;
 
         private Builder(String id) { this.id = id; }
         public Builder producer(String name, String className) {
@@ -193,6 +243,11 @@ public final class Recipe {
         public Builder condition(String value) { if (value != null && !value.isBlank()) conditions.add(value); return this; }
         public Builder metadata(String key, String value) {
             if (key != null) metadata.put(key, value);
+            return this;
+        }
+        public Builder craftTime(Double value, String unit, String basis, Double seconds) {
+            craftTime = new CraftTime(value, unit, basis);
+            craftTimeSeconds = seconds;
             return this;
         }
         public Recipe build() { return new Recipe(this); }
