@@ -2,6 +2,7 @@ package mindustrymcp;
 
 import arc.Core;
 import arc.Events;
+import arc.math.geom.Point2;
 import arc.math.geom.Vec2;
 import arc.scene.Element;
 import arc.scene.ui.Dialog;
@@ -18,6 +19,7 @@ import mindustry.gen.Unit;
 import mindustry.net.Packets;
 import mindustry.type.Item;
 import mindustry.world.Tile;
+import mindustry.world.blocks.distribution.ItemBridge;
 import mindustry.world.blocks.storage.CoreBlock;
 
 import java.lang.reflect.Field;
@@ -556,6 +558,7 @@ public final class ClientPlayerHandlers {
                 row.put("breaking", p.breaking);
                 row.put("block", p.block == null ? "" : p.block.name);
                 row.put("progress", round2(p.progress));
+                putBuildPlanConfig(row, p.config, p.block instanceof ItemBridge);
                 arr.add(row);
             }
         }
@@ -563,6 +566,49 @@ public final class ClientPlayerHandlers {
         res.put("count", arr.asArray().size);
         res.put("plans", arr);
         return res;
+    }
+
+    /** 只序列化安全的建造配置值；桥接整数坐标另提供可读的 configPos。 */
+    static void putBuildPlanConfig(Jval row, Object config, boolean itemBridge) {
+        if (config == null || (config instanceof Integer && ((Integer) config) < 0)) {
+            row.put("config", Jval.NULL);
+            return;
+        }
+
+        if (config instanceof Integer) {
+            if (!itemBridge) {
+                row.put("config", Jval.NULL);
+                return;
+            }
+            int packed = (Integer) config;
+            row.put("config", Jval.valueOf(packed));
+            Jval configPos = JsonUtil.obj();
+            configPos.put("x", Point2.x(packed));
+            configPos.put("y", Point2.y(packed));
+            row.put("configPos", configPos);
+            return;
+        }
+
+        if (config instanceof Point2) {
+            Point2 point = (Point2) config;
+            Jval value = JsonUtil.obj();
+            value.put("x", point.x);
+            value.put("y", point.y);
+            row.put("config", value);
+        } else if (config instanceof String) {
+            row.put("config", (String) config);
+        } else if (config instanceof Boolean) {
+            row.put("config", (Boolean) config);
+        } else if (config instanceof Byte || config instanceof Short || config instanceof Long) {
+            row.put("config", (Number) config);
+        } else if (config instanceof Float && Float.isFinite((Float) config)) {
+            row.put("config", (Float) config);
+        } else if (config instanceof Double && Double.isFinite((Double) config)) {
+            row.put("config", (Double) config);
+        } else {
+            // 未知配置类型可能携带 live 游戏对象，不能直接交给 JSON 序列化。
+            row.put("config", Jval.NULL);
+        }
     }
 
     private static Jval clearBuildPlans() {
