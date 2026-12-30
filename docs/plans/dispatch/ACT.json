@@ -197,6 +197,81 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "ACT-02",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/l2-m2-wave1-plan.md",
+      "reviewDoc": "docs/plans/l2-m2-wave1-gate2.md",
+      "goal": "L2 M2 施工回执与失败明细修复",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "15601be5075bc88d4535ff67460e54c0fd273378:docs/plans/l2-m2-wave1-gate2.md#act-02",
+        "approvedPlanBlob": "a99c98438cbe275c89f9242c6555e47dc6437419",
+        "approvals": [
+          {
+            "cardId": "ACT-02-01",
+            "writeSetDigest": "4f98de70c14a139bf0c2cd4b70dc3bc154f78e405280476b3fb251ed7c49f7eb"
+          },
+          {
+            "cardId": "ACT-02-02",
+            "writeSetDigest": "61cff3746947662535e6a344fd485512c5f1b9b2bdd2808f7f32d562266590cf"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "ACT-02-01",
+          "title": "修复 batch 停发原因文案与 place_line 失败计数",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-m2-wave1-plan.md",
+          "dependsOn": [
+            "ACT-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ActionThrottleSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-02-02",
+          "title": "为 EXECUTION_PARTIAL 补齐施工失败格根因明细",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-m2-wave1-plan.md",
+          "dependsOn": [
+            "ACT-01-02",
+            "LOG-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SmartPlannerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SmartPlannerHandlersSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

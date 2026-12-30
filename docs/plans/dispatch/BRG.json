@@ -311,6 +311,62 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BRG-03",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/l2-m2-wave1-plan.md",
+      "reviewDoc": "docs/plans/l2-m2-wave1-gate2.md",
+      "goal": "L2 M2 内部施工入口（原生预检 + B2 节流 + BuildPlan 入队 + 读回）",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "15601be5075bc88d4535ff67460e54c0fd273378:docs/plans/l2-m2-wave1-gate2.md#brg-03-01",
+        "approvedPlanBlob": "a99c98438cbe275c89f9242c6555e47dc6437419",
+        "approvals": [
+          {
+            "cardId": "BRG-03-01",
+            "writeSetDigest": "41e8a364df2b8ae9e0578916e83edfeadbe59bf5815d0b20cf16369b9810f31a"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BRG-03-01",
+          "title": "L2 候选原生预检、B2 节流与 BuildPlan 入队桥接",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-m2-wave1-plan.md",
+          "dependsOn": [
+            "BRG-02-01",
+            "CMP-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningExecutionHandlers.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlanningHandlersSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

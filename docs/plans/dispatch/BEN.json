@@ -592,6 +592,57 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BEN-03",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/l2-m2-wave1-plan.md",
+      "reviewDoc": "docs/plans/l2-m2-wave1-gate2.md",
+      "goal": "L2 M2 桌面桥容量采样规范与稳定窗口计算",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "15601be5075bc88d4535ff67460e54c0fd273378:docs/plans/l2-m2-wave1-gate2.md#ben-03-01",
+        "approvedPlanBlob": "a99c98438cbe275c89f9242c6555e47dc6437419",
+        "approvals": [
+          {
+            "cardId": "BEN-03-01",
+            "writeSetDigest": "a5f19f128cf6bdd99c6899d6f7f7b5b88c955ddf044dac4ab2254a7831ec272c"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-03-01",
+          "title": "桌面桥容量采样规范与稳定窗口计算",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-m2-wave1-plan.md",
+          "dependsOn": [
+            "BRG-02-01",
+            "LOG-03-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "docs/plans/draft/l2-m2-bridge-capacity-calibration.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/bridgeCapacityCalibration.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/bridgeCapacityCalibration.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
