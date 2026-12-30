@@ -481,7 +481,7 @@
         {
           "cardId": "KNW-03-01",
           "title": "L2 知识配方时间、星球范围与不确定性语义保真",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/knw-03-01-tmi-fidelity-plan.md",
           "dependsOn": [
             "KNW-02-03"
@@ -513,13 +513,32 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:1a10724dfdee5eea5529601b76f1fc21538e5db46e7ac5c97e724e34f363cc98",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-knw-03-01-tmi-fideli-b304934ece5ce096",
-            "branch": "t3/knw-03-01-tmi-fidelity"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "4d82fe6855627d46a09e0444b54c5efda1c0f878",
+            "commits": [
+              "7afe2e39c13e1fe92c8d6d75f611d9737a8e0485",
+              "1a3050af4a6b38821fe6a8fe06eb2afdecaa7a2e",
+              "4d82fe6855627d46a09e0444b54c5efda1c0f878"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (BUILD SUCCESSFUL, tmiSelfCheck buildingCost/planetScope OK)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "node scripts/verify-knowledge-contract.mjs (KNOWLEDGE_CONTRACT_OK, tmiSource=tmi-3.3, tmiRecipeCount=703, degradedReason=none)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/knw-03-01-gate2.md",
+              "docs/plans/draft/knw-03-01-tmi-fidelity-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T08:22:30.618742Z",
-          "evidence": null,
           "blocker": null
         }
       ]

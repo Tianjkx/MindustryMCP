@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 49
+ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 50
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | KNW | KNW-02-01 | 只读调研 TooManyItems v8 API 生命周期与替代配方结构 | DONE |  |
 | KNW | KNW-02-02 | 实现 TmiKnowledgeProvider（纯运行时 API，禁 UI/OCR） | DONE |  |
 | KNW | KNW-02-03 | 5 类 TMI 兼容性回归测试与安全降级验证 | DONE |  |
-| KNW | KNW-03-01 | L2 知识配方时间、星球范围与不确定性语义保真 | ACTIVE | t3/knw-03-01-tmi-fidelity |
+| KNW | KNW-03-01 | L2 知识配方时间、星球范围与不确定性语义保真 | DONE |  |
 | LIC | LIC-01-01 | 盘点 npm/gradle 锁定版本与传递依赖许可证树并更新 THIRD_PARTY_NOTICES.md | DONE |  |
 | LIC | LIC-01-02 | 补齐 9 个社区参考仓固定 commit SHA 与许可证原文核查记录 | DONE |  |
 | LIC | LIC-01-03 | 核查 schematics-library 来源并制定合法获取或本地重建指南 | DONE |  |
