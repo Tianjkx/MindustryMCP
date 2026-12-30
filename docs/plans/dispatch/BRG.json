@@ -333,7 +333,7 @@
         {
           "cardId": "BRG-03-01",
           "title": "L2 候选原生预检、B2 节流与 BuildPlan 入队桥接",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-m2-wave1-plan.md",
           "dependsOn": [
             "BRG-02-01",
@@ -361,13 +361,26 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:2a5434ee7d6a5b09cadfb4dd53b7c69975d6016bfb495e4e4e6153ef1f48f95c",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-brg-03-01-planning-e-e7fe12f6dd2b48c8",
-            "branch": "t3/brg-03-01-planning-execution"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "a5d8ba8c05488ce1db92dbe418543a7c3eb08ec2",
+            "commits": [
+              "46ecab007ed5f4bb5e644aec539f713949984eac",
+              "a5d8ba8c05488ce1db92dbe418543a7c3eb08ec2"
+            ],
+            "checks": [
+              {
+                "command": "gradle check jar (planningHandlersSelfCheck OK) + 隔离桌面实测 6 类拒绝/普通带/桥对/节流 PARTIAL",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/l2-m2-wave1-gate2.md",
+              "docs/plans/draft/l2-m2-wave1-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T11:28:25.208897Z",
-          "evidence": null,
           "blocker": null
         }
       ]
