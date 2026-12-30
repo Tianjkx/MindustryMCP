@@ -1,6 +1,7 @@
 package mindustrymcp;
 
 import arc.math.geom.Point2;
+import arc.util.serialization.Jval;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,11 +48,48 @@ public final class SmartPlannerHandlersSelfCheck {
         check(!SmartPlannerHandlers.targetConnectedClaim(true, "QUEUED"), "QUEUED 不能声明目标已连接");
         check(SmartPlannerHandlers.targetConnectedClaim(true, "COMPLETED"), "完成且规划连接已证明时应声明结构连接");
         check(!SmartPlannerHandlers.targetConnectedClaim(false, "COMPLETED"), "未证明目标路径时不能声明目标已连接");
+        check(!SmartPlannerHandlers.targetConnectedClaim(true, "COMPLETED", 1),
+            "存在施工失败明细时不能声明目标已连接");
         check(!SmartPlannerHandlers.partialFailureStatus("FAILED", false, 0, 0), "无可确认副作用的失败不能报告 partial");
         check(SmartPlannerHandlers.partialFailureStatus("FAILED", true, 0, 0), "失败前已扣材料时必须报告 partial");
         check(SmartPlannerHandlers.partialFailureStatus("UNKNOWN", false, 0, 1), "未知状态中已读回部分实体时必须报告 partial");
         check(!SmartPlannerHandlers.partialFailureStatus("QUEUED", true, 1, 0), "完整受理的队列不能报告失败 partial");
         check(!SmartPlannerHandlers.partialFailureStatus("COMPLETED", true, 0, 1), "完整完成不能报告失败 partial");
+
+        SmartPlannerHandlers.ExecutionFailures executionFailures = new SmartPlannerHandlers.ExecutionFailures();
+        executionFailures.add("drill", "drill", "mechanical-drill", 4, 7,
+            "mechanical-drill@0", "write_result_unknown", "DRILL_WRITE_UNKNOWN", true,
+            "施工调用抛出异常，无法确认读回。", null);
+        executionFailures.add("belt", "conveyor", "conveyor", 5, 7,
+            "conveyor@0", "empty", "READBACK_MISMATCH", false, null, null);
+        executionFailures.add("junction", "junction", "junction", 6, 7,
+            "junction@1", "conveyor@1", "JUNCTION_UPGRADE_UNSAFE", false, null, null);
+        executionFailures.add("bridge_endpoint", "bridge-receive", "bridge-conveyor", 8, 7,
+            "bridge-conveyor@2", "empty", "BRIDGE_ENDPOINT_NOT_VERIFIED", false, null, null);
+        executionFailures.add("link_config", "bridge-send", "bridge-conveyor", 4, 7,
+            "Point2.pack(8,7)", "not_submitted", "THROTTLED", false, null, 325L);
+        check(executionFailures.count() == 5 && executionFailures.countMatches(5),
+            "executionFailedCount 必须与 drill/belt/junction/bridge/link 失败明细逐行一致");
+        check("drill".equals(executionFailures.rowAt(0).getString("phase", ""))
+                && "belt".equals(executionFailures.rowAt(1).getString("phase", ""))
+                && "junction".equals(executionFailures.rowAt(2).getString("phase", ""))
+                && "bridge_endpoint".equals(executionFailures.rowAt(3).getString("phase", ""))
+                && "link_config".equals(executionFailures.rowAt(4).getString("phase", "")),
+            "施工失败明细必须区分五种根因阶段");
+        for (int i = 0; i < executionFailures.count(); i++) {
+            Jval row = executionFailures.rowAt(i);
+            check(row.has("facility") && row.has("block") && row.has("x") && row.has("y")
+                    && row.has("expected") && row.has("actual") && row.has("code") && row.has("unknown"),
+                "每条施工失败明细必须带设施、方块、坐标、期望、实际、原因码和未知标志");
+        }
+        check(executionFailures.rowAt(0).getBool("unknown", false)
+                && executionFailures.rowAt(0).has("unknownReason"),
+            "结果不明时必须提供未知原因");
+        check(executionFailures.rowAt(4).getInt("retryAfterMs", 0) == 325,
+            "节流失败明细必须保留 retryAfterMs");
+        check(executionFailures.toJson().toString().startsWith("[")
+                && !SmartPlannerHandlers.targetConnectedClaim(true, "COMPLETED", executionFailures.count()),
+            "失败明细数组必须序列化且任意失败时目标连接声明保持 false");
 
         check(SmartPlannerHandlers.stableConveyorInput(0, 0), "东向稳定接收方向应匹配");
         check(SmartPlannerHandlers.stableConveyorInput(5, 1), "方向比较应按四向旋转归一化");
