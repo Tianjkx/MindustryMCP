@@ -1,0 +1,641 @@
+{
+  "fixtureId": "04-metaglass-shared-upstream",
+  "fixtureVersion": "1",
+  "knowledgeResponse": {
+    "capabilities": {
+      "source": "vanilla-v8"
+    },
+    "resource": {
+      "id": "item:metaglass"
+    },
+    "producers": [
+      {
+        "id": "metaglass-furnace-v1",
+        "producer": "kiln",
+        "producerClass": "factory",
+        "status": "verified",
+        "conditions": [],
+        "metadata": {},
+        "craftTime": null,
+        "craftTimeSeconds": 1,
+        "inputs": [
+          {
+            "resourceId": "item:sand",
+            "type": "item",
+            "value": 0.5,
+            "unit": "item/s",
+            "basis": "perSecond",
+            "outputMode": "co_product"
+          },
+          {
+            "resourceId": "item:lead",
+            "type": "item",
+            "value": 0.25,
+            "unit": "item/s",
+            "basis": "perSecond",
+            "outputMode": "co_product"
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "item:metaglass",
+            "type": "item",
+            "value": 0.25,
+            "unit": "item/s",
+            "basis": "perSecond",
+            "outputMode": "co_product"
+          }
+        ],
+        "buildCost": []
+      },
+      {
+        "id": "silicon-smelter-v1",
+        "producer": "silicon-smelter",
+        "producerClass": "factory",
+        "status": "verified",
+        "conditions": [],
+        "metadata": {},
+        "craftTime": null,
+        "craftTimeSeconds": 1,
+        "inputs": [
+          {
+            "resourceId": "item:sand",
+            "type": "item",
+            "value": 0.5,
+            "unit": "item/s",
+            "basis": "perSecond",
+            "outputMode": "co_product"
+          },
+          {
+            "resourceId": "item:coal",
+            "type": "item",
+            "value": 0.25,
+            "unit": "item/s",
+            "basis": "perSecond",
+            "outputMode": "co_product"
+          }
+        ],
+        "outputs": [
+          {
+            "resourceId": "item:silicon",
+            "type": "item",
+            "value": 0.25,
+            "unit": "item/s",
+            "basis": "perSecond",
+            "outputMode": "co_product"
+          }
+        ],
+        "buildCost": []
+      }
+    ]
+  },
+  "productionTargets": [
+    {
+      "id": "metaglass-line",
+      "resourceId": "item:metaglass",
+      "targetPerSecond": 0.25
+    },
+    {
+      "id": "silicon-line",
+      "resourceId": "item:silicon",
+      "targetPerSecond": 0.25
+    }
+  ],
+  "planningSnapshot": {
+    "schemaVersion": 1,
+    "status": "CURRENT",
+    "snapshotRef": {
+      "schemaVersion": 1,
+      "snapshotId": "l2-m1-04",
+      "source": {
+        "kind": "fixture",
+        "fixtureId": "04-metaglass-shared-upstream",
+        "fixtureVersion": "1"
+      },
+      "status": "CURRENT",
+      "sampledTick": 120,
+      "rulesFingerprint": "rules-l2-m1-v1",
+      "mapFingerprint": "map-l2-m1-04",
+      "contentDataDigest": "content-l2-m1-v1",
+      "gameVersion": "v8-160.9",
+      "reasonCodes": []
+    },
+    "source": {
+      "bridgeInstanceId": "fixture",
+      "worldSessionId": "fixture-l2-m1"
+    },
+    "sectorId": 1,
+    "sampledTick": 120,
+    "reasonCodes": [],
+    "bounds": {
+      "x": 0,
+      "y": 0,
+      "width": 5,
+      "height": 4,
+      "requested": {
+        "x": 0,
+        "y": 0,
+        "width": 5,
+        "height": 4
+      },
+      "clipped": false,
+      "maxTiles": 20
+    },
+    "regionScannedCount": 20,
+    "regionTruncated": false,
+    "scan": {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 5,
+        "height": 4,
+        "requested": {
+          "x": 0,
+          "y": 0,
+          "width": 5,
+          "height": 4
+        },
+        "clipped": false,
+        "maxTiles": 20
+      },
+      "seed": {
+        "x": 1,
+        "y": 1
+      },
+      "oreName": "sand",
+      "oreHardness": 1,
+      "oreTiles": [
+        {
+          "x": 1,
+          "y": 1
+        },
+        {
+          "x": 2,
+          "y": 1
+        },
+        {
+          "x": 1,
+          "y": 2
+        },
+        {
+          "x": 2,
+          "y": 2
+        }
+      ],
+      "scannedCount": 4,
+      "maxTiles": 20,
+      "truncated": false,
+      "scanComplete": true,
+      "scopeBoundary": false,
+      "coverageRatio": null,
+      "status": "COMPLETE",
+      "reasonCodes": []
+    },
+    "rulesFingerprint": "rules-l2-m1-v1",
+    "contentDataDigest": "content-l2-m1-v1",
+    "mapFingerprint": "map-l2-m1-04",
+    "worldWidth": 5,
+    "worldHeight": 4,
+    "tiles": [
+      {
+        "x": 0,
+        "y": 0,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 4,
+        "y": 0,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 0,
+        "y": 1,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 1,
+        "y": 1,
+        "oreName": "sand",
+        "oreHardness": 1,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 2,
+        "y": 1,
+        "oreName": "sand",
+        "oreHardness": 1,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 3,
+        "y": 1,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 4,
+        "y": 1,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 0,
+        "y": 2,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 1,
+        "y": 2,
+        "oreName": "sand",
+        "oreHardness": 1,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "oreName": "sand",
+        "oreHardness": 1,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 3,
+        "y": 2,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 4,
+        "y": 2,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": {
+          "block": "core",
+          "x": 4,
+          "y": 2,
+          "size": 1,
+          "protectedExisting": true
+        }
+      },
+      {
+        "x": 0,
+        "y": 3,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "oreName": null,
+        "oreHardness": null,
+        "solid": false,
+        "staticObstacle": false,
+        "deepFloor": false,
+        "building": null
+      }
+    ],
+    "buildings": [
+      {
+        "block": "core",
+        "x": 4,
+        "y": 2,
+        "size": 1,
+        "protectedExisting": true
+      }
+    ],
+    "existingFlowE": {
+      "state": "unknown",
+      "value": null,
+      "unit": "item/s",
+      "reasonCode": "EXTERNAL_CAPACITY_UNKNOWN"
+    },
+    "sharedCapacity": {
+      "state": "unknown",
+      "value": null,
+      "unit": "item/s",
+      "reasonCode": "CAPACITY_UNKNOWN"
+    },
+    "coreReceiveCapacity": {
+      "state": "unknown",
+      "value": null,
+      "unit": "item/s",
+      "reasonCode": "CORE_RECEIVE_UNKNOWN"
+    }
+  },
+  "miningSnapshot": {
+    "snapshotRef": {
+      "schemaVersion": 1,
+      "snapshotId": "l2-m1-04",
+      "source": {
+        "kind": "fixture",
+        "fixtureId": "04-metaglass-shared-upstream",
+        "fixtureVersion": "1"
+      },
+      "status": "CURRENT",
+      "sampledTick": 120,
+      "rulesFingerprint": "rules-l2-m1-v1",
+      "mapFingerprint": "map-l2-m1-04",
+      "contentDataDigest": "content-l2-m1-v1",
+      "gameVersion": "v8-160.9",
+      "reasonCodes": []
+    },
+    "operatingCondition": {
+      "id": "dry-steady-v1",
+      "miningMode": "dry",
+      "waterBoost": false,
+      "timeBasis": "steady_state_rate",
+      "targetBasis": "planned_new_cluster_drills",
+      "externalOccupancyMode": "conservative_reserved_E",
+      "continuousCoreAcceptance": true
+    },
+    "targetOreResourceId": "item:sand",
+    "targetRate": {
+      "state": "known",
+      "value": 1
+    },
+    "targetCoreFacilityId": "core",
+    "oreTiles": 4,
+    "blockFacts": {
+      "drill": {
+        "role": "drill",
+        "ports": [
+          {
+            "id": "out",
+            "role": "output"
+          }
+        ],
+        "acceptsItems": false,
+        "footprintOffsets": [
+          {
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "constructionCost": {
+          "item:copper": 2
+        }
+      },
+      "belt": {
+        "role": "belt",
+        "ports": [
+          {
+            "id": "in",
+            "role": "input"
+          },
+          {
+            "id": "out",
+            "role": "output"
+          }
+        ],
+        "acceptsItems": true,
+        "itemFilter": {},
+        "footprintOffsets": [
+          {
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "constructionCost": {
+          "item:copper": 1
+        },
+        "nominalCapacityRate": {
+          "state": "known",
+          "value": 5
+        },
+        "externalReservedRate": {
+          "state": "known",
+          "value": 0
+        }
+      },
+      "titanium-belt": {
+        "role": "belt",
+        "ports": [
+          {
+            "id": "in",
+            "role": "input"
+          },
+          {
+            "id": "out",
+            "role": "output"
+          }
+        ],
+        "acceptsItems": true,
+        "itemFilter": {},
+        "footprintOffsets": [
+          {
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "constructionCost": {
+          "item:copper": 2
+        },
+        "nominalCapacityRate": {
+          "state": "known",
+          "value": 8
+        },
+        "externalReservedRate": {
+          "state": "known",
+          "value": 0
+        }
+      },
+      "core": {
+        "role": "core",
+        "ports": [
+          {
+            "id": "in",
+            "role": "input"
+          }
+        ],
+        "acceptsItems": true,
+        "itemFilter": {},
+        "footprintOffsets": [
+          {
+            "x": 0,
+            "y": 0
+          }
+        ],
+        "constructionCost": {}
+      }
+    },
+    "drills": [],
+    "capacities": [],
+    "existingOccupiedTiles": [],
+    "materialBudgets": [
+      {
+        "materialId": "item:copper",
+        "limit": {
+          "kind": "bounded",
+          "value": 100
+        }
+      }
+    ],
+    "maxAdditionalFootprintTiles": {
+      "kind": "bounded",
+      "value": 100
+    },
+    "rankingProfileVersion": "2",
+    "gameVersion": "v8-160.9",
+    "contentDataDigest": "content-l2-m1-v1"
+  },
+  "drill": {
+    "blockId": "drill",
+    "size": 1,
+    "tier": 3,
+    "drillTimeTicks": 60,
+    "hardnessDrillMultiplier": 2,
+    "oreDrillMultiplier": 1,
+    "allowedRotations": [
+      0
+    ]
+  },
+  "logisticsBase": {
+    "bounds": {
+      "minX": 0,
+      "maxX": 4,
+      "minY": 0,
+      "maxY": 3
+    },
+    "blockedTiles": [],
+    "coreReceives": [
+      {
+        "facilityId": "core",
+        "blockId": "core",
+        "position": {
+          "x": 4,
+          "y": 2
+        },
+        "portId": "in",
+        "approachDirections": [
+          "north",
+          "east",
+          "south",
+          "west"
+        ]
+      }
+    ],
+    "transportBlockIds": [
+      "belt",
+      "titanium-belt"
+    ]
+  },
+  "spatialOptions": {
+    "maxDrills": 4,
+    "maxSearchNodes": 10000,
+    "maxSearchSites": 100,
+    "phaseOffsets": [
+      0,
+      1
+    ]
+  }
+}
