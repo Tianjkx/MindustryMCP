@@ -478,7 +478,7 @@
         {
           "cardId": "CMP-04-02",
           "title": "多目标生产网络与统一速率适配",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/cmp-04-02-production-network-plan.md",
           "dependsOn": [
             "CMP-04-01",
@@ -556,13 +556,36 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:9f6505753b66cc74b410530979c84973d4003dce85beb14f624eb3f92b0aca97",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-cmp-04-02-production-1ce722c60de8bac7",
-            "branch": "t3/cmp-04-02-production-network"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "12fceff9fc04de3ccabd46f52f475b3acaa20782",
+            "commits": [
+              "eeaa0d3f14658a0b74807505f8b2cc149e2efaf3",
+              "12fceff9fc04de3ccabd46f52f475b3acaa20782"
+            ],
+            "checks": [
+              {
+                "command": "node --test planning-core/test/rateSpec.test.mjs (4/4)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "npm --prefix mcp-server ci --ignore-scripts && typecheck && build && test (78/78)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "npm --prefix agent-runner ci --ignore-scripts && build && test (65/65)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/cmp-04-02-gate2.md",
+              "docs/plans/draft/cmp-04-02-production-network-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T10:15:33.264322Z",
-          "evidence": null,
           "blocker": null
         }
       ]

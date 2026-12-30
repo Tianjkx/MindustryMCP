@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 51
+ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 52
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -51,7 +51,7 @@ ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | CMP | CMP-02-02 | 复用原版寻路的敌人路径预测、炮塔覆盖与只读开波前检查 | DONE |  |
 | CMP | CMP-03-01 | 统一注册 5 个只读 computed 工具并同步 tool-profiles 与 smoke-test | DONE |  |
 | CMP | CMP-04-01 | L2 内部规划合同（输入、快照、评价、择优与基准结构） | DONE |  |
-| CMP | CMP-04-02 | 多目标生产网络与统一速率适配 | ACTIVE | t3/cmp-04-02-production-network |
+| CMP | CMP-04-02 | 多目标生产网络与统一速率适配 | DONE |  |
 | CMP | CMP-04-03 | 矿簇钻位与空间候选组合 | ACTIVE | t3/cmp-04-03-spatial-candidates |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
