@@ -228,6 +228,34 @@ public final class LogisticsInspector {
                     ? "当前输出朝向指向其他阵营建筑。"
                     : "当前输出朝向前方不接受该建筑可输出的物品。";
 
+        DiagnosticEnvelope envelope = buildOrientationDiagnostic(
+            code,
+            message,
+            building,
+            front,
+            team,
+            worldSessionId,
+            tick,
+            acceptsOutput,
+            expectedItems,
+            headOn
+        );
+        diagnostics.add(envelope);
+    }
+
+    /** 构造朝向/断头/对头诊断信封并触发证据引用校验（独立成包级方法便于无头自检）。 */
+    static DiagnosticEnvelope buildOrientationDiagnostic(
+        String code,
+        String message,
+        Building building,
+        Building front,
+        Team team,
+        String worldSessionId,
+        Long tick,
+        boolean acceptsOutput,
+        List<Item> expectedItems,
+        boolean headOn
+    ) {
         DiagnosticEnvelope.Builder issue = issue(
             code,
             DiagnosticEnvelope.Severity.WARNING,
@@ -244,7 +272,7 @@ public final class LogisticsInspector {
         List<String> outputSources = addExpectedOutputSources(issue, building);
         fact(issue, "rotationValue", "rotation", Jval.valueOf(building.rotation & 3), "rotation");
         fact(issue, "frontTarget", "frontTarget", buildingValue(front), "front");
-        fact(issue, "frontAcceptsOutput", "frontAcceptsOutput", Jval.valueOf(acceptsOutput), "front", "acceptItem");
+        fact(issue, "frontAcceptsOutput", "frontAcceptsOutput", Jval.valueOf(acceptsOutput), "front", "itemFilter");
         fact(issue, "knownOutputItemTypes", "knownOutputItemTypes", itemNames(expectedItems), outputSources.toArray(new String[0]));
         if (headOn) {
             fact(issue, "frontRotation", "frontRotation", Jval.valueOf(front.rotation & 3), "rotation", "front");
@@ -258,7 +286,7 @@ public final class LogisticsInspector {
             "frontTarget",
             "frontAcceptsOutput"
         );
-        diagnostics.add(issue.build());
+        return issue.build();
     }
 
     private static void detectBridgeLink(

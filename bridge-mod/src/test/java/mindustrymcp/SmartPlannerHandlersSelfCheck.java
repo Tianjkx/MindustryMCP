@@ -185,6 +185,42 @@ public final class SmartPlannerHandlersSelfCheck {
                 true, true, true, true, false, true)), "自环仍必须报告真断头");
         check(LogisticsInspector.classifyConveyorOutput(false, true, true, false, false, false) == null,
             "空带且未知输出物品时必须保留不诊断保护");
+        // 验证诊断信封构造会真实通过 DiagnosticEnvelope.validateReferences（防 sourceRefs 错配回归）。
+        mindustry.core.ContentLoader previousContent = mindustry.Vars.content;
+        try {
+            mindustry.Vars.content = new mindustry.core.ContentLoader();
+            mindustry.world.blocks.distribution.Conveyor testConveyor =
+                new mindustry.world.blocks.distribution.Conveyor("selfcheck-conveyor");
+            mindustry.gen.Building deadEndBelt = testConveyor.newBuilding();
+            deadEndBelt.tile = new mindustry.world.Tile(10, 10);
+            deadEndBelt.block = testConveyor;
+            deadEndBelt.team = mindustry.game.Team.sharded;
+            deadEndBelt.rotation = 0;
+            DiagnosticEnvelope deadEndEnvelope = LogisticsInspector.buildOrientationDiagnostic(
+                "BELT_DEAD_END", "朝空地", deadEndBelt, null,
+                mindustry.game.Team.sharded, "selfcheck-session", 1L, false, List.of(), false
+            );
+            check("BELT_DEAD_END".equals(deadEndEnvelope.code())
+                && deadEndEnvelope.confirmedFacts().stream()
+                    .anyMatch(f -> "frontAcceptsOutput".equals(f.id())
+                        && f.sourceRefs().contains("itemFilter")),
+                "BELT_DEAD_END 信封必须通过引用校验并引用已注册的 itemFilter 证据源");
+            mindustry.gen.Building frontBelt = testConveyor.newBuilding();
+            frontBelt.tile = new mindustry.world.Tile(11, 10);
+            frontBelt.block = testConveyor;
+            frontBelt.team = mindustry.game.Team.sharded;
+            frontBelt.rotation = 2;
+            DiagnosticEnvelope headOnEnvelope = LogisticsInspector.buildOrientationDiagnostic(
+                "BELT_HEAD_ON", "对头", deadEndBelt, frontBelt,
+                mindustry.game.Team.sharded, "selfcheck-session", 1L, false, List.of(), true
+            );
+            check("BELT_HEAD_ON".equals(headOnEnvelope.code())
+                && headOnEnvelope.confirmedFacts().stream()
+                    .anyMatch(f -> "frontRotation".equals(f.id())),
+                "BELT_HEAD_ON 信封必须通过引用校验并包含 frontRotation 事实");
+        } finally {
+            mindustry.Vars.content = previousContent;
+        }
 
         SmartPlannerHandlers.FlowGraph twoRowGraph = new SmartPlannerHandlers.FlowGraph();
         SmartPlannerHandlers.Port upperDrill = new SmartPlannerHandlers.Port(
