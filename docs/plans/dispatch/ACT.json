@@ -252,7 +252,7 @@
         {
           "cardId": "ACT-02-02",
           "title": "为 EXECUTION_PARTIAL 补齐施工失败格根因明细",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-m2-wave1-plan.md",
           "dependsOn": [
             "ACT-01-02",
@@ -270,8 +270,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "mcp:launch:4490e1d9d899d8b96d0bfb318dbef5202c5889a69528336972b3754e75b958d7",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-act-02-02-partial-fa-008535e4d41a993c",
+            "branch": "t3/act-02-02-partial-failure-details"
+          },
+          "startedAt": "2026-12-30T11:28:28.595005Z",
           "evidence": null,
           "blocker": null
         }
