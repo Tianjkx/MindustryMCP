@@ -265,7 +265,7 @@
         {
           "cardId": "ACT-02-02",
           "title": "为 EXECUTION_PARTIAL 补齐施工失败格根因明细",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-m2-wave1-plan.md",
           "dependsOn": [
             "ACT-01-02",
@@ -283,13 +283,26 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:4490e1d9d899d8b96d0bfb318dbef5202c5889a69528336972b3754e75b958d7",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-act-02-02-partial-fa-008535e4d41a993c",
-            "branch": "t3/act-02-02-partial-failure-details"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "cb0305c928f3ff9a432d5d35643e4f95c31fe9db",
+            "commits": [
+              "5c1119058774a589e769a08629e1c7972b17cfdf",
+              "cb0305c928f3ff9a432d5d35643e4f95c31fe9db"
+            ],
+            "checks": [
+              {
+                "command": "gradle check jar (mineRoutingSelfCheck cases=117) + 隔离桌面实测 belt/drill 失败明细",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/l2-m2-wave1-gate2.md",
+              "docs/plans/draft/l2-m2-wave1-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T11:28:28.595005Z",
-          "evidence": null,
           "blocker": null
         }
       ]
