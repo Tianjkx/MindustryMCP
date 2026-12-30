@@ -140,6 +140,11 @@ function producerIds(chain) {
   return [...new Set(chain.producers.map((recipe) => recipe.id).filter((id) => typeof id === "string"))].sort();
 }
 
+function producerBlockNames(chain) {
+  return [...new Set(chain.producers.map((recipe) => recipe.metadata?.block)
+    .filter((name) => typeof name === "string" && name.length > 0))].sort();
+}
+
 async function waitForBridgeInfo(filePath, child, output, expectedHeadless) {
   let info = null;
   await waitFor(async () => {
@@ -325,13 +330,14 @@ async function runVanillaContract(client) {
         tmiRecipeCount: null,
         producerCount: chain.producers.length,
         producerIds: producerIds(chain),
+        producerBlocks: producerBlockNames(chain),
       });
     }
   }
   return { matrix, checkedSerpulo, erekirGraphiteProducers: erekirGraphite.producers.length };
 }
 
-async function runTmiContract(client) {
+async function runTmiContract(client, vanillaMatrix) {
   const matrix = new Map();
   let providerState = null;
   for (const planet of comparisonPlanets) {
@@ -377,6 +383,7 @@ async function runTmiContract(client) {
         tmiRecipeCount: currentState.tmiRecipeCount,
         producerCount: chain.producers.length,
         producerIds: producerIds(chain),
+        producerBlocks: producerBlockNames(chain),
       });
     }
   }
@@ -384,6 +391,13 @@ async function runTmiContract(client) {
   if (providerState.source === "tmi-3.3") {
     assert.equal(providerState.tmiAvailable, true);
     assert.equal(providerState.degradedReason, null);
+    for (const planet of comparisonPlanets) {
+      for (const resource of comparisonResources) {
+        const key = `${planet}:${resource}`;
+        assert.deepEqual(matrix.get(key).producerBlocks, vanillaMatrix.get(key).producerBlocks,
+          `${key} 的 TMI/Vanilla 生产方块集合不一致`);
+      }
+    }
     for (const resource of ["graphite", "coal"]) {
       const serpulo = matrix.get(`serpulo:${resource}`).producerIds;
       const erekir = matrix.get(`erekir:${resource}`).producerIds;
@@ -404,16 +418,16 @@ async function runTmiContract(client) {
 
 function formatComparison(vanillaMatrix, tmiMatrix, providerState) {
   const lines = [
-    "planet  resource   TMI source     TMI recipes  TMI producers  Vanilla producers",
-    "------  --------   ------------   -----------  -------------  -----------------",
+    "planet  resource   TMI source     TMI recipes  TMI branches  TMI blocks  Vanilla blocks",
+    "------  --------   ------------   -----------  ------------  ----------  --------------",
   ];
   for (const planet of comparisonPlanets) {
     for (const resource of comparisonResources) {
       const vanilla = vanillaMatrix.get(`${planet}:${resource}`);
       const tmi = tmiMatrix.get(`${planet}:${resource}`);
       lines.push(`${planet.padEnd(7)} ${resource.padEnd(10)} ${String(tmi.source).padEnd(14)}`
-        + ` ${String(tmi.tmiRecipeCount ?? "-").padEnd(11)} ${String(tmi.producerCount).padEnd(14)}`
-        + ` ${vanilla.producerCount}`);
+        + ` ${String(tmi.tmiRecipeCount ?? "-").padEnd(11)} ${String(tmi.producerCount).padEnd(13)}`
+        + ` ${String(tmi.producerBlocks.length).padEnd(11)} ${vanilla.producerBlocks.length}`);
     }
   }
   lines.push(`provider tmiAvailable=${providerState.tmiAvailable}`
@@ -444,7 +458,7 @@ async function run() {
   const tmiInstance = await startIsolatedGame({ kind: "tmi-desktop", jarSource: clientJarSource, tmiJar: localTmiJar });
   let tmiResult;
   try {
-    tmiResult = await withMcpClient(tmiInstance, runTmiContract);
+    tmiResult = await withMcpClient(tmiInstance, (client) => runTmiContract(client, vanillaResult.matrix));
   } finally {
     await stopProcess(tmiInstance.child, "TMI desktop Mindustry");
     await fs.rm(tmiInstance.sandboxRoot, { recursive: true, force: true });

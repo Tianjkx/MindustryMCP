@@ -173,6 +173,8 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
         String planetScope = vanilla.planetScopeFor(ownerBlock);
         if (planetScope == null) throw ProviderFailure.planetScopeUnknown();
 
+        String recipeType = optionalRecipeType(tmiRecipe);
+        boolean buildingRecipe = "building".equalsIgnoreCase(recipeType);
         Object craftTimeValue = invokeRequired(tmiRecipe, "getCraftTime");
         if (!(craftTimeValue instanceof Number craftTimeNumber)) throw ProviderFailure.incompleteRecipe();
         double craftTime = craftTimeNumber.doubleValue();
@@ -180,18 +182,17 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
 
         Object rawProductions = invokeRequired(tmiRecipe, "getProductions");
         List<StackSnapshot> outputs = readStackList(rawProductions, craftTime);
-        if (outputs.isEmpty()) throw ProviderFailure.incompleteRecipe();
+        if (outputs.isEmpty() && !buildingRecipe) throw ProviderFailure.incompleteRecipe();
 
         Object rawGroups = invokeRequired(tmiRecipe, "getMaterialGroups");
-        List<List<StackSnapshot>> groups = readMaterialGroups(rawGroups, craftTime);
+        List<List<StackSnapshot>> groups = readMaterialGroups(rawGroups, craftTime, buildingRecipe);
         int branchCount = branchCount(groups);
         if (branchCount > MAX_BRANCHES_PER_RECIPE) {
             throw new ProviderFailure("EXPANSION_LIMIT_EXCEEDED");
         }
 
-        String recipeType = optionalRecipeType(tmiRecipe);
-        boolean buildingRecipe = "building".equalsIgnoreCase(recipeType);
-        boolean genericCrafter = ownerBlock instanceof GenericCrafter;
+        boolean genericCrafter = !buildingRecipe && ownerBlock instanceof GenericCrafter;
+        String craftTimeBasis = buildingRecipe ? "perStructure" : "perCraft";
         List<List<StackSnapshot>> branches = expandGroups(groups, branchCount);
         List<Recipe> result = new ArrayList<>(branches.size());
         for (int branchIndex = 0; branchIndex < branches.size(); branchIndex++) {
@@ -203,13 +204,15 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
                 .metadata("producerFamily", owner.className())
                 .metadata("planetScope", planetScope)
                 .metadata("craftTimeUnit", genericCrafter ? "ticks" : "unknown")
-                .metadata("craftTimeBasis", "perCraft")
-                .craftTime(craftTime, genericCrafter ? "ticks" : "unknown", "perCraft",
+                .metadata("craftTimeBasis", craftTimeBasis)
+                .craftTime(craftTime, genericCrafter ? "ticks" : "unknown", craftTimeBasis,
                     genericCrafter ? secondsFromTicks(craftTime) : null);
             if (genericCrafter) builder.metadata("craftTimeTicks", finiteString(craftTime));
 
             Recipe.Status status = Recipe.Status.CONDITIONAL;
-            builder.condition("TMI 3.3 提供静态配方；运行效率、环境修正与未公开条件仍需按实际方块确认");
+            builder.condition(buildingRecipe
+                ? "TMI building 配方记录 Block.requirements 建造成本，不表示运行时产出"
+                : "TMI 3.3 提供静态配方；运行效率、环境修正与未公开条件仍需按实际方块确认");
 
             for (StackSnapshot output : outputs) {
                 Recipe.OutputMode outputMode = outputMode(ownerBlock, outputs.size());
@@ -290,6 +293,10 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
     }
 
     private List<StackSnapshot> readStackList(Object rawStacks, double craftTime) {
+        return readStackList(rawStacks, craftTime, false);
+    }
+
+    private List<StackSnapshot> readStackList(Object rawStacks, double craftTime, boolean directAmounts) {
         if (rawStacks == null) throw ProviderFailure.incompleteRecipe();
         List<Object> values = asList(rawStacks, "INCOMPLETE_RECIPE");
         List<StackSnapshot> result = new ArrayList<>(values.size());
@@ -298,19 +305,19 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
             Object rawItem = invokeRequired(stack, "getItem");
             ItemDescriptor item = describeItem(rawItem);
             if (item == null) throw ProviderFailure.incompleteRecipe();
-            double perTick = numericAmount(stack);
-            if (!Double.isFinite(perTick)) throw ProviderFailure.incompleteRecipe();
-            result.add(convertAmount(item, perTick, craftTime, optionalValue(stack)));
+            double amount = numericAmount(stack);
+            if (!Double.isFinite(amount)) throw ProviderFailure.incompleteRecipe();
+            result.add(convertAmount(item, amount, craftTime, optionalValue(stack), directAmounts));
         }
         return List.copyOf(result);
     }
 
-    private List<List<StackSnapshot>> readMaterialGroups(Object rawGroups, double craftTime) {
+    private List<List<StackSnapshot>> readMaterialGroups(Object rawGroups, double craftTime, boolean directAmounts) {
         if (rawGroups == null) throw ProviderFailure.incompleteRecipe();
         List<Object> rawGroupList = asList(rawGroups, "INCOMPLETE_RECIPE");
         List<List<StackSnapshot>> groups = new ArrayList<>(rawGroupList.size());
         for (Object rawGroup : rawGroupList) {
-            List<StackSnapshot> group = readStackList(rawGroup, craftTime);
+            List<StackSnapshot> group = readStackList(rawGroup, craftTime, directAmounts);
             if (group.isEmpty()) throw ProviderFailure.incompleteRecipe();
             groups.add(group);
         }
@@ -346,23 +353,36 @@ public final class TmiKnowledgeProvider implements KnowledgeProvider {
         return List.copyOf(immutable);
     }
 
-    private static StackSnapshot convertAmount(ItemDescriptor item, double perTick, double craftTime, Boolean optional) {
+    private static StackSnapshot convertAmount(ItemDescriptor item, double amount, double craftTime,
+                                               Boolean optional, boolean directAmount) {
+        if (directAmount) {
+            String unit = switch (item.type()) {
+                case ITEM -> "items";
+                case LIQUID -> "liquid";
+                case POWER -> "power";
+                case HEAT -> "heat";
+                case UNIT -> "units";
+                case BLOCK -> "blocks";
+                case UNKNOWN -> "unknown";
+            };
+            return new StackSnapshot(item.resourceId(), item.type(), amount, unit, "perStructure", optional);
+        }
         if (item.type() == Recipe.ResourceType.LIQUID || item.type() == Recipe.ResourceType.POWER) {
-            if (Double.isFinite(perTick)) {
-                return new StackSnapshot(item.resourceId(), item.type(), perTick,
+            if (Double.isFinite(amount)) {
+                return new StackSnapshot(item.resourceId(), item.type(), amount,
                     item.type() == Recipe.ResourceType.POWER ? "power/s" : "liquid/s", "perSecond", optional);
             }
-            return perTickSnapshot(item, perTick, optional);
+            return perTickSnapshot(item, amount, optional);
         }
         if ((item.type() == Recipe.ResourceType.ITEM || item.type() == Recipe.ResourceType.UNIT)
             && Double.isFinite(craftTime) && craftTime > 0d) {
-            double perCraft = perTick * craftTime;
+            double perCraft = amount * craftTime;
             if (Double.isFinite(perCraft)) {
                 return new StackSnapshot(item.resourceId(), item.type(), perCraft,
                     item.type() == Recipe.ResourceType.UNIT ? "units" : "items", "perCraft", optional);
             }
         }
-        return perTickSnapshot(item, perTick, optional);
+        return perTickSnapshot(item, amount, optional);
     }
 
     private static StackSnapshot perTickSnapshot(ItemDescriptor item, double perTick, Boolean optional) {

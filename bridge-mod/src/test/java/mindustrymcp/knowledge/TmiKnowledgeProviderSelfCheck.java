@@ -302,6 +302,9 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
             new FakeItem("graphite-press", "block", Vars.content.block("graphite-press")),
             List.of(stack("graphite", 2d / 60d)),
             List.of(List.of(stack("coal", 1d / 60d, true))), 60d));
+        recipes.add(new FakeRecipe("building-cost",
+            new FakeItem("graphite-press", "block", Vars.content.block("graphite-press")),
+            58.5d, List.of(), List.of(List.of(stack("copper", 2d)), List.of(stack("lead", 3d))), "building"));
         recipes.add(recipe("unknown-output-mode",
             new FakeItem("copper-wall", "block", Vars.content.block("copper-wall")),
             List.of(stack("copper", 1d)), List.of(), 60d));
@@ -354,6 +357,22 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
             "GenericCrafter 每 craft 产量");
         check(Boolean.TRUE.equals(genericTime.inputs().get(0).optionalValue()),
             "TMI 直接暴露的可选输入没有保留");
+
+        Recipe buildingCost = findRecipe(provider.allRecipes(), "building-cost");
+        check(buildingCost.outputs().isEmpty() && buildingCost.inputs().isEmpty(),
+            "TMI building 条目不能伪造运行产物或运行输入");
+        check(buildingCost.buildCost().size() == 2, "TMI building 材料没有完整放入 buildCost");
+        assertQuantity(buildingCost.buildCost().get(0), "item:copper", 2d, "items", "perStructure",
+            "TMI Block.requirements 的原始铜建造成本");
+        assertQuantity(buildingCost.buildCost().get(1), "item:lead", 3d, "items", "perStructure",
+            "TMI Block.requirements 的原始铅建造成本");
+        check(buildingCost.craftTime() != null && buildingCost.craftTime().value() == 58.5d
+                && "unknown".equals(buildingCost.craftTime().unit())
+                && "perStructure".equals(buildingCost.craftTime().basis()),
+            "TMI building buildTime 被错误标成 GenericCrafter 生产 ticks");
+        check(buildingCost.craftTimeSeconds() == null, "TMI building buildTime 被换算成 craftTimeSeconds");
+        check(buildingCost.status() == Recipe.Status.CONDITIONAL && !buildingCost.conditions().isEmpty(),
+            "TMI building 建造记录没有保留条件状态");
 
         Recipe unknownTime = findRecipe(provider.allRecipes(), "same-output-a");
         check(unknownTime.craftTime() != null && "unknown".equals(unknownTime.craftTime().unit()),
@@ -409,7 +428,7 @@ public final class TmiKnowledgeProviderSelfCheck implements ApplicationListener 
         check(combinations.size() == 4, "材料组分支存在重复组合");
         System.out.println("TMI_NORMAL_FIXTURE_OK recipes=" + provider.allRecipes().size()
             + " sameOutputIds=2 genericTicks=true unknownTime=true optionalPreserved=true"
-            + " separatorProbability=true unknownOutputMode=true independentBranches=" + grouped.size()
+            + " separatorProbability=true unknownOutputMode=true buildingCost=true independentBranches=" + grouped.size()
             + " protectedGetRecipes=true");
     }
 
