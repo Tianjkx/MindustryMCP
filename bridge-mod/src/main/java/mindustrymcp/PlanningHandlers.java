@@ -564,6 +564,14 @@ public final class PlanningHandlers {
         return new FreshResult(current, List.copyOf(new TreeSet<>(reasons)));
     }
 
+    /** 供内部施工 RPC 复用同一份快照新鲜度校验；返回 null 表示当前快照可继续使用。 */
+    static Jval executionFreshnessFailure(BridgeDispatcher dispatcher, Jval params) {
+        BridgeDispatcher.SessionSnapshot session = currentSession(dispatcher);
+        if (!hasWorld(session)) return noWorldResponse(session);
+        FreshResult freshness = verifyFresh(params, session);
+        return freshness.stale() ? staleResponse(params, freshness) : null;
+    }
+
     private static Jval staleResponse(Jval params, FreshResult freshness) {
         Jval result = responseBase(freshness.current(), "STALE", freshness.staleReasons());
         result.put("requestedSnapshotRef", params.get("snapshotRef"));
