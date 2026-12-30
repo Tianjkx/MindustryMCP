@@ -236,7 +236,7 @@
         {
           "cardId": "BRG-02-01",
           "title": "L2 一致快照与格网求值内部桥接（只读）",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/brg-02-01-planning-bridge-plan.md",
           "dependsOn": [
             "CMP-04-01"
@@ -278,13 +278,36 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:470e509eb0addbe7f67e4f241dda99e092263f4dca10fa2acb589058db6c32c3",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-brg-02-01-planning-b-7609039c05b4ec98",
-            "branch": "t3/brg-02-01-planning-bridge"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "aa6ab8010f09085ad65c223ce5b44d8fdfe9c8cd",
+            "commits": [
+              "dfd87244205854441c48a41343483ba8dbb35e5b",
+              "aa6ab8010f09085ad65c223ce5b44d8fdfe9c8cd"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod check jar (BUILD SUCCESSFUL, planningHandlersSelfCheck OK)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "npm --prefix mcp-server run typecheck && build && test (37/37, bridgePlanningClient 6/6)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              },
+              {
+                "command": "node scripts/verify-l2-planning-bridge.mjs (L2_PLANNING_BRIDGE_OK, publicTools=84, worldWrites=0)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/brg-02-01-gate2.md",
+              "docs/plans/draft/brg-02-01-planning-bridge-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T08:22:29.196908Z",
-          "evidence": null,
           "blocker": null
         }
       ]
