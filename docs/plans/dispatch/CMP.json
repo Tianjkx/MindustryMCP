@@ -478,7 +478,7 @@
         {
           "cardId": "CMP-04-02",
           "title": "多目标生产网络与统一速率适配",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/cmp-04-02-production-network-plan.md",
           "dependsOn": [
             "CMP-04-01",
@@ -556,8 +556,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "mcp:launch:9f6505753b66cc74b410530979c84973d4003dce85beb14f624eb3f92b0aca97",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-cmp-04-02-production-1ce722c60de8bac7",
+            "branch": "t3/cmp-04-02-production-network"
+          },
+          "startedAt": "2026-12-30T10:15:33.264322Z",
           "evidence": null,
           "blocker": null
         }
