@@ -418,7 +418,7 @@
         {
           "cardId": "CMP-04-01",
           "title": "L2 内部规划合同（输入、快照、评价、择优与基准结构）",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/cmp-04-01-planning-contracts-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -433,8 +433,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "mcp:launch:2d3ba69f9929020b582e5a583f869d2d5e1d8d8a84c1fb5071f3c6628c62958f",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-cmp-04-01-planning-c-32b7f1e317305609",
+            "branch": "t3/cmp-04-01-planning-contracts"
+          },
+          "startedAt": "2026-12-30T07:33:53.684773Z",
           "evidence": null,
           "blocker": null
         }
