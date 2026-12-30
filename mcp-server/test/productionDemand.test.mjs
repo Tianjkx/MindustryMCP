@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { computeProductionDemand } from "../dist/cmp/productionDemand.js";
+import {
+  computeMultiTargetProductionDemand,
+  computeProductionDemand,
+} from "../dist/cmp/productionDemand.js";
 
 const itemOutput = (resourceId, value, basis = "perCraft") => ({
   resourceId,
@@ -237,4 +240,109 @@ test("输出排序与重复调用幂等，不受配方和输入数组顺序影�
   assert.equal(JSON.stringify(first), JSON.stringify(reordered));
   assert.deepEqual(first.branches.map((branch) => branch.id), ["branch-001", "branch-002"]);
   assert.deepEqual(first.branches[0].root.inputs.map((input) => input.resourceId), ["item:b", "item:z"]);
+});
+
+test("多目标分支合并共享上游需求后只计算一次上游工厂数", () => {
+  const result = computeMultiTargetProductionDemand({
+    targets: [
+      { id: "alloy", resourceId: "item:alloy", targetPerSecond: 0.1 },
+      { id: "wire", resourceId: "item:wire", targetPerSecond: 0.1 },
+    ],
+    recipes: [
+      {
+        id: "make-alloy",
+        craftTimeSeconds: 2,
+        inputs: [itemInput("item:copper", 1), { resourceId: "power", type: "power", value: 5, basis: "perSecond" }],
+        outputs: [itemOutput("item:alloy", 1)],
+      },
+      {
+        id: "make-wire",
+        craftTimeSeconds: 1,
+        inputs: [itemInput("item:copper", 1), { resourceId: "power", type: "power", value: 7, basis: "perSecond" }],
+        outputs: [itemOutput("item:wire", 1)],
+      },
+      {
+        id: "make-copper",
+        craftTimeSeconds: 1,
+        inputs: [],
+        outputs: [itemOutput("item:copper", 2)],
+      },
+    ],
+  });
+
+  assert.equal(result.status, "ok");
+  assert.equal(result.branches.length, 1);
+  const branch = result.branches[0];
+  const copper = branch.resources.find((resource) => resource.resourceId === "item:copper");
+  assert.equal(copper.requiredPerSecond, 1.5);
+  assert.equal(copper.factoryCount, 0.75);
+  assert.equal(copper.ceilCount, 1);
+  assert.equal(branch.resources.filter((resource) => resource.resourceId === "item:copper").length, 1);
+  assert.equal(branch.utilities.find((utility) => utility.type === "power").requiredPerSecond, 12);
+  assert.deepEqual(copper.targetIds, ["alloy", "wire"]);
+});
+
+test("多目标结果用稳定原因码区分条件、概率、互斥、循环、未知与截断", () => {
+  const conditional = computeMultiTargetProductionDemand({
+    targets: [{ id: "conditional", resourceId: "item:conditional", targetPerSecond: 1 }],
+    recipes: [{
+      id: "conditional-recipe",
+      craftTimeSeconds: 1,
+      status: "conditional",
+      conditions: ["环境条件未核实"],
+      inputs: [],
+      outputs: [itemOutput("item:conditional", 1)],
+    }],
+  });
+  assert.equal(conditional.branches[0].status, "unknown");
+  assert.ok(conditional.issues.some((issue) => issue.code === "CONDITIONAL_RECIPE" && issue.status === "conditional"));
+
+  const outputModes = computeMultiTargetProductionDemand({
+    targets: [
+      { id: "chance", resourceId: "item:chance", targetPerSecond: 1 },
+      { id: "exclusive", resourceId: "item:exclusive", targetPerSecond: 1 },
+    ],
+    recipes: [
+      { id: "chance-recipe", craftTimeSeconds: 1, inputs: [], outputs: [{ ...itemOutput("item:chance", 1), outputMode: "probabilistic", probability: 0.2 }] },
+      { id: "exclusive-recipe", craftTimeSeconds: 1, inputs: [], outputs: [{ ...itemOutput("item:exclusive", 1), outputMode: "exclusive", exclusiveGroup: "group-1" }] },
+    ],
+  });
+  assert.ok(outputModes.issues.some((issue) => issue.code === "PROBABILISTIC_OUTPUT" && issue.status === "probabilistic"));
+  assert.ok(outputModes.issues.some((issue) => issue.code === "EXCLUSIVE_OUTPUT" && issue.status === "exclusive"));
+
+  const truncated = computeMultiTargetProductionDemand({
+    targets: [{ id: "target", resourceId: "item:a", targetPerSecond: 1 }],
+    maxDepth: 0,
+    recipes: [{ id: "make-a", craftTimeSeconds: 1, inputs: [itemInput("item:b", 1)], outputs: [itemOutput("item:a", 1)] }],
+  });
+  assert.ok(truncated.issues.some((issue) => issue.code === "DEPTH_LIMIT_REACHED" && issue.status === "truncated"));
+
+  const unknown = computeMultiTargetProductionDemand({
+    targets: [{ id: "external", resourceId: "item:missing", targetPerSecond: 1 }],
+    recipes: [],
+  });
+  assert.ok(unknown.issues.some((issue) => issue.code === "UNKNOWN_PRODUCER" && issue.status === "unknown"));
+
+  const branchLimited = computeMultiTargetProductionDemand({
+    targets: [{ id: "alternatives", resourceId: "item:plate", targetPerSecond: 1 }],
+    maxBranches: 1,
+    recipes: [
+      { id: "plate-a", craftTimeSeconds: 1, inputs: [], outputs: [itemOutput("item:plate", 1)] },
+      { id: "plate-b", craftTimeSeconds: 2, inputs: [], outputs: [itemOutput("item:plate", 1)] },
+    ],
+  });
+  assert.equal(branchLimited.branchLimitReached, true);
+  assert.ok(branchLimited.issues.some((issue) => issue.code === "BRANCH_LIMIT_REACHED" && issue.status === "truncated"));
+});
+
+test("多目标共享图的循环保持 cycle 原因码", () => {
+  const result = computeMultiTargetProductionDemand({
+    targets: [{ id: "target", resourceId: "item:a", targetPerSecond: 1 }],
+    recipes: [
+      { id: "make-a", craftTimeSeconds: 1, inputs: [itemInput("item:b", 1)], outputs: [itemOutput("item:a", 1)] },
+      { id: "make-b", craftTimeSeconds: 1, inputs: [itemInput("item:a", 1)], outputs: [itemOutput("item:b", 1)] },
+    ],
+  });
+  assert.equal(result.status, "cycle");
+  assert.ok(result.issues.some((issue) => issue.code === "CYCLE_DETECTED" && issue.status === "cycle"));
 });
