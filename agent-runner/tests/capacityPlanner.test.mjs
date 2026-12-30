@@ -39,6 +39,25 @@ test("calculateDrillRate matches Mindustry v8 coal rate (~0.343 coal/s for 4/4 m
   assert.ok(Math.abs(half.itemsPerSec - full.itemsPerSec / 2) < 0.001);
 });
 
+test("calculateDrillRate keeps its public result shape and applies native liquid boost after dry rate", async () => {
+  const params = await loadGameParams(paramsDir);
+  const dry = calculateDrillRate(params, {
+    drillName: "pneumatic-drill",
+    itemName: "copper",
+  });
+  const boosted = calculateDrillRate(params, {
+    drillName: "pneumatic-drill",
+    itemName: "copper",
+    liquidBoosted: true,
+  });
+  assert.deepEqual(Object.keys(dry), [
+    "drill", "item", "coveredTiles", "maxTiles", "coverageRatio", "effectiveDrillTimeSec", "itemsPerSec", "boosted",
+  ]);
+  assert.equal(dry.boosted, false);
+  assert.equal(boosted.boosted, true);
+  assert.ok(boosted.itemsPerSec > dry.itemsPerSec);
+});
+
 test("calculateDrillRate rejects drill tier below ore hardness", async () => {
   const params = await loadGameParams(paramsDir);
   assert.throws(

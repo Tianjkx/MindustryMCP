@@ -18,6 +18,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@mindustrymcp/planning-core": "file:../planning-core",
     "@modelcontextprotocol/sdk": "^1.12.1",
     "zod": "^3.25.0"
   },

@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { calculateDryMiningRate } from "@mindustrymcp/planning-core";
 
 /** Mindustry 导出方块参数子集（来源于 MindustryAgent/knowledge/game-params/blocks.json）。 */
 export interface BlockParam {
@@ -87,9 +88,6 @@ export interface PowerFuelPlan {
   powerProducedTotalPerSec: number;
 }
 
-/** Mindustry 原版硬度对钻时间的惩罚系数：50 ticks / item.hardness = 0.833333s。 */
-const HARDNESS_DRILL_MULTIPLIER_SEC = 50 / 60;
-
 /**
  * 在 ContentHandlers 尚未导出发电机 itemDuration 前的 v8 (160.9) 原版回退值（单位：秒/件）。
  * Phase 2 扩展导出后会自动优先采用 BlockParam.itemDurationSeconds。
@@ -158,11 +156,14 @@ export function calculateDrillRate(
     throw new Error(`无效覆盖矿格数 ${coveredTiles}，合法范围 1..${maxTiles}`);
   }
 
-  const effectiveDrillTimeSec = drill.drillTimeSeconds + HARDNESS_DRILL_MULTIPLIER_SEC * item.hardness;
+  const baseTicks = drill.drillTimeSeconds * 60;
+  const effectiveDrillTimeSec = (baseTicks + 50 * item.hardness) / 60;
   // Mindustry 原版液体加速速度倍率为 liquidBoostIntensity^2
   const boostFactor =
     options.liquidBoosted && drill.liquidBoostIntensity ? drill.liquidBoostIntensity ** 2 : 1;
-  const itemsPerSec = (coveredTiles / effectiveDrillTimeSec) * boostFactor;
+  const dryRate = calculateDryMiningRate(coveredTiles, 1, baseTicks, 50, item.hardness);
+  if (dryRate === null) throw new Error(`方块 ${drill.name} 的干采速率参数无效`);
+  const itemsPerSec = dryRate * boostFactor;
 
   return {
     drill: drill.name,
