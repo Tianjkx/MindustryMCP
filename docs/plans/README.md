@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 53
+ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 53
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -53,6 +53,7 @@ ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | CMP | CMP-04-01 | L2 内部规划合同（输入、快照、评价、择优与基准结构） | DONE |  |
 | CMP | CMP-04-02 | 多目标生产网络与统一速率适配 | DONE |  |
 | CMP | CMP-04-03 | 矿簇钻位与空间候选组合 | DONE |  |
+| CMP | CMP-04-04 | L2 六策略联合有界求解器、fixtures 与 CLI | READY |  |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | DONE |  |

@@ -653,6 +653,83 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-04D",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/cmp-04-04-solver-cli-plan.md",
+      "reviewDoc": "docs/plans/cmp-04-04-gate2.md",
+      "goal": "L2 六策略联合有界求解器、Fixtures、CLI 与公平基准",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "3b558002f6f8b6cd20ac15c8d5accb1b263d01a1:docs/plans/cmp-04-04-gate2.md#cmp-04-04",
+        "approvedPlanBlob": "61cc50ecb9928a8aa1310f872838a09a356bdd68",
+        "approvals": [
+          {
+            "cardId": "CMP-04-04",
+            "writeSetDigest": "0a41a5e611adac0934b4611849f36140b1fb7cd0c612a527ab67c199c4eb787a"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "CMP-04-04",
+          "title": "L2 六策略联合有界求解器、fixtures 与 CLI",
+          "state": "OPEN",
+          "from": "docs/plans/draft/cmp-04-04-solver-cli-plan.md",
+          "dependsOn": [
+            "CMP-04-02",
+            "CMP-04-03",
+            "LOG-03-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/cli.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planningSolver.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-m1/01-copper-mine-to-core.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-m1/02-graphite-press.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-m1/03-silicon-smelter.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-m1/04-metaglass-shared-upstream.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/run-l2-planner.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
