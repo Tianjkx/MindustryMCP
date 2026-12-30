@@ -318,7 +318,7 @@
         {
           "cardId": "LOG-03-01",
           "title": "L2 采矿 Best-of 统一评价器与多线路有向物流候选",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/log-03-01-logistics-evaluator-plan.md",
           "dependsOn": [
             "BRG-02-01",
@@ -346,13 +346,26 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "mcp:launch:1a2893a7dae340acee3069e1ab8dc2d948f40471d5a560a0a7ec70bcdb1b7fa8",
-            "worktree": "C:/T3Worktrees/MindustryMCP/t3-log-03-01-logistics--67f1c008c11e79e1",
-            "branch": "t3/log-03-01-logistics-evaluator"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "f9ce4a65f689b6ddb5938a6220e0281e14c8c487",
+            "commits": [
+              "c43874bcf1bb550a7c38813d0bc749648b5286be",
+              "f9ce4a65f689b6ddb5938a6220e0281e14c8c487"
+            ],
+            "checks": [
+              {
+                "command": "npm --prefix mcp-server run typecheck && build && test (63/63, miningEvaluator 14/14, planningLogisticsCandidates 12/12)",
+                "exitCode": 0,
+                "ref": "main-verify"
+              }
+            ],
+            "docs": [
+              "docs/plans/log-03-01-gate2.md",
+              "docs/plans/draft/log-03-01-logistics-evaluator-plan.md"
+            ]
           },
-          "startedAt": "2026-12-30T09:16:33.215643Z",
-          "evidence": null,
           "blocker": null
         }
       ]
