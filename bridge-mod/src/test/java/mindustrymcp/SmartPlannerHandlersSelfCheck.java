@@ -218,6 +218,23 @@ public final class SmartPlannerHandlersSelfCheck {
                 && headOnEnvelope.confirmedFacts().stream()
                     .anyMatch(f -> "frontRotation".equals(f.id())),
                 "BELT_HEAD_ON 信封必须通过引用校验并包含 frontRotation 事实");
+
+            // 验证 Mindustry 160.9 全 false itemFilter 数组（核心/交叉器/路由器/桥/容器）不会被误判为拒收。
+            mindustry.type.Item copper = new mindustry.type.Item("selfcheck-copper");
+            mindustry.type.Item lead = new mindustry.type.Item("selfcheck-lead");
+            boolean[] allFalseFilter = new boolean[Math.max(copper.id, lead.id) + 1];
+            boolean[] copperOnlyFilter = new boolean[allFalseFilter.length];
+            copperOnlyFilter[copper.id] = true;
+            check(LogisticsInspector.staticFilterAcceptsAny(true, allFalseFilter, List.of(copper)),
+                "acceptsItems=true 且 itemFilter 全 false 的通用物流/核心方块必须视为静态可接收");
+            check(LogisticsInspector.staticFilterAcceptsAny(true, null, List.of(lead)),
+                "acceptsItems=true 且 itemFilter=null 的方块必须视为静态可接收");
+            check(LogisticsInspector.staticFilterAcceptsAny(true, copperOnlyFilter, List.of(copper)),
+                "带静态白名单的方块遇到匹配物品必须判定为可接收");
+            check(!LogisticsInspector.staticFilterAcceptsAny(true, copperOnlyFilter, List.of(lead)),
+                "带静态白名单的方块遇到不匹配物品必须判定为拒收");
+            check(!LogisticsInspector.staticFilterAcceptsAny(false, allFalseFilter, List.of(copper)),
+                "acceptsItems=false 的墙体等方块必须判定为拒收");
         } finally {
             mindustry.Vars.content = previousContent;
         }

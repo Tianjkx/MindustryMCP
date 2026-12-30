@@ -835,10 +835,29 @@ public final class LogisticsInspector {
             // 同向串联和合法转弯/侧向汇入均可达；仅反向对顶由调用方单独诊断。
             return true;
         }
-        if (receiver.block.itemFilter == null) return true;
+        return staticFilterAcceptsAny(receiver.block.acceptsItems, receiver.block.itemFilter, items);
+    }
+
+    /**
+     * 判定接收端静态物品契约：在 Mindustry 160.9 中，核心、交叉器、路由器、桥梁与容器等
+     * 通用物流/存储方块的 itemFilter 为全 false 数组（并非 null），仅带消费配方的方块才会置 true；
+     * 因此仅当 itemFilter 至少存在一个 true 项时才视为静态物品白名单过滤。
+     */
+    static boolean staticFilterAcceptsAny(boolean acceptsItems, boolean[] itemFilter, List<Item> items) {
+        if (!acceptsItems || items.isEmpty()) return false;
+        if (itemFilter == null) return true;
+        boolean hasWhitelist = false;
+        for (boolean allowed : itemFilter) {
+            if (allowed) {
+                hasWhitelist = true;
+                break;
+            }
+        }
+        if (!hasWhitelist) return true;
         for (Item item : items) {
-            if (item != null && item.id >= 0 && item.id < receiver.block.itemFilter.length
-                && receiver.block.itemFilter[item.id]) return true;
+            if (item != null && item.id >= 0 && item.id < itemFilter.length && itemFilter[item.id]) {
+                return true;
+            }
         }
         return false;
     }
