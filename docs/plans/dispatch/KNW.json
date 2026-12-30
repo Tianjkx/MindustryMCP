@@ -481,7 +481,7 @@
         {
           "cardId": "KNW-03-01",
           "title": "L2 知识配方时间、星球范围与不确定性语义保真",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/knw-03-01-tmi-fidelity-plan.md",
           "dependsOn": [
             "KNW-02-03"
@@ -513,8 +513,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "mcp:launch:1a10724dfdee5eea5529601b76f1fc21538e5db46e7ac5c97e724e34f363cc98",
+            "worktree": "C:/T3Worktrees/MindustryMCP/t3-knw-03-01-tmi-fideli-b304934ece5ce096",
+            "branch": "t3/knw-03-01-tmi-fidelity"
+          },
+          "startedAt": "2026-12-30T08:22:30.618742Z",
           "evidence": null,
           "blocker": null
         }
