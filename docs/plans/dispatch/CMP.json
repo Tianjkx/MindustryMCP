@@ -396,6 +396,49 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-04",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/cmp-04-01-planning-contracts-plan.md",
+      "reviewDoc": "docs/plans/cmp-04-01-gate2.md",
+      "goal": "L2 内部规划合同（首片单矿种干采与 Best-of 合同基座）",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "1938eccdfbb28b0c3ef7239f6b4e5f1721d15bdb:docs/plans/cmp-04-01-gate2.md#cmp-04-01",
+        "approvedPlanBlob": "39eae8dd7eab3d3d3c8a0603947df7f15ed79883",
+        "approvals": [
+          {
+            "cardId": "CMP-04-01",
+            "writeSetDigest": "8c18297d6cb7bc0e1de83b749668f98759da35a3146eb70dc76d1695066dca92"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "CMP-04-01",
+          "title": "L2 内部规划合同（输入、快照、评价、择优与基准结构）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/cmp-04-01-planning-contracts-plan.md",
+          "dependsOn": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/contracts.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planningContracts.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
