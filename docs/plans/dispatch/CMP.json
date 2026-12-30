@@ -456,6 +456,159 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-04B",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/cmp-04-02-production-network-plan.md",
+      "reviewDoc": "docs/plans/cmp-04-02-gate2.md",
+      "goal": "多目标生产网络与统一速率适配（planning-core 极简零依赖共享包）",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "e9edffbe5028b3ac02ba036ce2aa5f84698d3280:docs/plans/cmp-04-02-gate2.md#cmp-04-02",
+        "approvedPlanBlob": "5878d095f7db5caac49761a0bc87775fa8930e26",
+        "approvals": [
+          {
+            "cardId": "CMP-04-02",
+            "writeSetDigest": "62de299e2d830eb1900b03e8e54a23fb474af875c69682f10c1f001c9293fdbe"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "CMP-04-02",
+          "title": "多目标生产网络与统一速率适配",
+          "state": "OPEN",
+          "from": "docs/plans/draft/cmp-04-02-production-network-plan.md",
+          "dependsOn": [
+            "CMP-04-01",
+            "KNW-03-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "planning-core/package.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "planning-core/src/index.js",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "planning-core/src/index.d.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "planning-core/test/rateSpec.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/package.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/package-lock.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/package.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/package-lock.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/cmp/productionDemand.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/productionDemand.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/knowledgeProjection.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/knowledgeProjection.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/capacityPlanner.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/tests/capacityPlanner.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-04C",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/cmp-04-03-spatial-candidates-plan.md",
+      "reviewDoc": "docs/plans/cmp-04-03-gate2.md",
+      "goal": "矿簇钻位与空间候选组合（Serpulo 干采首片）",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "e9edffbe5028b3ac02ba036ce2aa5f84698d3280:docs/plans/cmp-04-03-gate2.md#cmp-04-03",
+        "approvedPlanBlob": "e365c260a1687723c04c98215216ddcd9c455665",
+        "approvals": [
+          {
+            "cardId": "CMP-04-03",
+            "writeSetDigest": "a853e840ddf54e929b76a0652ed0d2d8d4d7e119f0d2fe4404e87dffff7499fe"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "CMP-04-03",
+          "title": "矿簇钻位与空间候选组合",
+          "state": "OPEN",
+          "from": "docs/plans/draft/cmp-04-03-spatial-candidates-plan.md",
+          "dependsOn": [
+            "BRG-02-01",
+            "LOG-02-01",
+            "LOG-03-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/spatialCandidates.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planningSpatialCandidates.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
