@@ -214,6 +214,76 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BRG-02",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/brg-02-01-planning-bridge-plan.md",
+      "reviewDoc": "docs/plans/brg-02-01-gate2.md",
+      "goal": "L2 一致只读快照与内部格网求值桥接",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "660a2d343784ad831f19dd089e90f4156e1bca43:docs/plans/brg-02-01-gate2.md#brg-02-01",
+        "approvedPlanBlob": "cfaa74798e0ef334c2e49542c03da55ef4446026",
+        "approvals": [
+          {
+            "cardId": "BRG-02-01",
+            "writeSetDigest": "01ed9307b308a005c8b9305d68c44ef5b6a4b566e3cbb9ba2c916ab1f7993e71"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BRG-02-01",
+          "title": "L2 一致快照与格网求值内部桥接（只读）",
+          "state": "OPEN",
+          "from": "docs/plans/draft/brg-02-01-planning-bridge-plan.md",
+          "dependsOn": [
+            "CMP-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlanningHandlersSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/build.gradle.kts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/bridgePlanningClient.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/bridgePlanningClient.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-l2-planning-bridge.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

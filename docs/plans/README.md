@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 48
+ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 48
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -40,6 +40,7 @@ ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | DONE |  |
 | BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
+| BRG | BRG-02-01 | L2 一致快照与格网求值内部桥接（只读） | READY |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |
@@ -60,6 +61,7 @@ ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | KNW | KNW-02-01 | 只读调研 TooManyItems v8 API 生命周期与替代配方结构 | DONE |  |
 | KNW | KNW-02-02 | 实现 TmiKnowledgeProvider（纯运行时 API，禁 UI/OCR） | DONE |  |
 | KNW | KNW-02-03 | 5 类 TMI 兼容性回归测试与安全降级验证 | DONE |  |
+| KNW | KNW-03-01 | L2 知识配方时间、星球范围与不确定性语义保真 | READY |  |
 | LIC | LIC-01-01 | 盘点 npm/gradle 锁定版本与传递依赖许可证树并更新 THIRD_PARTY_NOTICES.md | DONE |  |
 | LIC | LIC-01-02 | 补齐 9 个社区参考仓固定 commit SHA 与许可证原文核查记录 | DONE |  |
 | LIC | LIC-01-03 | 核查 schematics-library 来源并制定合法获取或本地重建指南 | DONE |  |

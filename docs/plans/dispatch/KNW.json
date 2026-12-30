@@ -459,6 +459,66 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "KNW-03",
+      "subsetId": "KNW-TMI",
+      "planDoc": "docs/plans/draft/knw-03-01-tmi-fidelity-plan.md",
+      "reviewDoc": "docs/plans/knw-03-01-gate2.md",
+      "goal": "知识配方时间、星球范围与不确定性语义保真",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "660a2d343784ad831f19dd089e90f4156e1bca43:docs/plans/knw-03-01-gate2.md#knw-03-01",
+        "approvedPlanBlob": "20a97b79811037e85f334f4a0647eb6991caa59c",
+        "approvals": [
+          {
+            "cardId": "KNW-03-01",
+            "writeSetDigest": "548b65e87504f3ba8d0c1f230517a68be1270e5f8e40cc693285fbfb62a83477"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "KNW-03-01",
+          "title": "L2 知识配方时间、星球范围与不确定性语义保真",
+          "state": "OPEN",
+          "from": "docs/plans/draft/knw-03-01-tmi-fidelity-plan.md",
+          "dependsOn": [
+            "KNW-02-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/Recipe.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/VanillaKnowledgeProvider.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/TmiKnowledgeProvider.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/knowledge/TmiKnowledgeProviderSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-knowledge-contract.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
