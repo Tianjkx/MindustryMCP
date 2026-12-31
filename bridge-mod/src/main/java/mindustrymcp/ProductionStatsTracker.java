@@ -8,10 +8,12 @@ import mindustry.game.Teams;
 import mindustry.gen.Building;
 import mindustry.type.Item;
 import mindustry.world.blocks.storage.CoreBlock;
+import mindustry.world.modules.ItemModule;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,20 +28,64 @@ public final class ProductionStatsTracker {
     public static final int SNAPSHOT_CAPACITY = MAX_WINDOW_TICKS / SAMPLE_INTERVAL_TICKS + 1;
 
     private static final String MEASURED_OUTPUT_REASON =
-        "当前桥接层没有可用的逐次精确产出计数；建筑进度、库存差值与配方速率都不能替代实测产出。";
+        "全图抽样没有逐件归属证据；建筑进度、核心库存差值与配方速率都不能替代实测产出。";
 
     private final Snapshot[] entries = new Snapshot[SNAPSHOT_CAPACITY];
     private int nextIndex;
     private int size;
     private String currentWorldSessionId = "";
-    private Long lastSampleTick;
+    private Double lastSampleTick;
+    private IndustrialLineMeter meter;
+    private long meterSequence;
 
     /** 切换世界会话时清空所有旧窗口数据。 */
     public synchronized void onWorldSessionChanged(String newSessionId) {
         String normalized = newSessionId == null ? "" : newSessionId;
         if (currentWorldSessionId.equals(normalized)) return;
+        reset(normalized);
+    }
+
+    /** 加载去抖可能复用会话 ID，但重载前的观测仍必须失效。 */
+    synchronized void reset(String sessionId) {
         clearSamples();
-        currentWorldSessionId = normalized;
+        meter = null;
+        currentWorldSessionId = sessionId == null ? "" : sessionId;
+    }
+
+    synchronized Jval lineMeter(BridgeDispatcher dispatcher, Jval params, String action) {
+        onWorldSessionChanged(dispatcher.getSessionSnapshot().worldSessionId());
+        Jval sessionId = params.isObject() ? params.get("worldSessionId") : null;
+        if (sessionId == null || !sessionId.isString() || !currentWorldSessionId.equals(sessionId.asString())) {
+            throw new BridgeDispatcher.BridgeException("WORLD_SESSION_CHANGED", "必须指定当前世界会话");
+        }
+        if ("start".equals(action)) {
+            IndustrialLineMeter.Scope scope = IndustrialLineMeter.Scope.parse(params);
+            if (meter == null) {
+                meter = new IndustrialLineMeter(scope, Long.toString(++meterSequence), dispatcher);
+            } else if (!scope.equals(meter.scope())) {
+                throw new BridgeDispatcher.BridgeException("METER_BUSY", "已有观测，请先按原标识取回并停止");
+            }
+        } else {
+            Jval id = params.get("meterId");
+            if (meter == null || id == null || !id.isString() || !meter.id().equals(id.asString())) {
+                throw new BridgeDispatcher.BridgeException("METER_NOT_FOUND", "当前会话没有该产线观测");
+            }
+        }
+        Jval result = meter.report();
+        if ("stop".equals(action)) {
+            meter = null;
+            result.put("stopped", true);
+        }
+        return result;
+    }
+
+    synchronized void afterGameUpdate(BridgeDispatcher dispatcher) {
+        onWorldSessionChanged(dispatcher.getSessionSnapshot().worldSessionId());
+        if (meter != null) meter.sample(dispatcher);
+    }
+
+    synchronized void invalidateMeter(String reason, Building building, Item item) {
+        if (meter != null) meter.onEvent(reason, building, item);
     }
 
     /** 在 Arc 主线程按游戏模拟 tick 采样；暂停或未达到间隔时不推进窗口。 */
@@ -53,8 +99,8 @@ public final class ProductionStatsTracker {
             return false;
         }
 
-        long tick = (long) Vars.state.tick;
-        if (tick < 0L) return false;
+        double tick = Vars.state.tick;
+        if (!Double.isFinite(tick) || tick < 0d) return false;
         if (lastSampleTick != null && tick < lastSampleTick) clearSamples();
         if (lastSampleTick != null && tick - lastSampleTick < SAMPLE_INTERVAL_TICKS) return false;
 
@@ -86,6 +132,8 @@ public final class ProductionStatsTracker {
         window.put("requestedTicks", windowTicks);
         window.put("currentTick", currentTick == null ? Jval.NULL : Jval.valueOf(currentTick));
         window.put("sampleCount", ordered.size());
+        window.put("sampling", "periodic_estimate");
+        window.put("exactBoundaries", false);
 
         if (ordered.isEmpty()) {
             window.put("startTick", Jval.NULL);
@@ -101,11 +149,10 @@ public final class ProductionStatsTracker {
             return result;
         }
 
-        long latestTick = ordered.get(ordered.size() - 1).tick();
-        long cutoffTick = latestTick - windowTicks;
+        double cutoffTick = ordered.get(ordered.size() - 1).rawTick() - windowTicks;
         int startIndex = 0;
         for (int i = 1; i < ordered.size(); i++) {
-            if (ordered.get(i).tick() <= cutoffTick) startIndex = i;
+            if (ordered.get(i).rawTick() <= cutoffTick) startIndex = i;
             else break;
         }
         List<Snapshot> selected = new ArrayList<>(ordered.subList(startIndex, ordered.size()));
@@ -116,6 +163,8 @@ public final class ProductionStatsTracker {
         window.put("endTick", last.tick());
         window.put("elapsedTicks", elapsedTicks);
         window.put("sampleCount", selected.size());
+        window.put("rawStartGameTick", Jval.valueOf(first.rawTick()));
+        window.put("rawEndGameTick", Jval.valueOf(last.rawTick()));
         result.put("window", window);
 
         if (selected.size() < 2 || elapsedTicks <= 0L) {
@@ -130,34 +179,37 @@ public final class ProductionStatsTracker {
 
         result.put("available", true);
         result.put("reason", Jval.NULL);
-        RateWindow theoretical = averageRates(selected, true, elapsedTicks);
-        RateWindow estimated = averageRates(selected, false, elapsedTicks);
+        double rawElapsed = last.rawTick() - first.rawTick();
+        RateWindow theoretical = averageRates(selected, true, rawElapsed);
+        RateWindow estimated = averageRates(selected, false, rawElapsed);
         result.put("theoreticalRate", rateJson(
             theoretical,
-            "每种已核实配方的产出量 × 60 / craftTimeTicks，并按采样窗口内模拟 tick 加权平均。"
+            "配方使用每次产量×60/周期或每 tick 产量×60，普通钻头使用主导矿格数×60/原生开采周期。按抽样间隔加权。"
         ));
         result.put("efficiencyEstimatedRate", rateJson(
             estimated,
-            "理论配方速率 × 对应采样时刻的引擎 efficiency，并按模拟 tick 加权平均。"
+            "使用采样时刻的效率和钻头运行修正，按实际采样间隔加权。周期抽样可能漏掉帧间变化，不能用于精确三窗验收。"
         ));
         result.put("measuredOutput", unavailableMeasuredOutput());
         result.put("inventoryNetDelta", inventoryDelta(first, last));
         return result;
     }
 
-    private Snapshot capture(long tick) {
+    private Snapshot capture(double tick) {
         Map<String, Long> coreItems = new TreeMap<>();
         int coreCount = 0;
         if (Vars.state != null && Vars.state.teams != null) {
             // 使用 TeamData.buildings 而非 Groups.build，并保持全阵营核心汇总语义不变。
             IntSet seenIds = new IntSet();
+            Set<ItemModule> pools = Collections.newSetFromMap(new IdentityHashMap<>());
             for (Team team : Team.all) {
-                Teams.TeamData teamData = Vars.state.teams.get(team);
+                Teams.TeamData teamData = Vars.state.teams.getOrNull(team);
                 if (teamData == null || teamData.buildings == null) continue;
                 for (Building building : teamData.buildings) {
                     if (building == null || !seenIds.add(building.id)) continue;
                     if (!(building instanceof CoreBlock.CoreBuild core) || core.items == null) continue;
                     coreCount++;
+                    if (!pools.add(core.items)) continue;
                     core.items.each((Item item, int amount) -> {
                         if (item != null && amount != 0) coreItems.merge(item.name, (long) amount, Long::sum);
                     });
@@ -177,8 +229,7 @@ public final class ProductionStatsTracker {
                 unresolvedFactoryCount++;
                 continue;
             }
-            if (!rates.isArray()) continue;
-            if (rates.asArray().size == 0 && "drill".equals(JsonUtil.getString(factory, "factoryKind", ""))) {
+            if (!rates.isArray() || rates.asArray().size == 0) {
                 unresolvedFactoryCount++;
                 continue;
             }
@@ -203,6 +254,7 @@ public final class ProductionStatsTracker {
         }
 
         return new Snapshot(
+            (long) tick,
             tick,
             coreItems,
             coreCount,
@@ -214,7 +266,7 @@ public final class ProductionStatsTracker {
         );
     }
 
-    private RateWindow averageRates(List<Snapshot> samples, boolean theoretical, long elapsedTicks) {
+    private RateWindow averageRates(List<Snapshot> samples, boolean theoretical, double elapsedTicks) {
         Map<ResourceKey, Double> weightedTotals = new TreeMap<>();
         Set<ResourceKey> unknown = new TreeSet<>();
         int unresolvedFactoryCount = 0;
@@ -225,7 +277,7 @@ public final class ProductionStatsTracker {
         for (int i = 1; i < samples.size(); i++) {
             Snapshot previous = samples.get(i - 1);
             Snapshot current = samples.get(i);
-            long segmentTicks = current.tick() - previous.tick();
+            double segmentTicks = current.rawTick() - previous.rawTick();
             if (segmentTicks <= 0L) continue;
 
             Map<ResourceKey, Double> previousRates = theoretical
@@ -393,6 +445,7 @@ public final class ProductionStatsTracker {
 
     private record Snapshot(
         long tick,
+        double rawTick,
         Map<String, Long> coreItems,
         int coreCount,
         Map<ResourceKey, Double> theoreticalRates,

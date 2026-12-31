@@ -79,6 +79,12 @@ public class MindustryMcpPlugin extends Plugin {
                 ProductionStatsHandlers.recordSample(dispatcher);
             }
         });
+        // v160.9 的 Trigger.update 在 tick 和实体推进之前；精确计量只在推进完成后读取同帧状态。
+        Events.run(EventType.Trigger.afterGameUpdate, () -> {
+            if (!worldLoadInProgress && !resetInvalidatedForPendingLoad) {
+                ProductionStatsHandlers.afterGameUpdate(dispatcher);
+            }
+        });
         Events.on(EventType.WorldLoadBeginEvent.class, e -> {
             long now = System.nanoTime();
             boolean resetAlreadyInvalidated = resetInvalidatedForPendingLoad
