@@ -47,6 +47,56 @@ type Site = MiningClusterView["drillSites"][number];
 type Tile = MiningClusterView["tiles"][number];
 type WholeObjective = Extract<MiningObjective, { kind: "whole_cluster" }>;
 
+// 按快照中可往返的十进制值解释原生参数和容量。分数只在本次计算中使用，不写入回包。
+type Fraction = { n: bigint; d: bigint };
+type DrillSupply = { supplyRate: number; exact: Fraction };
+const zero: Fraction = { n: 0n, d: 1n };
+
+function decimal(value: number): Fraction {
+  if (Number.isSafeInteger(value)) return { n: BigInt(value), d: 1n };
+  const [mantissa, exponent = "0"] = String(value).split("e");
+  const [whole, digits = ""] = mantissa.split(".");
+  const n = BigInt(whole + digits);
+  const scale = digits.length - Number(exponent);
+  return scale > 0 ? { n, d: 10n ** BigInt(scale) } : { n: n * 10n ** BigInt(-scale), d: 1n };
+}
+
+function add(a: Fraction, b: Fraction): Fraction {
+  if (a.d === b.d) return { n: a.n + b.n, d: a.d };
+  // 取分母的最小公倍数，重复累加同类钻头时分母不会逐次相乘。
+  let x = a.d, y = b.d;
+  while (y) [x, y] = [y, x % y];
+  const left = b.d / x, right = a.d / x;
+  return { n: a.n * left + b.n * right, d: a.d * left };
+}
+
+function compare(a: Fraction, b: Fraction): number {
+  const diff = a.n * b.d - b.n * a.d;
+  return diff < 0n ? -1 : diff > 0n ? 1 : 0;
+}
+
+function exactDryRate(native: NonNullable<Site["native"]>): Fraction {
+  const multiplier = decimal(native.nativeMultiplier);
+  const penalty = decimal(native.hardnessTicksPerHardness);
+  // 硬度和格数已经与每个有效格的整数证据核对。
+  const ticks = add(decimal(native.baseTicks), { n: penalty.n * BigInt(native.hardness), d: penalty.d });
+  const cellsPerSecond = BigInt(INDUSTRIAL_ACCEPTANCE.ticksPerSecond * native.effectiveOreCount);
+  return { n: cellsPerSecond * multiplier.n * ticks.d, d: multiplier.d * ticks.n };
+}
+
+function displayRate({ n, d }: Fraction): number {
+  if (n <= Number.MAX_SAFE_INTEGER && d <= Number.MAX_SAFE_INTEGER) return Number(n) / Number(d);
+  // 大分子和大分母分别转浮点可能双重舍入或同时溢出。对商只做一次二进制舍入，正中取偶。
+  const gap = n.toString(2).length - d.toString(2).length;
+  const below = gap >= 0 ? n < (d << BigInt(gap)) : (n << BigInt(-gap)) < d;
+  const shift = Math.max(-1074, gap - (below ? 1 : 0) - 52);
+  const numerator = n << BigInt(Math.max(0, -shift));
+  const denominator = d << BigInt(Math.max(0, shift));
+  const q = numerator / denominator, twiceRemainder = 2n * (numerator % denominator);
+  const roundUp = twiceRemainder > denominator || (twiceRemainder === denominator && q % 2n !== 0n);
+  return Number(roundUp ? q + 1n : q) * 2 ** shift;
+}
+
 /** 先核整幅矩形，再从种子扩展。扫到视图外不能认作空地，只有超出真实世界才停止。 */
 function clusterTiles(objective: MiningObjective, view: MiningClusterView) {
   const { worldWidth, worldHeight, bounds: b } = view;
@@ -84,6 +134,7 @@ function clusterTiles(objective: MiningObjective, view: MiningClusterView) {
 function prepareCluster(objective: MiningObjective, input: MiningClusterView, assigned: readonly string[]) {
   const view = viewSchema.parse(input);
   const { tiles, isOre, cluster, oreTiles } = clusterTiles(objective, view);
+  const drillSupplies = new Map<string, DrillSupply>();
   const occupied = new Set<string>();
   const sites = new Map(view.drillSites.map((d) => [d.drillId, d]));
   for (const id of assigned) {
@@ -124,6 +175,7 @@ function prepareCluster(objective: MiningObjective, input: MiningClusterView, as
     const supplyRate = calculateDryMiningRate(effectiveOreTiles.length, native.nativeMultiplier,
       native.baseTicks, native.hardnessTicksPerHardness, native.hardness);
     if (supplyRate === null || supplyRate <= 0) return reject("MINING_RATE_UNKNOWN", "unknown");
+    drillSupplies.set(drillId, { supplyRate, exact: exactDryRate(native) });
     return { drillId, drillBlockId, position: { x: drill.x, y: drill.y }, footprint, effectiveOreTiles,
       supplyRate, evidenceRef: native.evidenceRef };
   }
@@ -134,12 +186,12 @@ function prepareCluster(objective: MiningObjective, input: MiningClusterView, as
     if ("reasonCode" in result) rejectedDrills.push(result);
     else eligibleDrills.push(result);
   }
-  return { freezeId: view.freezeId, oreTiles, eligibleDrills, rejectedDrills };
+  return { cluster: { freezeId: view.freezeId, oreTiles, eligibleDrills, rejectedDrills }, drillSupplies };
 }
 
 /** 筛钻可独立用于定额、供厂和整矿。已分给其他用途的实体和重叠钻位都不再参与。 */
 export function selectMiningCluster(request: MiningObjectiveRequest, view: MiningClusterView, assignedDrillIds: readonly string[] = []) {
-  return prepareCluster(resolveMiningObjective(request), view, assignedIds.parse(assignedDrillIds));
+  return prepareCluster(resolveMiningObjective(request), view, assignedIds.parse(assignedDrillIds)).cluster;
 }
 
 export type MiningCluster = ReturnType<typeof selectMiningCluster>;
@@ -191,7 +243,7 @@ type Status = z.infer<typeof PhysicalFeasibilitySchema>;
 
 /** 同一物料同一池的整窗上界。未证消费不抵扣，有限期余量也不能证明长期持续接收。 */
 function inventoryWindow(mode: "exact" | "frame", pool: Core, planned: WholeClusterCandidate["plannedInbound"],
-  supplyRate: number | null) {
+  supplyRate: Fraction | null) {
   const { warmupTicks, windowCount, windowTicks, ticksPerSecond } = INDUSTRIAL_ACCEPTANCE;
   const requiredTicks = warmupTicks + windowCount * windowTicks + (mode === "frame" ? (windowCount + 1) * 6 : 0);
   const { storageCapacity, existingInbound: existing } = pool;
@@ -202,7 +254,8 @@ function inventoryWindow(mode: "exact" | "frame", pool: Core, planned: WholeClus
   if (remaining !== null && remaining <= 0) return result("invalid", "CORE_FULL");
   if (!planned || !existing || planned.coveredTicks < requiredTicks || existing.coveredTicks < requiredTicks
     || remaining === null || supplyRate === null) return result("unknown", "INVENTORY_WINDOW_UNKNOWN");
-  if (planned.upperBound < Math.ceil(supplyRate * (requiredTicks / ticksPerSecond))) {
+  // 件数上界是整数，交叉相乘等价于先按整窗向上取整，不对单钻或秒数提前舍入。
+  if (BigInt(planned.upperBound) * supplyRate.d * BigInt(ticksPerSecond) < supplyRate.n * BigInt(requiredTicks)) {
     return result("invalid", "INBOUND_BOUND_INCONSISTENT");
   }
   const total = planned.upperBound + existing.upperBound;
@@ -210,7 +263,7 @@ function inventoryWindow(mode: "exact" | "frame", pool: Core, planned: WholeClus
   return total < remaining ? result("valid", null, total) : result("invalid", "INVENTORY_MARGIN_INSUFFICIENT", total);
 }
 
-function checkTransport(c: WholeClusterCandidate, pool: Core, supplies: Map<string, number>, issues: Issues) {
+function checkTransport(c: WholeClusterCandidate, pool: Core, supplies: Map<string, DrillSupply>, total: Fraction, issues: Issues) {
   const proof = c.transport;
   if (!proof) {
     issues.unknown.add("CAPACITY_UNKNOWN");
@@ -224,20 +277,20 @@ function checkTransport(c: WholeClusterCandidate, pool: Core, supplies: Map<stri
     issues.invalid.add("DELIVERY_MISMATCH");
     return;
   }
-  const check = (load: number, limit: Core["capacity"]) => {
+  const check = (load: Fraction, limit: Core["capacity"]) => {
     if (!limit) issues.unknown.add("CORE_RECEIVE_UNKNOWN");
-    else if (load > limit.nominalRate - limit.reservedRate) issues.invalid.add("DESTINATION_CAPACITY_EXCEEDED");
+    else if (compare(add(load, decimal(limit.reservedRate)), decimal(limit.nominalRate)) > 0) {
+      issues.invalid.add("DESTINATION_CAPACITY_EXCEEDED");
+    }
   };
-  const byPort = new Map<string, number>();
-  let total = 0;
+  const byPort = new Map<string, Fraction>();
   for (const { drillId, receivePortId, deliveredRate } of [...sources].sort((a, b) => byId(a.drillId, b.drillId))) {
     const supply = supplies.get(drillId);
     if (supply === undefined) continue;
     // 对比限流前整钻干采供给，不能以总送达量或各钻都分到正数代替。
     if (deliveredRate.state !== "known") issues.unknown.add(deliveredRate.reasonCodes[0]);
-    else if (deliveredRate.value !== supply) issues.invalid.add("FULL_SUPPLY_MISMATCH");
-    byPort.set(receivePortId, (byPort.get(receivePortId) ?? 0) + supply);
-    total += supply;
+    else if (deliveredRate.value !== supply.supplyRate) issues.invalid.add("FULL_SUPPLY_MISMATCH");
+    byPort.set(receivePortId, add(byPort.get(receivePortId) ?? zero, supply.exact));
   }
   for (const [id, load] of byPort) {
     const port = pool.receivePorts.find((p) => p.receivePortId === id);
@@ -287,9 +340,11 @@ export interface WholeClusterRankKey {
   cost: number;
 }
 
-function compareWhole(a: WholeClusterRankKey, b: WholeClusterRankKey): number {
-  return b.fullSupplyRate - a.fullSupplyRate || b.coveredOreTiles - a.coveredOreTiles
-    || a.cost - b.cost || byId(a.candidateId, b.candidateId);
+type ScoredCandidate = { key: WholeClusterRankKey; exact: Fraction };
+
+function compareWhole(a: ScoredCandidate, b: ScoredCandidate): number {
+  return compare(b.exact, a.exact) || b.key.coveredOreTiles - a.key.coveredOreTiles
+    || a.key.cost - b.key.cost || byId(a.key.candidateId, b.key.candidateId);
 }
 
 /** 一次只处理一个目标、冻结和预算。仅返回已证候选及限制原因，不把搜索终态当作全局最优或施工许可。 */
@@ -297,14 +352,14 @@ export function rankWholeClusterCandidates(request: WholeClusterRequest, view: M
   const objective = resolveMiningObjective(request);
   if (objective.kind !== "whole_cluster") throw new RangeError("定额与整矿不能混榜");
   const { core, candidates, assignedDrillIds, search, reservations } = roundSchema.parse(input);
-  const cluster = prepareCluster(objective, view, assignedDrillIds);
+  const { cluster, drillSupplies } = prepareCluster(objective, view, assignedDrillIds);
   if (core.snapshotId !== objective.snapshotRef.snapshotId || core.freezeId !== cluster.freezeId
     || core.coreFacilityId !== objective.coreFacilityId || core.resourceId !== objective.resourceId) {
     throw new RangeError("核心库存与采矿目标或冻结不符");
   }
   const eligible = new Map(cluster.eligibleDrills.map((d) => [d.drillId, d]));
   const rejected = new Map(cluster.rejectedDrills.map((d) => [d.drillId, d]));
-  const ranked: WholeClusterRankKey[] = [];
+  const scored: ScoredCandidate[] = [];
   const evaluations = candidates.map((c) => {
     const { candidateId } = c;
     const issues: Issues = { invalid: new Set(), unknown: new Set() };
@@ -313,7 +368,7 @@ export function rankWholeClusterCandidates(request: WholeClusterRequest, view: M
     }
     if (c.legality?.status === "invalid") issues.invalid.add("ILLEGAL_LAYOUT");
     else if (c.legality?.status !== "valid") issues.unknown.add("PLACEMENT_UNKNOWN");
-    const supplies = new Map<string, number>();
+    const supplies = new Map<string, DrillSupply>();
     const covered = new Set<string>(), occupied = new Set<string>();
     for (const id of [...c.drillIds].sort(byId)) {
       const drill = eligible.get(id);
@@ -323,7 +378,7 @@ export function rankWholeClusterCandidates(request: WholeClusterRequest, view: M
         continue;
       }
       if (supplies.has(id)) issues.invalid.add("DUPLICATE_SOURCE");
-      supplies.set(id, drill.supplyRate);
+      supplies.set(id, drillSupplies.get(id)!);
       for (const tile of drill.footprint) {
         if (occupied.has(key(tile))) issues.invalid.add("SPATIAL_CONFLICT");
         occupied.add(key(tile));
@@ -334,12 +389,13 @@ export function rankWholeClusterCandidates(request: WholeClusterRequest, view: M
     if (c.additionalFootprintTiles !== null && occupied.size > c.additionalFootprintTiles) {
       issues.invalid.add("FOOTPRINT_UNDERREPORTED");
     }
-    const total = [...supplies.values()].reduce((sum, value) => sum + value, 0);
-    if (!Number.isFinite(total)) issues.unknown.add("MINING_RATE_UNKNOWN");
+    const total = [...supplies.values()].reduce((sum, supply) => add(sum, supply.exact), zero);
+    const displayed = displayRate(total);
+    if (!Number.isFinite(displayed)) issues.unknown.add("MINING_RATE_UNKNOWN");
     const supplyRate = supplies.size === c.drillIds.length && !issues.invalid.has("SPATIAL_CONFLICT")
-      && Number.isFinite(total) ? total : null;
-    checkTransport(c, core, supplies, issues);
-    const inventory = inventoryWindow(objective.windowMode, core, c.plannedInbound, supplyRate);
+      && Number.isFinite(displayed) ? displayed : null;
+    checkTransport(c, core, supplies, total, issues);
+    const inventory = inventoryWindow(objective.windowMode, core, c.plannedInbound, supplyRate === null ? null : total);
     if (inventory.status !== "valid") issues[inventory.status].add(inventory.reasonCode!);
     const { missing, ...costs } = constructionCost(c, core, objective.ranking, issues);
     const status: Status = issues.invalid.size ? "invalid" : issues.unknown.size ? "unknown" : "valid";
@@ -355,10 +411,10 @@ export function rankWholeClusterCandidates(request: WholeClusterRequest, view: M
       materialCostComponent: null, areaComponent: null, cost: null, key: null,
       reasonCodes: status === "valid" ? missing : reasonCodes,
     };
-    if (ranking.key) ranked.push(ranking.key);
+    if (ranking.key) scored.push({ key: ranking.key, exact: total });
     return { candidateId, evidence: c, physical, ranking };
   });
-  ranked.sort(compareWhole);
+  const ranked = scored.sort(compareWhole).map((s) => s.key);
   const bestCandidateId = ranked.at(0)?.candidateId ?? null;
   const selected = candidates.find((c) => c.candidateId === bestCandidateId);
   const used = new Set(selected?.drillIds.flatMap((id) => eligible.get(id)!.footprint.map(key)));

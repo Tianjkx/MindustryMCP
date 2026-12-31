@@ -102,6 +102,175 @@ const row = (report, id) => report.evaluations.find((r) => r.candidateId === id)
 const ids = (report) => report.ranked.map((key) => key.candidateId);
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
 
+// 在 y=4 用一行煤连接上下两组气动钻位。每台钻占 2×2，单格矿紧邻连接带。
+function pneumaticMine(lines, order) {
+  const input = request();
+  input.seedTile = xy(2, 4);
+  input.materialBudgets.push({ materialId: "item:graphite", limit: bounded(100) });
+  const width = 4 + 2 * lines[0].counts.length, height = 9;
+  const tiles = Array.from({ length: width * height }, (_, i) => ({
+    x: i % width, y: Math.floor(i / width), oreName: null, oreHardness: null,
+  }));
+  const coal = ({ x, y }) => Object.assign(tiles[y * width + x], { oreName: "coal", oreHardness: 2 });
+  for (let x = 2; x < width - 2; x++) coal(xy(x, 4));
+  const drillSites = [];
+  const candidates = lines.map(({ id, counts, copper, area, inbound }, line) => {
+    const drills = counts.map((count, i) => {
+      const x = 2 + 2 * i, y = line ? 5 : 2;
+      const effectiveOreTiles = count === 1 ? [xy(x, line ? 5 : 3)]
+        : [xy(x, y), xy(x + 1, y), xy(x, y + 1), xy(x + 1, y + 1)];
+      effectiveOreTiles.forEach(coal);
+      const drillId = id + "-" + (order?.[i] ?? i);
+      drillSites.push({
+        drillId, x, y, size: 2, drillBlockId: "pneumatic-drill",
+        native: { resourceId, effectiveOreTiles, effectiveOreCount: count, nativeMultiplier: 1,
+          hardness: 2, baseTicks: 400, hardnessTicksPerHardness: 50, evidenceRef: "native/" + drillId },
+      });
+      return drillId;
+    });
+    const c = candidate(id, drills, copper, area);
+    c.newConstruction.push({ materialId: "item:graphite", amount: 40, unit: "item" });
+    c.transport.sources.forEach((s, i) => { s.deliveredRate = known(counts[i] * 0.12); });
+    c.plannedInbound = forecast(inbound);
+    return c;
+  });
+  const batch = round(...candidates);
+  batch.core.inventory["item:graphite"] = 100;
+  const snapshot = { snapshotRef: input.snapshotRef, freezeId, worldWidth: width, worldHeight: height,
+    bounds: { x: 0, y: 0, width, height }, regionTruncated: false, tiles, drillSites };
+  return { batch, evaluate: () => rank(batch, input, snapshot) };
+}
+
+const tenDrills = () => pneumaticMine([{ id: "ten", counts: Array(10).fill(4), copper: 100, area: 50, inbound: 528 }]);
+
+test("十钻各 0.48，入口净余 4.8、共池净余 6、整窗上界 528 可恰好满供", () => {
+  const { batch, evaluate } = tenDrills();
+  for (const [port, pool] of [[capacity(4.8), capacity(6)], [capacity(5), capacity(6)], [capacity(5, 0.2), capacity(6, 1.2)]]) {
+    batch.core.receivePorts[0].capacity = port;
+    batch.core.capacity = pool;
+    const report = evaluate();
+    const { physical } = row(report, "ten");
+    assert.deepEqual(physical.reasonCodes, []);
+    assert.deepEqual([report.bestCandidateId, physical.supplyRate, physical.fullSupplyRate], ["ten", 4.8, 4.8]);
+    assert.deepEqual([physical.inventory.requiredTicks, physical.inventory.remaining, physical.inventory.inboundUpperBound],
+      [6600, 900, 528]);
+    assert.deepEqual(JSON.parse(JSON.stringify(report)), report);
+  }
+});
+
+test("十钻分口仍须扣旧线并合计共池，微超、上界 527 或入库恰满均拒绝", () => {
+  const { batch, evaluate } = tenDrills();
+  const [c] = batch.candidates;
+  c.transport.sources.slice(5).forEach((s) => { s.receivePortId = "east"; });
+  batch.core.receivePorts[0].capacity = capacity(2.5, 0.1);
+  batch.core.receivePorts[1].capacity = capacity(3, 0.6);
+  batch.core.capacity = capacity(5, 0.2);
+  batch.core.existingInbound = forecast(371);
+  assert.equal(evaluate().bestCandidateId, "ten");
+  const reject = (reason) => {
+    const report = evaluate();
+    assert.equal(report.bestCandidateId, null);
+    assert.deepEqual(row(report, "ten").physical.reasonCodes, [reason]);
+  };
+  c.transport.sources.forEach((s) => { s.receivePortId = "north"; });
+  batch.core.receivePorts[0].capacity = capacity(4.79);
+  reject("DESTINATION_CAPACITY_EXCEEDED");
+  c.transport.sources.slice(5).forEach((s) => { s.receivePortId = "east"; });
+  batch.core.receivePorts[0].capacity = capacity(2.4, 1e-17);
+  reject("DESTINATION_CAPACITY_EXCEEDED");
+  batch.core.receivePorts[0].capacity = capacity(2.4);
+  for (const limit of [capacity(4.79), capacity(4.799999999999999), capacity(5, 0.20000000000000004)]) {
+    batch.core.capacity = limit;
+    reject("DESTINATION_CAPACITY_EXCEEDED");
+  }
+  batch.core.capacity = capacity(4.8);
+  c.plannedInbound = forecast(527);
+  reject("INBOUND_BOUND_INCONSISTENT");
+  c.plannedInbound = forecast(528);
+  batch.core.existingInbound = forecast(372);
+  reject("INVENTORY_MARGIN_INSUFFICIENT");
+});
+
+test("同簇四钻十格均为 1.2，换钻 ID 和候选顺序后仍优先省铜省地", () => {
+  for (const order of [[0, 1, 2, 3], [3, 2, 1, 0], [1, 3, 0, 2]]) {
+    const { batch, evaluate } = pneumaticMine([
+      { id: "saving", counts: [1, 1, 4, 4], copper: 80, area: 24, inbound: 134 },
+      { id: "costly", counts: [1, 4, 4, 1], copper: 90, area: 34, inbound: 134 },
+    ], order);
+    const report = evaluate();
+    assert.deepEqual(ids(report), ["saving", "costly"]);
+    assert.deepEqual(report.ranked.map((k) => [k.fullSupplyRate, k.coveredOreTiles]), [[1.2, 10], [1.2, 10]]);
+    assert.ok(report.ranked[0].cost < report.ranked[1].cost);
+    batch.candidates.reverse();
+    for (const c of batch.candidates) {
+      c.drillIds.reverse();
+      c.transport.sources.reverse();
+    }
+    assert.deepEqual(evaluate().ranked, report.ranked);
+  }
+});
+
+test("小数倍率按原生因子精算整窗和入口，邻近值不能替代原单钻回包", () => {
+  const snapshot = view();
+  Object.assign(snapshot.drillSites[0].native, { nativeMultiplier: 0.55, baseTicks: 990 });
+  const batch = round(candidate("decimal"));
+  const [c] = batch.candidates;
+  const single = 60 * 3 * 0.55 / 990;
+  const selected = selectMiningCluster(request(), snapshot);
+  assert.equal(selected.eligibleDrills[0].supplyRate, single);
+  c.transport.sources[0].deliveredRate = known(single);
+  c.plannedInbound = forecast(11);
+  batch.core.receivePorts[0].capacity = capacity(0.3, 0.2);
+  assert.equal(rank(batch, request(), snapshot).bestCandidateId, "decimal");
+  c.transport.sources[0].deliveredRate = known(0.1);
+  assert.deepEqual(row(rank(batch, request(), snapshot), "decimal").physical.reasonCodes, ["FULL_SUPPLY_MISMATCH"]);
+});
+
+test("循环小数 1/3 与 2/3 合计恰为 1，整窗按 tick 向上取整，不能凭尾差挤占旧线", () => {
+  const snapshot = view();
+  snapshot.drillSites[0].native.baseTicks = 540;
+  snapshot.drillSites[1].native.baseTicks = 270;
+  const c = candidate("thirds", ["a", "b"]);
+  const batch = round(c);
+  c.transport.sources[0].deliveredRate = known(1 / 3);
+  c.transport.sources[1].deliveredRate = known(2 / 3);
+  batch.core.existingInbound = forecast(0, 6624);
+  const evaluate = (windowMode) => row(rank(batch, { ...request(), windowMode }, snapshot), "thirds").physical;
+  batch.core.capacity = capacity(1);
+  c.plannedInbound = forecast(110, 6624);
+  assert.equal(evaluate("exact").fullSupplyRate, 1);
+  assert.deepEqual(evaluate("frame").reasonCodes, ["INBOUND_BOUND_INCONSISTENT"]);
+  c.plannedInbound = forecast(111, 6624);
+  assert.equal(evaluate("frame").fullSupplyRate, 1);
+  batch.core.capacity = capacity(1, 5e-17);
+  assert.deepEqual(evaluate("frame").reasonCodes, ["DESTINATION_CAPACITY_EXCEEDED"]);
+});
+
+test("合计展示值相同仍按真实微增量排序，超过运力或整窗上界一丝也拒绝", () => {
+  const snapshot = view();
+  snapshot.drillSites[1].native.nativeMultiplier = 1e-20;
+  snapshot.drillSites[2].native.nativeMultiplier = 2e-20;
+  const batch = round(candidate("base"), candidate("low", ["a", "b"]), candidate("high", ["a", "c"]));
+  const selected = selectMiningCluster(request(), snapshot);
+  for (const c of batch.candidates) {
+    for (const s of c.transport.sources) {
+      s.deliveredRate = known(selected.eligibleDrills.find((d) => d.drillId === s.drillId).supplyRate);
+    }
+  }
+  const evaluate = () => rank(batch, request(), snapshot);
+  const report = evaluate();
+  assert.deepEqual(report.ranked.map((k) => k.fullSupplyRate), [3, 3, 3]);
+  assert.deepEqual(ids(report), ["high", "low", "base"]);
+  batch.candidates.reverse();
+  batch.core.capacity = capacity(3);
+  assert.deepEqual(ids(evaluate()), ["base"]);
+  batch.core.capacity = capacity(6);
+  batch.candidates.forEach((c) => { c.plannedInbound = forecast(330); });
+  const limited = evaluate();
+  assert.deepEqual(ids(limited), ["base"]);
+  assert.deepEqual(row(limited, "high").physical.reasonCodes, ["INBOUND_BOUND_INCONSISTENT"]);
+});
+
 test("四邻只认种子簇，按原生主导矿及足迹内全部有效格归属，邻矿再富也不能挪用", () => {
   const snapshot = view();
   const cluster = selectMiningCluster(request(), snapshot);
