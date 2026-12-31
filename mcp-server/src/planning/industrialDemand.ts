@@ -45,16 +45,27 @@ function power(value: number) {
   return { value, unit: "power/s" as const };
 }
 
-function prepareRecipe(fact: IndustrialDemandRequest["recipeFacts"][number]) {
+/** 静态额定值只换算一次。燃料是否充足、实际效率和同网可供电量由后续电力核验判断。 */
+function ratedPower(evidence: IndustrialDemandRequest["generatorPower"], timeScale: number) {
+  if (!evidence) return {
+    state: "unknown" as const, value: null, unit: "power/s" as const, reasonCodes: ["MEASUREMENT_NOT_AVAILABLE" as const],
+  };
+  const value = required(evidence.value * INDUSTRIAL_ACCEPTANCE.ticksPerSecond * timeScale, "发电机额定功率");
+  return { state: "known" as const, ...power(value), reasonCodes: [] as PlanningReasonCode[] };
+}
+
+function prepareRecipe(fact: IndustrialDemandRequest["recipeFacts"][number],
+  generatorPower: IndustrialDemandRequest["generatorPower"]) {
   const { recipe, cycleTicks, production } = projectIndustrialRecipe(fact.response, fact.blockId);
   return {
     blockId: fact.blockId, timeScale: fact.timeScale, evidenceRef: fact.evidenceRef,
     recipe, cycleTicks, scaled: productionRecipeAtTimeScale(production, fact.timeScale),
+    nominalPowerOutput: fact.blockId === "combustion-generator" ? ratedPower(generatorPower, fact.timeScale) : null,
   };
 }
 
 function facility(id: string, fact: ReturnType<typeof prepareRecipe>, count: number, multiplier: number) {
-  const { blockId, recipe, timeScale, evidenceRef, cycleTicks, scaled } = fact;
+  const { blockId, recipe, timeScale, evidenceRef, cycleTicks, nominalPowerOutput } = fact;
   const buildCost: Construction = recipe.buildCost.map((q) => {
     // 与 BlueprintPreflight.scaledAmount 一致，先按原生 float 精度逐座取整，再乘台数。
     const perBlock = Math.round(Math.fround(Math.fround(q.value!) * Math.fround(multiplier)));
@@ -64,9 +75,7 @@ function facility(id: string, fact: ReturnType<typeof prepareRecipe>, count: num
   });
   return {
     id, blockId, count, recipeId: recipe.id, source: recipe.source, conditions: recipe.conditions,
-    timeScale, cycleTicks, evidenceRef, buildCost,
-    nominalPowerOutput: blockId === "combustion-generator"
-      ? power(required(scaled.outputs[0].value, id)) : null,
+    timeScale, cycleTicks, evidenceRef, buildCost, nominalPowerOutput,
   };
 }
 
@@ -91,7 +100,8 @@ export function computeIndustrialDemand(input: IndustrialDemandRequest) {
   const request = IndustrialDemandRequestSchema.parse(input);
   const { targets, coalFuel, buildCostMultiplier, materialBudgets, maxAdditionalFootprintTiles } = request;
   targets.sort((a, b) => products.indexOf(a.resourceId) - products.indexOf(b.resourceId));
-  const facts = new Map(request.recipeFacts.map((fact) => [fact.blockId, prepareRecipe(fact)]));
+  const generatorPower = request.generatorPower ?? null;
+  const facts = new Map(request.recipeFacts.map((fact) => [fact.blockId, prepareRecipe(fact, generatorPower)]));
   const generator = facts.get("combustion-generator");
   if (coalFuel && coalFuel.recipeId !== generator?.recipe.id) throw new Error("煤证据与发电配方不匹配");
   const fuelRate = generator && coalFuel
@@ -188,8 +198,8 @@ export function computeIndustrialDemand(input: IndustrialDemandRequest) {
   return {
     schemaVersion: request.schemaVersion, requestId: request.requestId, snapshotRef: request.snapshotRef,
     operatingCondition: request.operatingCondition, buildCostMultiplier,
-    status: generator && !coalFuel ? "unknown" as const : "ok" as const,
-    targets: deliveries, facilities, sourceDemands, rawTotals, coalFuel,
+    status: generator && (!coalFuel || !generatorPower) ? "unknown" as const : "ok" as const,
+    targets: deliveries, facilities, sourceDemands, rawTotals, coalFuel, generatorPower,
     peakPowerDemand: power(generator ? required(load?.requiredPerSecond, "硅炉峰值功率") : 0),
     plantConstruction: plantCost(facilities),
     acceptance: INDUSTRIAL_ACCEPTANCE,
@@ -264,8 +274,11 @@ export function assessIndustrialDeliveries(demand: IndustrialDemand, deliveries:
       || rates.has(row.targetId)) throw new Error(`目标 ${row.targetId} 的入核记录重复或归属不符`);
     rates.set(row.targetId, row.achievedCoreInputRate);
   }
-  return demand.targets.map(({ id, targetRate }) => {
+  return demand.targets.map(({ id, resourceId, targetRate }) => {
     const unresolved = demand.sourceDemands.find((r) => r.targetId === id && r.requiredRate.state !== "known");
+    if (resourceId === "item:silicon" && !demand.generatorPower) {
+      return compareRates(id, known(targetRate.value), unknown("MEASUREMENT_NOT_AVAILABLE"));
+    }
     return compareRates(id, known(targetRate.value),
       unresolved?.requiredRate ?? rates.get(id) ?? unknown("CORE_RECEIVE_UNKNOWN"));
   });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { projectKnowledgeResponse } from "../dist/planning/knowledgeProjection.js";
+import { projectIndustrialRecipe, projectKnowledgeResponse } from "../dist/planning/knowledgeProjection.js";
 import { RankingResultSchema } from "../dist/planning/contracts.js";
 import { rankMiningEvaluation } from "../dist/planning/miningEvaluator.js";
 import { solveFixture } from "../dist/planning/solver.js";
@@ -127,12 +127,153 @@ function request(targets = pilots()) {
       resourceId: "item:coal", value: 1, unit: "item", basis: "perFuelCycle",
       conditionsVerified: true, evidenceRef: "native/coal-cycle",
     } : null,
+    generatorPower: blocks.includes("combustion-generator") ? {
+      recipeId: "block:combustion-generator/generate-power", snapshotId: "snapshot",
+      source: "PowerGenerator.powerProduction", value: 1, unit: "power/tick", evidenceRef: "native/powerProduction",
+    } : null,
   };
 }
 
 const byId = (rows, id) => rows.find((row) => row.id === id);
 const raw = (result, name) => result.rawTotals.find((row) => row.resourceId === `item:${name}`);
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
+
+// 桌面版和服务端 160.9 的 getProductionChain(power:electricity, serpulo) 原始回包节选。
+// 保留完整的燃烧发电机条目，包括匿名类名、重复条件、空值和有歧义的功率标注。
+function generatorResponse1609() {
+  const fields = { outputMode: null, weight: null, probability: null, exclusiveGroup: null, optional: false };
+  const check = {
+    resourceId: null, type: "item", value: null, unit: "item", basis: "perFuelCycle", role: "fuel_or_ammo", ...fields,
+  };
+  return {
+    capabilities: { provider: "vanilla-v8", source: "vanilla-v8" },
+    resource: { id: "power:electricity" }, planetScope: "serpulo",
+    producers: [{
+      id: "block:combustion-generator/generate-power", producer: "combustion-generator",
+      producerClass: "", status: "conditional",
+      outputs: [{ ...fields, ...output(power(1)) }],
+      inputs: [{ ...check }, { ...check }],
+      buildCost: [{ ...fields, ...item("copper", 25, "build_cost") }, { ...fields, ...item("lead", 15, "build_cost") }],
+      conditions: [
+        "发电依赖可用燃料和设备效率；itemDuration 不代表未指定燃料的固定材料数量",
+        "ConsumeItemFilter 的动态物品集合与精确材料量未静态给出",
+        "ConsumeItemFilter 的动态物品集合与精确材料量未静态给出",
+        "发电燃料由 ConsumeGenerator 动态过滤器决定；未伪造固定输入数量",
+      ],
+      metadata: {
+        block: "combustion-generator", blockClass: "", planetScope: "serpulo",
+        source: "consumeGenerator", itemDurationTicks: "120.0",
+      },
+      craftTime: null, craftTimeSeconds: null,
+    }],
+  };
+}
+
+test("160.9 两个动态检查保留原貌，空槽不证明煤耗，错误秒标注不进入工业计算", () => {
+  const input = request();
+  const response = generatorResponse1609();
+  input.recipeFacts[2].response = response;
+  input.coalFuel = null;
+  delete input.generatorPower;
+  const { recipe, production } = projectIndustrialRecipe(response, "combustion-generator");
+  assert.deepEqual(recipe.inputs, response.producers[0].inputs);
+  assert.equal(recipe.outputs[0].value, null);
+  assert.equal(production.outputs[0].value, null);
+  assert.equal(projectKnowledgeResponse(response).recipes[0].outputs[0].value, 1);
+  const result = computeIndustrialDemand(input);
+  assert.equal(result.status, "unknown");
+  assert.equal(raw(result, "coal").requiredRate.state, "unknown");
+  for (const id of ["generator-1", "generator-2"]) {
+    assert.equal(byId(result.sourceDemands, `${id}-coal`).requiredRate.value, null);
+    assert.deepEqual(byId(result.facilities, id).nominalPowerOutput, {
+      state: "unknown", value: null, unit: "power/s", reasonCodes: ["MEASUREMENT_NOT_AVAILABLE"],
+    });
+  }
+  assert.deepEqual(response, generatorResponse1609());
+});
+
+test("160.9 仅凭独立煤证据可算两台满载煤耗，功率未知时不放行硅线", () => {
+  const input = request();
+  input.recipeFacts[2].response = generatorResponse1609();
+  input.generatorPower = null;
+  const result = computeIndustrialDemand(input);
+  assert.equal(result.status, "unknown");
+  assert.deepEqual(result.peakPowerDemand, { value: 30, unit: "power/s" });
+  assert.deepEqual(raw(result, "sand").requiredRate, known(3));
+  near(raw(result, "coal").requiredRate.value, 4 / 3 + 1.5 + 0.5 + 0.5);
+  for (const id of ["generator-1", "generator-2"]) {
+    assert.deepEqual(byId(result.sourceDemands, `${id}-coal`).requiredRate, known(0.5));
+    assert.equal(byId(result.facilities, id).nominalPowerOutput.state, "unknown");
+  }
+  const deliveries = input.targets.map(({ id, resourceId, coreFacilityId }) =>
+    ({ targetId: id, resourceId, coreFacilityId, achievedCoreInputRate: known(2) }));
+  const rows = assessIndustrialDeliveries(result, deliveries);
+  assert.deepEqual(rows.map((r) => r.status), ["met", "met", "met", "unknown"]);
+  assert.equal(byId(rows, "silicon").gapRate.value, null);
+  assert.deepEqual([result.ranking.status, result.ranking.score], ["unscored", null]);
+});
+
+test("额定发电只从同快照原生每刻功率换算一次，单槽或双检查都不能按回包数字猜单位", () => {
+  for (const response of [nativeRecipe("combustion-generator"), generatorResponse1609()]) {
+    const input = request([target("silicon", 36, 30)]);
+    const fact = input.recipeFacts[1];
+    fact.response = response;
+    const evidence = input.generatorPower;
+    delete input.generatorPower;
+    for (const value of [1, 60, 2.75, null]) {
+      response.producers[0].outputs[0].value = value;
+      const result = computeIndustrialDemand(input);
+      assert.equal(byId(result.facilities, "generator-1").nominalPowerOutput.value, null);
+      assert.equal(raw(result, "coal").requiredRate.value, 2.5);
+    }
+    input.generatorPower = evidence;
+    response.producers[0].outputs[0].value = 1;
+    const rated = computeIndustrialDemand(input);
+    assert.equal(rated.status, "ok");
+    assert.deepEqual(rated.generatorPower, evidence);
+    assert.deepEqual(rated.facilities.slice(1).map((f) => f.nominalPowerOutput.value), [60, 60]);
+    input.generatorPower.value = 0.75;
+    fact.timeScale = 1.5;
+    input.coalFuel = null;
+    const changed = computeIndustrialDemand(input);
+    assert.equal(changed.status, "unknown");
+    assert.equal(raw(changed, "coal").requiredRate.value, null);
+    assert.equal(byId(changed.facilities, "generator-2").nominalPowerOutput.value, 67.5);
+  }
+});
+
+test("动态检查必须逐项核实形状，拒绝多余、缺失、静态耗料和冲突检查", () => {
+  for (const change of [
+    (a) => { a.length = 0; }, (a) => { a.push({ ...a[0] }); },
+    (a) => { delete a[1].value; }, (a) => { delete a[0].resourceId; },
+    (a) => { a[1].resourceId = "item:coal"; }, (a) => { a[1].resourceId = 0; },
+    (a) => { a[1].value = 1; }, (a) => { a[0].basis = "perCraft"; },
+    (a) => { a[1].type = "liquid"; }, (a) => { a[1].unit = null; },
+    (a) => { a[1].role = "recipe_input"; }, (a) => { a[1].optional = true; },
+    (a) => { a[1].probability = 0.1; }, (a) => { a[1].filterItem = true; },
+  ]) {
+    const input = request();
+    input.recipeFacts[2].response = generatorResponse1609();
+    change(input.recipeFacts[2].response.producers[0].inputs);
+    assert.throws(() => computeIndustrialDemand(input), { code: "INVALID_RECIPE" }, String(change));
+  }
+});
+
+test("额定证据拒绝错配快照、配方、显示值、帧值、无单位和非正或溢出的功率", () => {
+  for (const change of [
+    (p) => { p.snapshotId = "other"; }, (p) => { p.recipeId = "other"; },
+    (p) => { p.source = "getDisplayedPowerProduction"; }, (p) => { p.source = "PowerGraph.getLastPowerProduced"; },
+    (p) => { p.unit = "power/second"; }, (p) => { delete p.unit; }, (p) => { p.evidenceRef = ""; },
+    (p) => { p.value = 0; }, (p) => { p.value = Infinity; }, (p) => { p.value = Number.MAX_VALUE; },
+  ]) {
+    const input = request();
+    change(input.generatorPower);
+    assert.throws(() => computeIndustrialDemand(input), undefined, String(change));
+  }
+  const copper = request([target("copper", 1)]);
+  copper.generatorPower = request().generatorPower;
+  assert.throws(() => computeIndustrialDemand(copper));
+});
 
 test("四个交付目标分别保留有理数、整厂额定值和三窗验收门槛", () => {
   const input = request();

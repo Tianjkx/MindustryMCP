@@ -4,7 +4,7 @@ import type {
   ProductionRecipe,
   ProductionResourceType,
 } from "../cmp/productionDemand.js";
-import type { IndustrialBlock } from "./industrialContracts.js";
+import { IndustrialFuelChecksSchema, type IndustrialBlock } from "./industrialContracts.js";
 
 export type KnowledgeSource = "tmi-3.3" | "vanilla-v8";
 export type KnowledgeRecipeStatus = "verified" | "conditional" | "unknown" | string;
@@ -169,7 +169,7 @@ export function projectIndustrialRecipe(response: unknown, blockId: IndustrialBl
       ? (power ? ["power/second", "power/s"] : ["item/second", "item/s"]).includes(q.unit ?? "")
       : !power && q.basis === "perCraft" && q.unit === "item" && Number.isSafeInteger(q.value);
     if (!validUnit || q.type !== (power ? "power" : "item") || q.resourceId !== id
-      || q.value === null || q.value <= 0 || q.role !== role) invalid(id);
+      || (q.value === null ? !generator : q.value <= 0) || q.role !== role) invalid(id);
   }
   if (outputs.length !== 1) return invalid("outputs");
   checkQuantity(outputs[0], expected.output, null);
@@ -180,12 +180,14 @@ export function projectIndustrialRecipe(response: unknown, blockId: IndustrialBl
 
   let cycleTicks: number;
   if (generator) {
-    const [fuel] = inputs;
-    if (recipe.status !== "conditional" || !recipe.conditions.length || inputs.length !== 1
-      || fuel.resourceId !== null || fuel.value !== null || fuel.type !== "item" || fuel.unit !== "item"
-      || fuel.basis !== "perFuelCycle" || fuel.role !== "fuel_or_ammo"
+    // 直接检查原始字段，防止缺失或类型错误的 resourceId 被通用投影归一为 null。
+    if (recipe.status !== "conditional" || !recipe.conditions.length
+      || !IndustrialFuelChecksSchema.safeParse(selected[0].inputs).success
       || craftTime !== null || recipe.craftTimeSeconds !== null) return invalid("动态燃料");
     cycleTicks = nativeTicks(metadata.itemDurationTicks);
+    // 160.9 的 getDisplayedPowerProduction() 被标作每秒值。仅清空工业投影中的歧义值，
+    // 原始回包保持不变，额定功率另由同快照的 powerProduction 证明。
+    outputs[0].value = null;
   } else {
     if (recipe.status !== "verified" || recipe.conditions.length || inputs.length !== expected.inputs.length
       || new Set(inputs.map((q) => q.resourceId)).size !== inputs.length) return invalid("状态或用料");

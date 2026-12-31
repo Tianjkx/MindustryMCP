@@ -88,7 +88,22 @@ const recipeFact = z.object({
   evidenceRef: text,
 }).strict();
 
-/** 动态过滤器没有给出煤用量，须由同一快照另证原生燃料选择、每轮耗量与生效条件。 */
+/**
+ * 兼容单检查和原版 160.9 的双检查。回包抹去了消费者子类和 filterItem 身份，
+ * 仅能校验逐项均为未绑定的动态检查。保留每项，不能按条数或去重结果计算耗料。
+ */
+export const IndustrialFuelChecksSchema = z.array(z.object({
+  resourceId: z.null(), type: z.literal("item"), value: z.null(), unit: z.literal("item"),
+  basis: z.literal("perFuelCycle"), role: z.literal("fuel_or_ammo"), optional: z.literal(false),
+  outputMode: z.null().optional(), weight: z.null().optional(),
+  probability: z.null().optional(), exclusiveGroup: z.null().optional(),
+}).strict()).min(1).max(2);
+
+/**
+ * BRG 须在同一快照核实全部检查后才可给出每台每轮总耗煤量。原版的 filterItem
+ * 是允许煤的 ConsumeItemFlammable，ConsumeItemExplode 不匹配煤且不扣料。
+ * 证据还须覆盖实际触发耗量及煤的周期倍率，无法确认时传 null。
+ */
 const coalFuel = z.object({
   recipeId: text,
   resourceId: z.literal("item:coal"),
@@ -96,6 +111,16 @@ const coalFuel = z.object({
   unit: z.literal("item"),
   basis: z.literal("perFuelCycle"),
   conditionsVerified: z.literal(true),
+  evidenceRef: text,
+}).strict();
+
+/** PWR 从同一快照读取未缩放的原生额定字段。配方显示值、逐帧电量及电网余量均不能代用。 */
+const generatorPower = z.object({
+  recipeId: z.literal("block:combustion-generator/generate-power"),
+  snapshotId: text,
+  source: z.literal("PowerGenerator.powerProduction"),
+  value: positive,
+  unit: z.literal("power/tick"),
   evidenceRef: text,
 }).strict();
 
@@ -109,7 +134,8 @@ export const IndustrialDemandRequestSchema = limits.extend({
   rankingProfile: z.object({ profileId: z.literal("meet_target_balanced_v2"), profileVersion: text }).strict(),
   recipeFacts: z.array(recipeFact).max(3),
   coalFuel: coalFuel.nullable(),
-}).strict().superRefine(({ targets, recipeFacts, coalFuel }, ctx) => {
+  generatorPower: generatorPower.nullish(),
+}).strict().superRefine(({ targets, recipeFacts, coalFuel, generatorPower, snapshotRef }, ctx) => {
   if (new Set(targets.map((t) => t.id)).size !== targets.length
     || new Set(targets.map((t) => t.resourceId)).size !== targets.length) {
     ctx.addIssue({ code: "custom", path: ["targets"], message: "目标 ID 与样板产物必须各自唯一" });
@@ -121,6 +147,9 @@ export const IndustrialDemandRequestSchema = limits.extend({
     required.add("combustion-generator");
   } else if (coalFuel !== null) {
     ctx.addIssue({ code: "custom", path: ["coalFuel"], message: "非硅线不能带发电燃料" });
+  }
+  if (generatorPower && (!required.has("combustion-generator") || generatorPower.snapshotId !== snapshotRef.snapshotId)) {
+    ctx.addIssue({ code: "custom", path: ["generatorPower"], message: "额定功率证据与当前硅线快照不符" });
   }
   for (const fact of recipeFacts) {
     if (!required.delete(fact.blockId)) {
