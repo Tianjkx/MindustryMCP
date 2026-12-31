@@ -1,5 +1,6 @@
 package mindustrymcp;
 
+import arc.math.geom.Point2;
 import arc.struct.Seq;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
@@ -85,6 +86,27 @@ public final class BlueprintPreflight {
                 && this.maxX >= other.minX
                 && this.minY <= other.maxY
                 && this.maxY >= other.minY;
+        }
+
+        boolean contains(int x, int y) {
+            return x >= minX && x <= maxX && y >= minY && y <= maxY;
+        }
+
+        boolean inside(PlanningHandlers.Bounds bounds) {
+            return bounds.contains(minX, minY) && bounds.contains(maxX, maxY);
+        }
+
+        /** 从足迹外某一相邻格送入的原生朝向，排除角接触、重叠和隔格。 */
+        int inboundRotation(int x, int y) {
+            if (y >= minY && y <= maxY) {
+                if (x == minX - 1) return 0;
+                if (x == maxX + 1) return 2;
+            }
+            if (x >= minX && x <= maxX) {
+                if (y == minY - 1) return 1;
+                if (y == maxY + 1) return 3;
+            }
+            return -1;
         }
 
         /** 判定整个闭区间足迹是否完全落在地图边界 [0, width-1] × [0, height-1] 内。 */
@@ -674,6 +696,49 @@ public final class BlueprintPreflight {
             candidates.add(new ResolvedCandidate(i, name, block, in.x(), in.y(), in.rotation(), in.x(), in.y(), in.rotation()));
         }
         return evaluateCandidates(INPUT_MODE_EXPLICIT, null, null, null, null, candidates, effectiveTeam, ignoreUnits);
+    }
+
+    /** 原生可替换不代表允许拆改。工业新建还须保护既有实体、待建队列及整组的建造上限。 */
+    static PreflightResult checkIndustrialPlacements(List<PlacementInput> inputs, Team team,
+                                                      PlanningHandlers.Bounds bounds, Set<Integer> reserved, Map<Block, Integer> queued,
+                                                      Set<String> reasons) {
+        Map<Block, Integer> counts = new LinkedHashMap<>();
+        Map<String, Long> totals = new TreeMap<>();
+        for (PlacementInput in : inputs) {
+            Block block = lookupBlock(in.blockName());
+            if (block == null) {
+                reasons.add(CODE_UNKNOWN_BLOCK);
+                continue;
+            }
+            Footprint fp = computeFootprint(in.x(), in.y(), block.size);
+            if (!fp.inside(bounds)) {
+                reasons.add("OUTSIDE_SNAPSHOT");
+                continue;
+            }
+            for (int x = fp.minX(); x <= fp.maxX(); x++) {
+                for (int y = fp.minY(); y <= fp.maxY(); y++) {
+                    Tile tile = Vars.world.tile(x, y);
+                    if (reserved.contains(Point2.pack(x, y))) reasons.add("BUILD_QUEUE_CONFLICT");
+                    if (tile == null || tile.build != null || tile.block() != Blocks.air) reasons.add("SPATIAL_CONFLICT");
+                }
+            }
+            int limit = Vars.state.rules.blockLimits.get(block, 0);
+            if (limit > 0 && (long)team.data().getCount(block) + queued.getOrDefault(block, 0)
+                + counts.merge(block, 1, Integer::sum) > limit) {
+                reasons.add("BLOCK_LIMIT_EXCEEDED");
+            }
+            // 原有通用接口按 int 汇总。超大倍率必须在工业门禁前显式拦截，不能让溢出变成零成本。
+            for (ItemStack cost : block.requirements) {
+                long amount = scaledAmount(cost.amount, Vars.state.rules.buildCostMultiplier);
+                if (totals.merge(cost.item.name, amount, Long::sum) >= Integer.MAX_VALUE) reasons.add("COST_OVERFLOW");
+            }
+        }
+        PreflightResult result = checkPlacements(inputs, team, false);
+        if (!result.ok() || !result.allPlacementsValid()) reasons.add("INVALID_PLACEMENT");
+        if (!result.materialsSufficient()) reasons.add("INSUFFICIENT_RESOURCES");
+        if (result.costSummary() == null || result.costSummary().costCheckSkipped() != null) reasons.add("COST_UNKNOWN");
+        reasons.addAll(result.failureCodes());
+        return result;
     }
 
     /**
