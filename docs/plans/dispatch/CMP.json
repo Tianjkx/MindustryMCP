@@ -782,7 +782,7 @@
         {
           "cardId": "CMP-05-01",
           "title": "工业目标、配方需求与验收合同",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "CMP-04-04"
@@ -814,8 +814,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-05-01 工业目标、配方需求与验收合同",
+            "worktree": "t3-cmp-05-01-industrial-e150050f7c0f2170",
+            "branch": "t3/cmp-05-01-industrial-demand"
+          },
+          "startedAt": "2026-12-31T05:55:56.477955Z",
           "evidence": null,
           "blocker": null
         },
