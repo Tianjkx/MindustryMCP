@@ -187,3 +187,60 @@ export type IndustrialOre = z.infer<typeof IndustrialOreSchema>;
 export type IndustrialRate = z.infer<typeof RateMeasurementSchema>;
 export type IndustrialDrillSupply = z.infer<typeof IndustrialDrillSupplySchema>;
 export type IndustrialDelivery = z.infer<typeof IndustrialDeliverySchema>;
+
+// 必须在 Zod 复制对象前检查原型和属性。允许复用同一份事实，但不能有环、访问器或 JSON 会丢弃的字段。
+function isMiningData(value: unknown, active = new WeakSet<object>()): boolean {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value !== "object" || active.has(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  const array = Array.isArray(value);
+  if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) return false;
+  active.add(value);
+  const keys = Reflect.ownKeys(value);
+  if (array && keys.length !== value.length + 1) return false;
+  for (const key of keys) {
+    if (array && key === "length") continue;
+    const prop = Object.getOwnPropertyDescriptor(value, key);
+    if (typeof key !== "string" || !prop?.enumerable || !("value" in prop)
+      || (array && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length))
+      || !isMiningData(prop.value, active)) return false;
+  }
+  active.delete(value);
+  return true;
+}
+
+export function miningDataSchema<T extends z.ZodTypeAny>(schema: T): z.ZodType<z.output<T>, z.ZodTypeDef, unknown> {
+  return z.custom<unknown>((value) => isMiningData(value), "采矿合同只接受 JSON 纯数据").pipe(schema);
+}
+
+const seedTile = CoordinateSchema.refine(({ x, y }) =>
+  Number.isSafeInteger(x) && x >= 0 && Number.isSafeInteger(y) && y >= 0, "矿簇种子须为非负整数坐标");
+
+// 不给旧 IndustrialTarget 增加可选定额。新入口仅对无定额的原料入库启用整矿。
+const rawCore = limits.extend({
+  purpose: z.literal("core"),
+  schemaVersion: z.literal(PLANNING_CONTRACT_VERSION),
+  requestId: text,
+  snapshotRef: SnapshotRefSchema.refine((ref) => ref.status === "CURRENT", "必须使用当前快照"),
+  operatingCondition: OperatingConditionSchema,
+  resourceId: IndustrialOreSchema,
+  coreFacilityId: text,
+  seedTile,
+  allowedDrillBlockIds: IndustrialTargetSchema.shape.allowedDrillBlockIds,
+  windowMode: z.enum(["exact", "frame"]).optional(),
+}).strict();
+const fixedCore = rawCore.extend({ targetRate: IndustrialTargetRateSchema });
+const factoryFeed = z.object({
+  purpose: z.literal("factory"),
+  industrialRequest: IndustrialDemandRequestSchema,
+  demandId: text,
+  consumerIndex: z.number().int().safe().nonnegative(),
+  seedTile,
+}).strict();
+
+export type WholeClusterRequest = z.infer<typeof rawCore> & { targetRate?: never };
+export type MiningObjectiveRequest = WholeClusterRequest | z.infer<typeof fixedCore> | z.infer<typeof factoryFeed>;
+export const WholeClusterRequestSchema: z.ZodType<WholeClusterRequest, z.ZodTypeDef, unknown> = miningDataSchema(rawCore);
+export const MiningObjectiveRequestSchema: z.ZodType<MiningObjectiveRequest, z.ZodTypeDef, unknown> =
+  miningDataSchema(z.union([rawCore, fixedCore, factoryFeed]));

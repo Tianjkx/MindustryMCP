@@ -3,9 +3,9 @@ import { computeMultiTargetProductionDemand, productionRecipeAtTimeScale } from 
 import type { EvaluationResult, PlanningReasonCode, RankingResult } from "./contracts.js";
 import {
   INDUSTRIAL_ACCEPTANCE, IndustrialDeliverySchema, IndustrialDemandRequestSchema, IndustrialDrillSupplySchema,
-  IndustrialOreSchema, IndustrialProductSchema, industrialWindowMinimum, type IndustrialBlock,
+  IndustrialOreSchema, IndustrialProductSchema, industrialWindowMinimum, MiningObjectiveRequestSchema, type IndustrialBlock,
   type IndustrialDelivery, type IndustrialDemandRequest,
-  type IndustrialDrillSupply, type IndustrialOre, type IndustrialRate, type IndustrialTarget,
+  type IndustrialDrillSupply, type IndustrialOre, type IndustrialRate, type IndustrialTarget, type MiningObjectiveRequest,
 } from "./industrialContracts.js";
 import { projectIndustrialRecipe } from "./knowledgeProjection.js";
 
@@ -213,6 +213,46 @@ export function computeIndustrialDemand(input: IndustrialDemandRequest) {
 }
 
 export type IndustrialDemand = ReturnType<typeof computeIndustrialDemand>;
+
+/** 按用途锁定一个矿源目标。定额的 ranking 可直接交给旧 rankMiningEvaluation，整矿没有目标速率。 */
+export function resolveMiningObjective(input: MiningObjectiveRequest) {
+  const request = MiningObjectiveRequestSchema.parse(input);
+  if (request.purpose === "core") {
+    const { materialBudgets, maxAdditionalFootprintTiles, targetRate: rate, windowMode = "exact", ...target } = request;
+    const reference = { materialBudgets, maxAdditionalFootprintTiles };
+    if (!rate) return {
+      ...target, windowMode, kind: "whole_cluster" as const,
+      ranking: { ...reference, profileId: "whole_cluster_full_supply_v1" as const, profileVersion: "1" },
+    };
+    return {
+      ...target, windowMode, kind: "meet_target" as const, exactTargetRate: rate,
+      ranking: { ...reference, profileId: "meet_target_balanced_v2" as const, profileVersion: "2",
+        targetRate: rate.numerator / rate.denominator },
+    };
+  }
+
+  // 使用原需求展开和原台数，避免聚合煤耗、工厂产量或用户补填的数字覆盖单机耗料。
+  const { industrialRequest, demandId, consumerIndex, seedTile } = request;
+  const demand = computeIndustrialDemand(industrialRequest);
+  const sourceDemand = demand.sourceDemands.find((r) => r.id === demandId);
+  const target = demand.targets.find((t) => t.id === sourceDemand?.targetId);
+  const facility = demand.facilities.find((f) => f.id === sourceDemand?.consumerId);
+  if (!sourceDemand || !target?.producerId || !facility || consumerIndex >= facility.count) {
+    throw new RangeError(`供料用途或接收实体不符 ${demandId}/${consumerIndex}`);
+  }
+  const rate = required(sourceDemand.perConsumerRate.value, `${demandId} 的单机需求`);
+  const { schemaVersion, requestId, snapshotRef, operatingCondition } = demand;
+  const { profileId, profileVersion, materialBudgets, maxAdditionalFootprintTiles } = demand.ranking;
+  return {
+    schemaVersion, requestId, snapshotRef, operatingCondition, kind: "meet_target" as const, purpose: request.purpose,
+    seedTile, resourceId: sourceDemand.resourceId, coreFacilityId: target.coreFacilityId,
+    allowedDrillBlockIds: target.allowedDrillBlockIds, ...(target.costLimits && { costLimits: target.costLimits }),
+    sourceDemand, consumerIndex, consumerId: facility.count === 1 ? facility.id : `${facility.id}-${consumerIndex + 1}`,
+    ranking: { profileId, profileVersion, materialBudgets, maxAdditionalFootprintTiles, targetRate: rate },
+  };
+}
+
+export type MiningObjective = ReturnType<typeof resolveMiningObjective>;
 
 export interface IndustrialRateCheck {
   id: string;
