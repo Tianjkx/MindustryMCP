@@ -513,7 +513,7 @@
         {
           "cardId": "BRG-05-01",
           "title": "远矿冻结采样与整组原生预检",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-mining-expansion-plan.md",
           "dependsOn": [
             "CMP-05-02",
@@ -586,13 +586,60 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-BRG-05-01 远矿冻结采样与整组原生预检",
-            "worktree": "t3-brg-05-01-mining-sna-ddf9c9154fb082c0",
-            "branch": "t3/brg-05-01-mining-snapshot"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "5db2ba64b1f8ef79c4ae461e00c6af7aad7ad07f",
+            "commits": [
+              "1795ffe96bbecc7341846e7d688d6535e46287de"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run typecheck",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server test (247/247)",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test mcp-server/test/{industrialSolver,miningObjectives,industrialContracts,industrialRoutes}.test.mjs planning-core/test/rateSpec.test.mjs (109/109)",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "node scripts/run-l2-planner.mjs --fixture <l2-m1> (4 ordinary + 4 --benchmark)",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "gradle -p bridge-mod -PmindustryJar=<official> check jar --offline --rerun-tasks",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "IndustrialMiningSnapshotSelfCheck (139), IndustrialSnapshotSelfCheck (154), IndustrialMeterSelfCheck (1917), IndustrialPowerSelfCheck (122), BatchReconciliationSelfCheck (140)",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "Java --wire + node miningSnapshot.test.mjs --native (10/10), industrialSnapshot.test.mjs --native (8/8)",
+                "ref": "combined-tree:8067e3e"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-mining-expansion-plan.md",
+              "docs/plans/l2-mining-expansion-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T11:15:55.351718Z",
-          "evidence": null,
           "blocker": null
         }
       ]
