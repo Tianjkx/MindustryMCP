@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 3 · DONE: 67
+ACTIVE: 4 · WAITING_GATE2: 0 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 67
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 3
 | ACT | ACT-02-01 | 修复 batch 停发原因文案与 place_line 失败计数 | DONE |  |
 | ACT | ACT-02-02 | 为 EXECUTION_PARTIAL 补齐施工失败格根因明细 | DONE |  |
 | ACT | ACT-03-01 | 批次父子状态与逐项完工核验 | DONE |  |
-| ACT | ACT-03-02 | 确认方案、分段施工与重试对账 | READY |  |
+| ACT | ACT-03-02 | 确认方案、分段施工与重试对账 | ACTIVE | t3/act-03-02-industrial-execution |
 | BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | DONE |  |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | DONE |  |
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | DONE |  |
@@ -69,7 +69,7 @@ ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 3
 | CMP | CMP-05-02 | 多策略采矿与工厂真实入料口寻路 | DONE |  |
 | CMP | CMP-05-03 | 四线联合试排、资源分配与成品回核 | DONE |  |
 | CMP | CMP-06-01 | 原料整矿目标、矿簇归属与独立排名 | DONE |  |
-| CMP | CMP-06-02 | 梳状选位、多接触出矿与独立增线 | READY |  |
+| CMP | CMP-06-02 | 梳状选位、多接触出矿与独立增线 | ACTIVE | t3/cmp-06-02-mining-expansion |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | DONE |  |
@@ -94,7 +94,7 @@ ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 3
 | OBS | OBS-01-03 | get_production_stats 时间窗口产耗统计（四口径分离） | DONE |  |
 | OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | DONE |  |
 | OBS | OBS-02-01 | 产线实测、精确窗口与库存对账 | DONE |  |
-| OBS | OBS-03-01 | 出矿终点逐实体核验与满仓边界 | READY |  |
+| OBS | OBS-03-01 | 出矿终点逐实体核验与满仓边界 | ACTIVE | t3/obs-03-01-outlet-trace |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | DONE |  |
 | PWR | PWR-02-01 | 供电拓扑、满载余量与功率单位 | DONE |  |

@@ -351,7 +351,7 @@
         {
           "cardId": "OBS-03-01",
           "title": "出矿终点逐实体核验与满仓边界",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-mining-expansion-plan.md",
           "dependsOn": [
             "BRG-05-01",
@@ -384,8 +384,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-OBS-03-01 出矿终点逐实体核验与满仓边界",
+            "worktree": "t3-obs-03-01-outlet-tra-0d71ed00ce4dbcc7",
+            "branch": "t3/obs-03-01-outlet-trace"
+          },
+          "startedAt": "2026-12-31T12:48:42.897767Z",
           "evidence": null,
           "blocker": null
         }

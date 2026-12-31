@@ -1113,7 +1113,7 @@
         {
           "cardId": "CMP-06-02",
           "title": "梳状选位、多接触出矿与独立增线",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-mining-expansion-plan.md",
           "dependsOn": [
             "CMP-06-01",
@@ -1161,8 +1161,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-06-02 梳状选位、多接触出矿与独立增线",
+            "worktree": "t3-cmp-06-02-mining-exp-3c2cbbb74ccb972c",
+            "branch": "t3/cmp-06-02-mining-expansion"
+          },
+          "startedAt": "2026-12-31T12:48:41.161525Z",
           "evidence": null,
           "blocker": null
         }
