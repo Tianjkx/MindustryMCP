@@ -171,7 +171,7 @@ export interface SharedTrunkSearchState {
 
 type SearchResult = { points: MiningPoint[] | null; expanded: number; exhausted: boolean };
 
-class BudgetMeter {
+export class BudgetMeter {
   readonly used: LogisticsSearchBudget = {
     graphNodeExpansions: 0,
     beamStatesExpanded: 0,
@@ -183,6 +183,7 @@ class BudgetMeter {
     wallTimeMs: 0,
   };
   exhausted = false;
+  exhaustedBy?: keyof LogisticsSearchBudget;
   private readonly startedAt = Date.now();
 
   constructor(private readonly limit: LogisticsSearchBudget, private readonly wallTimeEnabled: boolean) {}
@@ -192,6 +193,7 @@ class BudgetMeter {
     if (this.wallTimeEnabled) {
       this.used.wallTimeMs = Date.now() - this.startedAt;
       if (this.used.wallTimeMs > this.limit.wallTimeMs) {
+        this.exhaustedBy = "wallTimeMs";
         this.exhausted = true;
         return false;
       }
@@ -201,6 +203,7 @@ class BudgetMeter {
     }
     const next = this.used[field] + amount;
     if (next > this.limit[field]) {
+      this.exhaustedBy = field;
       this.exhausted = true;
       return false;
     }
@@ -297,6 +300,66 @@ function isOpenPoint(input: LogisticsSnapshotDto, point: MiningPoint, reserved: 
   return true;
 }
 
+type GridState = { point: MiningPoint; entry: GridDirection | null };
+type Frontier = GridState & { key: string; g: number; f: number; previous?: Frontier };
+
+/** 每格保留不同入向。旧核心和真实外邻格共用同一队列、计费和回溯，不在搜索中移动目标。 */
+function directedGrid(
+  meter: BudgetMeter, starts: GridState[], reached: (state: GridState) => boolean,
+  cost: (state: GridState, move: (typeof DIRECTIONS)[number], next: MiningPoint) => number | null,
+  estimate: (p: MiningPoint) => number,
+): SearchResult {
+  if (!meter.charge("routeQueries")) return { points: null, expanded: 0, exhausted: true };
+  const open: Frontier[] = [];
+  const scores = new Map<string, number>();
+  const compare = (a: Frontier, b: Frontier) => a.f - b.f || a.g - b.g || a.key.localeCompare(b.key);
+  const offer = (point: MiningPoint, entry: GridDirection | null, g: number, previous?: Frontier) => {
+    const key = pointKey(point) + "|" + (entry ?? "start");
+    if (g + 1e-12 >= (scores.get(key) ?? Infinity)) return;
+    scores.set(key, g);
+    const next = { key, point, entry, g, f: g + estimate(point), previous };
+    let i = open.length;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (compare(open[parent], next) <= 0) break;
+      open[i] = open[parent];
+      i = parent;
+    }
+    open[i] = next;
+  };
+  for (const start of starts) offer(start.point, start.entry, 0);
+  let expanded = 0;
+  while (open.length) {
+    const current = open[0];
+    const last = open.pop()!;
+    if (open.length) {
+      let i = 0;
+      while (i * 2 + 1 < open.length) {
+        let child = i * 2 + 1;
+        if (child + 1 < open.length && compare(open[child + 1], open[child]) < 0) child++;
+        if (compare(last, open[child]) <= 0) break;
+        open[i] = open[child];
+        i = child;
+      }
+      open[i] = last;
+    }
+    if (current.g !== scores.get(current.key)) continue;
+    if (!meter.charge("graphNodeExpansions")) return { points: null, expanded, exhausted: true };
+    expanded++;
+    if (reached(current)) {
+      const points: MiningPoint[] = [];
+      for (let cursor: Frontier | undefined = current; cursor; cursor = cursor.previous) points.push(cursor.point);
+      return { points: points.reverse(), expanded, exhausted: false };
+    }
+    for (const move of DIRECTIONS) {
+      const point = addDirection(current.point, move.direction);
+      const step = cost(current, move, point);
+      if (step !== null) offer(point, move.direction, current.g + step, current);
+    }
+  }
+  return { points: null, expanded, exhausted: false };
+}
+
 function searchGridPath(
   input: LogisticsSnapshotDto,
   meter: BudgetMeter,
@@ -312,74 +375,80 @@ function searchGridPath(
     extraBlocked?: Set<string>;
   } = {},
 ): SearchResult {
-  if (!meter.charge("routeQueries")) return { points: null, expanded: 0, exhausted: true };
   const reserved = options.reserved ?? new Set<string>();
   const allowReserved = options.allowReserved ?? false;
   const existing = existingByPosition(input);
-  const stateKey = (point: MiningPoint, entry: GridDirection | null) => `${pointKey(point)}|${entry ?? "start"}`;
-  const startKey = stateKey(start, null);
-  const open: Array<{ key: string; point: MiningPoint; entry: GridDirection | null; g: number; f: number }> = [
-    { key: startKey, point: start, entry: null, g: 0, f: manhattan(start, goal) },
-  ];
-  const cameFrom = new Map<string, string>();
-  const gScore = new Map([[startKey, 0]]);
-  const pointFor = new Map([[startKey, start]]);
-  const entryFor = new Map([[startKey, null as GridDirection | null]]);
-  let expanded = 0;
-  while (open.length > 0) {
-    open.sort((a, b) => a.f - b.f || a.g - b.g || a.key.localeCompare(b.key));
-    const current = open.shift()!;
-    if (current.g !== gScore.get(current.key)) continue;
-    if (!meter.charge("graphNodeExpansions")) return { points: null, expanded, exhausted: true };
-    expanded += 1;
-    if (pointKey(current.point) === pointKey(goal)
-      && (options.goalDirections === undefined || current.entry !== null && options.goalDirections.includes(current.entry))) {
-      const result: MiningPoint[] = [current.point];
-      let cursor = current.key;
-      while (cameFrom.has(cursor)) {
-        cursor = cameFrom.get(cursor)!;
-        result.push(pointFor.get(cursor)!);
-      }
-      result.reverse();
-      return { points: result, expanded, exhausted: false };
-    }
-    const currentExisting = existing.get(pointKey(current.point));
-    for (const move of DIRECTIONS) {
-      if (current.entry === null && options.startDirections !== undefined && !options.startDirections.includes(move.direction)) continue;
-      if (currentExisting?.outputDirection !== undefined && currentExisting.outputDirection !== null && currentExisting.outputDirection !== move.direction) continue;
+  return directedGrid(meter, [{ point: start, entry: null }],
+    (current) => pointKey(current.point) === pointKey(goal)
+      && (options.goalDirections === undefined || current.entry !== null && options.goalDirections.includes(current.entry)),
+    (current, move, nextPoint) => {
+      const currentExisting = existing.get(pointKey(current.point));
+      if (current.entry === null && options.startDirections !== undefined && !options.startDirections.includes(move.direction)) return null;
+      if (currentExisting?.outputDirection !== undefined && currentExisting.outputDirection !== null && currentExisting.outputDirection !== move.direction) return null;
       if (currentExisting?.inputFromDirection !== undefined && currentExisting.inputFromDirection !== null && current.entry !== null
-        && currentExisting.inputFromDirection !== OPPOSITE[current.entry]) continue;
-      const nextPoint = { x: current.point.x + move.dx, y: current.point.y + move.dy };
+        && currentExisting.inputFromDirection !== OPPOSITE[current.entry]) return null;
       const nextKey = pointKey(nextPoint);
-      if (!inside(nextPoint, input.bounds)) continue;
-      if (options.extraBlocked?.has(nextKey) && nextKey !== pointKey(goal)) continue;
-      if (nextKey !== pointKey(goal) && !isOpenPoint(input, nextPoint, reserved, allowReserved)) continue;
+      if (!inside(nextPoint, input.bounds)) return null;
+      if (options.extraBlocked?.has(nextKey) && nextKey !== pointKey(goal)) return null;
+      if (nextKey !== pointKey(goal) && !isOpenPoint(input, nextPoint, reserved, allowReserved)) return null;
       const nextExisting = existing.get(nextKey);
       if (nextExisting?.inputFromDirection !== undefined && nextExisting.inputFromDirection !== null
-        && nextExisting.inputFromDirection !== OPPOSITE[move.direction]) continue;
+        && nextExisting.inputFromDirection !== OPPOSITE[move.direction]) return null;
       if (nextExisting !== undefined && nextExisting.acceptsAdditionalInput === false) {
-        const currentExisting = existing.get(pointKey(current.point));
         const preservesOldEdge = currentExisting !== undefined && (input.existingEdges ?? []).some((edge) => (
           edge.fromFacilityId === currentExisting.facilityId && edge.toFacilityId === nextExisting.facilityId
         ));
-        if (!preservesOldEdge) continue;
+        if (!preservesOldEdge) return null;
       }
       let stepCost = 1 + (current.entry !== null && current.entry !== move.direction ? 0.1 : 0);
       if (options.preferredAxis !== undefined && options.corridorCoordinate !== undefined) {
         const onCorridor = options.preferredAxis === "horizontal" ? nextPoint.y === options.corridorCoordinate : nextPoint.x === options.corridorCoordinate;
         if (onCorridor) stepCost *= 0.7;
       }
-      const nextState = stateKey(nextPoint, move.direction);
-      const tentative = current.g + stepCost;
-      if (tentative + 1e-12 >= (gScore.get(nextState) ?? Number.POSITIVE_INFINITY)) continue;
-      cameFrom.set(nextState, current.key);
-      gScore.set(nextState, tentative);
-      pointFor.set(nextState, nextPoint);
-      entryFor.set(nextState, move.direction);
-      open.push({ key: nextState, point: nextPoint, entry: move.direction, g: tentative, f: tentative + manhattan(nextPoint, goal) });
-    }
-  }
-  return { points: null, expanded, exhausted: false };
+      return stepCost;
+    }, (point) => manhattan(point, goal));
+}
+
+type DirectedTile = MiningPoint & { rotation: number };
+const nativeDir = (d: GridDirection) => DIRECTIONS.findIndex((v) => v.direction === d);
+
+/** 起止点都是运输格。正向从钻口做 A*，反向从全部真实端口和可合流点做多源 Dijkstra。 */
+export function findPortRoute(meter: BudgetMeter, query: {
+  resourceId: string; outlets: DirectedTile[];
+  receivers: (DirectedTile & { resourceIds: readonly string[] })[];
+  reverse: boolean; open: (p: MiningPoint) => boolean;
+  allows: (p: MiningPoint, incoming: number, outgoing: number) => boolean;
+  corridor?: { axis: "horizontal" | "vertical"; coordinate: number };
+}): DirectedTile[] | null {
+  const { reverse, corridor, open } = query;
+  const receivers = query.receivers.filter((p) => p.resourceIds.includes(query.resourceId) && open(p));
+  const starts = (reverse ? receivers : query.outlets).filter(open);
+  const ends = (reverse ? query.outlets : receivers).filter(open);
+  if (!starts.length || !ends.length) return null;
+  const last = new Map(ends.map((p) => [pointKey(p), p.rotation]));
+  const allowed = (current: GridState, turn: number) => {
+    const entry = nativeDir(current.entry!);
+    const input = reverse ? (turn + 2) & 3 : entry;
+    const output = reverse ? (entry + 2) & 3 : turn;
+    return output !== ((input + 2) & 3) && query.allows(current.point, input, output);
+  };
+  const result = directedGrid(meter, starts.map(({ x, y, rotation }) =>
+    ({ point: { x, y }, entry: DIRECTIONS[reverse ? (rotation + 2) & 3 : rotation].direction })),
+  (state) => {
+    const rotation = last.get(pointKey(state.point));
+    return rotation !== undefined && allowed(state, reverse ? (rotation + 2) & 3 : rotation);
+  }, (state, move, next) => {
+    if (!open(next) || !allowed(state, nativeDir(move.direction))) return null;
+    const onLane = corridor && (corridor.axis === "horizontal" ? next.y : next.x) === corridor.coordinate;
+    return (move.direction === state.entry ? 1 : 1.1) * (onLane ? 0.7 : 1);
+  }, (p) => reverse ? 0 : Math.min(...ends.map((end) => manhattan(p, end))) * (corridor ? 0.7 : 1));
+  if (!result.points) return null;
+  const points = reverse ? result.points.reverse() : result.points;
+  if (new Set(points.map(pointKey)).size !== points.length) return null;
+  const terminal = receivers.find((p) => pointKey(p) === pointKey(points.at(-1)!))!;
+  return points.map((p, i) => ({
+    ...p, rotation: i + 1 === points.length ? terminal.rotation : nativeDir(directionBetween(p, points[i + 1])!),
+  }));
 }
 
 function sharedStateKey(state: SharedTrunkSearchState): string {

@@ -26,6 +26,7 @@ import type {
   RateFact,
 } from "./miningEvaluator.js";
 import {
+  BudgetMeter,
   generateLogisticsCandidates,
   minRemainingCapacity,
   provenDeliveryUpperBound,
@@ -228,7 +229,7 @@ export class PlannerInputError extends Error {
   }
 }
 
-const BEAM_WIDTH = 8;
+export const BEAM_WIDTH = 8;
 const EPSILON = 1e-9;
 const EMPTY_USAGE: LogisticsSearchBudget = {
   graphNodeExpansions: 0,
@@ -298,17 +299,66 @@ function searchBudgetWithWallTime(units: number, wallTimeMs: number): LogisticsS
 }
 
 /** 依固定注册顺序分配整数余数；例如 61 / 5 = [13,12,12,12,12]。 */
-export function distributeStaticBudget(total: number, strategies: readonly PlannerStrategy[]): Record<string, number> {
+export function distributeStaticBudget(
+  total: number, strategies: readonly PlannerStrategy[], scope: "all" | "industrial" = "all",
+): Record<string, number> {
   if (!Number.isInteger(total) || total < 0) throw new RangeError("budget must be a non-negative integer");
   const ordered = STRATEGY_REGISTRATION_ORDER.filter((strategy) => strategies.includes(strategy));
-  if (ordered.length === 0) return {};
-  const base = Math.floor(total / ordered.length);
-  let remainder = total % ordered.length;
+  const excluded = (strategy: PlannerStrategy) => scope === "industrial" && strategy === "bridge_lattice";
+  const count = ordered.filter((strategy) => !excluded(strategy)).length;
+  const base = count ? Math.floor(total / count) : 0;
+  let remainder = count ? total % count : 0;
   return Object.fromEntries(ordered.map((strategy) => {
+    if (excluded(strategy)) return [strategy, 0];
     const assigned = base + (remainder > 0 ? 1 : 0);
     if (remainder > 0) remainder -= 1;
     return [strategy, assigned];
   }));
+}
+
+export type IndustrialStrategy = Exclude<PlannerStrategy, "bridge_lattice">;
+
+/** 工业样板复用原搜索额度单位。第二轮只发增量，账本累加实际消耗，不用扩大的全额重跑第一轮。 */
+export function scheduleIndustrialStrategies(
+  total: number, mode: SchedulingMode,
+  run: (strategy: IndustrialStrategy, meter: BudgetMeter, round: 1 | 2) => { bestScore: number | null; canExpand: boolean },
+) {
+  if (!Number.isSafeInteger(total * 256_000) || !Number.isInteger(total) || total < 0) throw new RangeError("非法工业搜索预算");
+  if (mode !== "fair_benchmark" && mode !== "dynamic_best_of") throw new RangeError("未知调度模式");
+  const order = STRATEGY_REGISTRATION_ORDER;
+  const eligible = order.filter((s): s is IndustrialStrategy => s !== "bridge_lattice");
+  const first = mode === "fair_benchmark" ? total : Math.min(total, Math.max(eligible.length, Math.floor(total / 2)));
+  const initial = distributeStaticBudget(first, order, "industrial");
+  const stats = order.map((strategy) => ({
+    strategy, initialBudget: initial[strategy], allocatedBudget: 0, limits: { ...EMPTY_USAGE }, usage: { ...EMPTY_USAGE },
+    firstRoundTruncatedBy: [] as (keyof LogisticsSearchBudget)[],
+    truncatedBy: [] as (keyof LogisticsSearchBudget)[],
+  }));
+  function execute(entry: typeof stats[number], units: number, round: 1 | 2, active = true) {
+    if (entry.strategy === "bridge_lattice") return { bestScore: null, canExpand: false };
+    const limits = units ? { ...toSearchBudget(units), preflightCalls: 0, wallTimeMs: 0 } : { ...EMPTY_USAGE };
+    const meter = new BudgetMeter(limits, false);
+    const progress = active ? run(entry.strategy, meter, round) : { bestScore: null, canExpand: false };
+    entry.allocatedBudget += units;
+    entry.limits = addUsage(entry.limits, limits);
+    entry.usage = addUsage(entry.usage, meter.used);
+    // 首轮暂停留在历史账里，续算已完成的策略不再报告终态截断。
+    entry.truncatedBy = meter.exhaustedBy ? [meter.exhaustedBy] : [];
+    if (round === 1) entry.firstRoundTruncatedBy = [...entry.truncatedBy];
+    return progress;
+  }
+  const priority = stats.filter((r) => r.strategy !== "bridge_lattice").map((entry) => ({
+    entry, ...execute(entry, entry.initialBudget, 1),
+  }));
+  if (first < total) {
+    // 优先给尚可扩展的支路留一席，再按已验证的局部 J 分配；没有完整结果时也保留探索机会。
+    const byScore = priority.sort((a, b) => (a.bestScore ?? Infinity) - (b.bestScore ?? Infinity));
+    const pending = byScore.filter((r) => r.canExpand);
+    const receivers = (pending.length ? pending : byScore).slice(0, 2);
+    const extra = distributeStaticBudget(total - first, receivers.map((r) => r.entry.strategy), "industrial");
+    for (const { entry, canExpand } of receivers) if (extra[entry.strategy]) execute(entry, extra[entry.strategy], 2, canExpand);
+  }
+  return stats;
 }
 
 function stableCandidateIdentity(candidate: MiningCandidateDto): string {

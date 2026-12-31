@@ -564,7 +564,22 @@ function computeFlow(
   graph: ReturnType<typeof buildGraph>,
   relaxedCapacityId?: string,
 ): FlowComputation {
-  const drills = new Map(snapshot.drills.map((drill) => [drill.facilityId, drill]));
+  const receiver = candidate.destination.coreFacilityId;
+  return mergeFlow(snapshot.drills, receiver, graph, (receivePortId) =>
+    canonicalCapacityKey({ kind: "core_receive", coreFacilityId: receiver, receivePortId }), relaxedCapacityId);
+}
+
+type FlowLimit = Pick<MiningCapacityFact, "nominalCapacityRate" | "externalReservedRate">;
+type MergeGraph = Pick<ReturnType<typeof buildGraph>, "edges" | "incoming" | "outgoing"> & {
+  capacityFacts: ReadonlyMap<string, FlowLimit>;
+};
+
+/** 端口归属由调用方验证。多条入料边可共用一个接收上限，不为每个进料面复制产能。 */
+function mergeFlow(
+  sources: MiningDrillFact[], receiver: string, graph: MergeGraph,
+  receiveKey: (portId: string) => string, relaxedCapacityId?: string,
+): FlowComputation {
+  const drills = new Map(sources.map((drill) => [drill.facilityId, drill]));
   const memoSupply = new Map<string, FlowValue>();
   const memoIntent = new Map<string, FlowValue>();
   const offers = new Map<string, FlowValue>();
@@ -629,11 +644,11 @@ function computeFlow(
     memoSupply.set(facilityId, result);
     return result;
   };
-  // 先由每个源向核心递归，确保所有容量门的前置供给与意图均已登记。
-  for (const drill of snapshot.drills) {
+  // 先由每个源向接收端递归，确保所有容量门的前置供给与意图均已登记。
+  for (const drill of sources) {
     let cursor = drill.facilityId;
     const seen = new Set<string>();
-    while (cursor !== candidate.destination.coreFacilityId && !seen.has(cursor)) {
+    while (cursor !== receiver && !seen.has(cursor)) {
       seen.add(cursor);
       const edge = graph.outgoing.get(cursor);
       if (edge === undefined) break;
@@ -643,7 +658,7 @@ function computeFlow(
     }
   }
 
-  const coreIncoming = graph.incoming.get(candidate.destination.coreFacilityId) ?? [];
+  const coreIncoming = graph.incoming.get(receiver) ?? [];
   const coreEdgesByPort = new Map<string, GraphEdge[]>();
   for (const edge of coreIncoming) {
     const list = coreEdgesByPort.get(edge.toPortId) ?? [];
@@ -653,7 +668,7 @@ function computeFlow(
   const coreGroups: Array<{ edges: GraphEdge[]; demand: FlowValue; accepted: FlowValue; capacityId: string | null }> = [];
   for (const [receivePortId, edges] of [...coreEdgesByPort.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const demand = add(edges.map((edge) => offers.get(edge.edgeId) ?? supplyAt(edge.toFacilityId)));
-    const capacityId = canonicalCapacityKey({ kind: "core_receive", coreFacilityId: candidate.destination.coreFacilityId, receivePortId });
+    const capacityId = receiveKey(receivePortId);
     const hasGate = graph.capacityFacts.has(capacityId);
     const usable = hasGate ? capacityRemaining(capacityId) : { value: Number.POSITIVE_INFINITY, reasonCode: null };
     const accepted: FlowValue = usable.value === null
@@ -689,7 +704,7 @@ function computeFlow(
       allocate(edge.fromFacilityId, edgeAccepted, new Set(active));
     });
   };
-  for (const group of coreGroups) allocate(candidate.destination.coreFacilityId, group.accepted, new Set(), group.edges);
+  for (const group of coreGroups) allocate(receiver, group.accepted, new Set(), group.edges);
 
   // 每个物理资源只出一条记录；同一条共享边的供给与意图已在上游聚合。
   for (const edge of graph.edges) {
@@ -792,7 +807,7 @@ function calculateSpaceAndCost(
 }
 
 function capacityMetrics(
-  graph: ReturnType<typeof buildGraph>,
+  graph: Pick<ReturnType<typeof buildGraph>, "edges" | "capacityFacts">,
   flow: FlowComputation,
   usedResourceIds: string[],
 ): { resources: EvaluationResult["transport"]["capacityResources"]; average: EvaluationResult["transport"]["averageLoadRatio"]; peak: EvaluationResult["transport"]["peakLoadRatio"]; overloaded: number; bottlenecks: EvaluationResult["bottlenecks"] } {
@@ -868,6 +883,81 @@ function capacityMetrics(
   const average: EvaluationResult["transport"]["averageLoadRatio"] = unknown ? unknownRatio(aggregateUnknown!) : totalUsable === 0 ? notApplicableRatio(REASON.division) : knownRatio(totalAssigned / totalUsable);
   const peak: EvaluationResult["transport"]["peakLoadRatio"] = unknown ? unknownRatio(aggregateUnknown!) : knownRatios.length === 0 ? notApplicableRatio(REASON.division) : knownRatio(Math.max(...knownRatios));
   return { resources, average, peak, overloaded, bottlenecks };
+}
+
+/** 对逐钻核验过的有向路径做限流。交叉器的节点是轴，带的节点是格，物理后缀只登记一次。 */
+export function evaluateMiningDelivery(
+  paths: { source: MiningDrillFact; segments: MiningCapacityFact[] }[],
+  receiverId: string, receiveLimit?: FlowLimit,
+) {
+  const receiver = "receiver:" + receiverId;
+  const sources: MiningDrillFact[] = [];
+  const outgoing = new Map<string, GraphEdge>();
+  const incoming = new Map<string, GraphEdge[]>();
+  const capacityFacts = new Map<string, MiningCapacityFact>();
+  function connect(from: string, to: string, capacityId: string | null) {
+    const prior = outgoing.get(from);
+    if (prior) {
+      if (!capacityId || prior.toFacilityId !== to) throw new Error("同一物理资源存在不同出路或重复钻头");
+      return;
+    }
+    const edge = {
+      edgeId: "flow:" + from, fromFacilityId: from, toFacilityId: to,
+      fromPortId: "out", toPortId: "in", capacityId,
+    };
+    outgoing.set(from, edge);
+    const list = incoming.get(to) ?? [];
+    list.push(edge);
+    incoming.set(to, list);
+  }
+  for (const { source, segments } of paths) {
+    const id = "source:" + source.facilityId;
+    sources.push({ ...source, facilityId: id });
+    let next = receiver;
+    for (let i = segments.length - 1; i >= 0; i--) {
+      const fact = segments[i];
+      const key = canonicalCapacityKey(fact.key);
+      const from = "segment:" + key;
+      capacityFacts.set(key, fact);
+      connect(from, next, key);
+      next = from;
+    }
+    connect(id, next, null);
+  }
+  // 每个 E 表示该段全部既有占用的上界。合流时先合计各独立来路的保留量，
+  // 再与该段总保留取大，避免新段把旧货清零，也避免沿途将同一旧流反复相加。
+  function preserveIncoming(node: string, local: RateFact): RateFact {
+    let total = 0;
+    for (const edge of incoming.get(node) ?? []) {
+      if (edge.capacityId === null) continue;
+      const segment = capacityFacts.get(edge.capacityId)!;
+      const carried = preserveIncoming(edge.fromFacilityId, segment.externalReservedRate);
+      capacityFacts.set(edge.capacityId, { ...segment, externalReservedRate: carried });
+      if (carried.state === "unknown") local = carried;
+      else total += carried.value;
+    }
+    return local.state === "unknown" ? local : { state: "known", value: Math.max(total, local.value) };
+  }
+  const externalArrival = preserveIncoming(receiver, { state: "known", value: 0 });
+  if (receiveLimit) {
+    const local = receiveLimit.externalReservedRate;
+    const externalReservedRate: RateFact = local.state === "unknown" ? local : externalArrival.state === "unknown"
+      ? externalArrival : { state: "known", value: Math.max(local.value, externalArrival.value) };
+    receiveLimit = { ...receiveLimit, externalReservedRate };
+  }
+  const edges = [...outgoing.values()];
+  const limits = new Map<string, FlowLimit>(capacityFacts);
+  if (receiveLimit) limits.set(receiver, receiveLimit);
+  const flow = mergeFlow(sources, receiver, { edges, outgoing, incoming, capacityFacts: limits }, () => receiver);
+  const metrics = capacityMetrics({ edges, capacityFacts }, flow, [...capacityFacts.keys()].sort());
+  return {
+    externalArrival, receiveLimit,
+    deliveredRate: rateMeasurement({ value: flow.qin, reasonCode: flow.unknownReason }),
+    assigned: paths.map(({ source }) => rateMeasurement(flow.assigned.get("source:" + source.facilityId)
+      ?? { value: null, reasonCode: REASON.route })),
+    capacityResources: metrics.resources,
+    bottlenecks: metrics.bottlenecks,
+  };
 }
 
 function fallbackPlannerStats(): EvaluationResult["plannerStats"] {
@@ -1057,9 +1147,16 @@ function edgeForCapacity(graph: ReturnType<typeof buildGraph>, capacityId: strin
   return edge === undefined ? [] : [...new Set([edge.fromFacilityId, edge.toFacilityId])].sort();
 }
 
+/** 局部工业路线与入核评价共享计分输入，工厂无需冒充核心或填造实测字段。 */
+type MiningScoreInput = Pick<EvaluationResult, "evaluationId" | "feasibility" | "unknownReasons"> & {
+  production: Pick<EvaluationResult["production"], "Qin">;
+  costs: Pick<EvaluationResult["costs"], "newConstruction">;
+  space: Pick<EvaluationResult["space"], "additionalFootprintTiles">;
+};
+
 /** 根据锁定参考值输出 strict RankingResult；不可评分候选保留 null 分数。 */
 export function rankMiningEvaluation(
-  evaluation: EvaluationResult,
+  evaluation: MiningScoreInput,
   options: MiningRankingOptions,
 ): RankingResult {
   const rankingId = options.rankingId ?? `ranking-${deterministicDigest({ evaluationId: evaluation.evaluationId, options }).slice(0, 16)}`;
@@ -1177,6 +1274,15 @@ export interface RankedMiningCandidate {
 
 /** J 同分时依次比较 c、a、Qin、candidateId；Qin 比较采用 1e-9 item/s 精度。 */
 export function compareMiningRankedCandidates(a: RankedMiningCandidate, b: RankedMiningCandidate): number {
+  return compareMiningScores(
+    { ranking: a.ranking, candidateId: a.evaluation.candidateId, deliveredRate: a.evaluation.production.Qin },
+    { ranking: b.ranking, candidateId: b.evaluation.candidateId, deliveredRate: b.evaluation.production.Qin },
+  );
+}
+
+type MiningScore = { ranking: RankingResult; candidateId: string; deliveredRate: EvaluationResult["production"]["Qin"] };
+
+export function compareMiningScores(a: MiningScore, b: MiningScore): number {
   if (a.ranking.status !== b.ranking.status) return a.ranking.status === "scored" ? -1 : 1;
   if (a.ranking.status === "scored" && b.ranking.status === "scored") {
     const scoreDifference = (a.ranking.score ?? Number.POSITIVE_INFINITY) - (b.ranking.score ?? Number.POSITIVE_INFINITY);
@@ -1186,10 +1292,10 @@ export function compareMiningRankedCandidates(a: RankedMiningCandidate, b: Ranke
     const aDifference = (a.ranking.components.areaComponent ?? Number.POSITIVE_INFINITY) - (b.ranking.components.areaComponent ?? Number.POSITIVE_INFINITY);
     if (Math.abs(aDifference) > 1e-12) return aDifference < 0 ? -1 : 1;
   }
-  const aRate = a.evaluation.production.Qin.state === "known" ? a.evaluation.production.Qin.value : -1;
-  const bRate = b.evaluation.production.Qin.state === "known" ? b.evaluation.production.Qin.value : -1;
+  const aRate = a.deliveredRate.state === "known" ? a.deliveredRate.value : -1;
+  const bRate = b.deliveredRate.state === "known" ? b.deliveredRate.value : -1;
   if (Math.abs(aRate - bRate) > EPSILON) return aRate > bRate ? -1 : 1;
-  return a.evaluation.candidateId.localeCompare(b.evaluation.candidateId);
+  return a.candidateId.localeCompare(b.candidateId);
 }
 
 export function rankMiningCandidates(candidates: RankedMiningCandidate[]): RankedMiningCandidate[] {

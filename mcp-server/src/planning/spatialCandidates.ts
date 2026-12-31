@@ -1,4 +1,5 @@
-import type { BridgePlanningOperation, BridgePlanningSnapshot } from "./bridgePlanningClient.js";
+import { calculateDryMiningRate } from "@mindustrymcp/planning-core";
+import type { BridgePlanningOperation, BridgePlanningSnapshot, IndustrialPlanningSnapshot } from "./bridgePlanningClient.js";
 import type {
   BridgePairCandidate,
   DrillPositionCandidate,
@@ -517,19 +518,19 @@ function comparePointForLayout(a: SpatialDrillPositionCandidate, b: SpatialDrill
   return comparePoint(a.position, b.position) || (a.rotation ?? 0) - (b.rotation ?? 0) || compareText(a.facilityId, b.facilityId);
 }
 
-function greedyPhaseLayout(
-  positions: SpatialDrillPositionCandidate[],
+function greedyPhaseLayout<T extends SpatialDrillPositionCandidate>(
+  positions: T[],
   maxDrills: number,
   axis: "horizontal" | "vertical",
   phaseOffset: number,
   period: number,
-): SpatialDrillPositionCandidate[] {
+): T[] {
   const laneCoordinate = axis === "horizontal" ? "y" : "x";
   const eligible = positions.filter((drill) => {
     const value = drill.position[laneCoordinate];
     return ((value % period) + period) % period === phaseOffset;
   }).sort(compareSitePreference);
-  const selected: SpatialDrillPositionCandidate[] = [];
+  const selected: T[] = [];
   const occupied = new Set<string>();
   for (const drill of eligible) {
     if (selected.length >= maxDrills) break;
@@ -539,6 +540,67 @@ function greedyPhaseLayout(
     for (const key of keys) occupied.add(key);
   }
   return selected.sort(comparePointForLayout);
+}
+
+type NativeDrill = IndustrialPlanningSnapshot["drillSites"][number];
+type Bounds = NativeDrill["footprint"];
+
+export function industrialFootprint({ x, y }: MiningPoint, size: number): Bounds {
+  const offset = -Math.floor((size - 1) / 2);
+  return { minX: x + offset, minY: y + offset, maxX: x + offset + size - 1, maxY: y + offset + size - 1, size, offset };
+}
+
+export function footprintCells(f: Bounds): MiningPoint[] {
+  const cells: MiningPoint[] = [];
+  for (let x = f.minX; x <= f.maxX; x++) for (let y = f.minY; y <= f.maxY; y++) cells.push({ x, y });
+  return cells;
+}
+
+/** 原生旋转 0/1/2/3 对应 +x/+y/-x/-y。端口是足迹外一格，不允许角接。 */
+export function inboundRotation({ x, y }: MiningPoint, f: Bounds): number {
+  if (y >= f.minY && y <= f.maxY) {
+    if (x === f.minX - 1) return 0;
+    if (x === f.maxX + 1) return 2;
+  }
+  if (x >= f.minX && x <= f.maxX) {
+    if (y === f.minY - 1) return 1;
+    if (y === f.maxY + 1) return 3;
+  }
+  return -1;
+}
+
+export interface IndustrialDrillPosition extends SpatialDrillPositionCandidate {
+  native: NativeDrill;
+  outlets: Array<MiningPoint & { rotation: number }>;
+}
+
+/** 工业快照已经做过原生主导矿、解锁、硬度、实际可采格和建造校验，不能以中心格重新猜矿。 */
+export function industrialDrillPosition(site: NativeDrill): IndustrialDrillPosition {
+  const { x, y, drillBlockId, footprint, effectiveOreTiles } = site;
+  const rate = calculateDryMiningRate(effectiveOreTiles.length, site.nativeMultiplier,
+    site.baseTicks, site.hardnessTicksPerHardness, site.hardness);
+  if (rate === null || rate <= 0) throw new RangeError("缺少可用的干采速率");
+  const outlets = site.outletTiles.map((p) => ({ ...p, rotation: (inboundRotation(p, footprint) + 2) & 3 })).sort(comparePoint);
+  return {
+    native: site, outlets, position: { x, y }, rotation: 0, blockId: drillBlockId,
+    facilityId: `drill:${drillBlockId}@${x},${y}:r0`,
+    footprintTiles: footprintCells(footprint), coveredOreTiles: effectiveOreTiles, estimatedSupplyRate: rate,
+    outletAvailable: outlets.length > 0, blockingReasons: outlets.length ? [] : ["NO_OPEN_OUTLET_PORT"],
+    outletPorts: outlets.map((p) => ({ portId: pointKey(p), direction: DIRECTIONS[(p.rotation + 1) % 4].direction })),
+  };
+}
+
+/** 按钻头实际尺寸留一格梳齿走廊，向寻路器保留每个非空相位。 */
+export function* industrialCombLayouts(sites: IndustrialDrillPosition[]) {
+  for (const size of new Set(sites.map((s) => s.native.footprint.size))) {
+    const sameSize = sites.filter((s) => s.native.footprint.size === size);
+    for (const axis of ["horizontal", "vertical"] as const) {
+      for (let phase = 0; phase <= size; phase++) {
+        const drills = greedyPhaseLayout(sameSize, sameSize.length, axis, phase, size + 1);
+        if (drills.length) yield { axis, drills };
+      }
+    }
+  }
 }
 
 function enumerateEdgeOutlets(prepared: PreparedSnapshot): {
