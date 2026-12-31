@@ -152,7 +152,7 @@
         {
           "cardId": "PWR-02-01",
           "title": "供电拓扑、满载余量与功率单位",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "PWR-01-02",
@@ -180,8 +180,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-PWR-02-01 供电拓扑、满载余量与功率单位",
+            "worktree": "t3-pwr-02-01-industrial-8b6b1103786181e5",
+            "branch": "t3/pwr-02-01-industrial-power"
+          },
+          "startedAt": "2026-12-31T08:16:55.488604Z",
           "evidence": null,
           "blocker": null
         }
