@@ -306,6 +306,99 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "ACT-03",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
+      "reviewDoc": null,
+      "goal": "四项工业样板 · 批次父子状态与逐项完工核验、确认方案、分段施工与重试对账",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-03-01",
+          "title": "批次父子状态与逐项完工核验",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-four-pilots-plan.md",
+          "dependsOn": [
+            "ACT-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BatchReconciliationSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-03-02",
+          "title": "确认方案、分段施工与重试对账",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-four-pilots-plan.md",
+          "dependsOn": [
+            "ACT-03-01",
+            "CMP-05-03",
+            "OBS-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/industrialExecution.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/industrialExecution.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialExecutionLedger.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialExecutionSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningExecutionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/cli.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/run-l2-planner.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

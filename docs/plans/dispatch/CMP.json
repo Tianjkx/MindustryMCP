@@ -752,6 +752,133 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-05",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
+      "reviewDoc": null,
+      "goal": "四项工业样板 · 工业目标、配方需求与验收合同、多策略采矿与工厂真实入料口寻路、四线联合试排、资源分配与成品回核",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-05-01",
+          "title": "工业目标、配方需求与验收合同",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-four-pilots-plan.md",
+          "dependsOn": [
+            "CMP-04-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/industrialContracts.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/industrialDemand.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/industrialContracts.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/knowledgeProjection.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/cmp/productionDemand.ts",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-05-02",
+          "title": "多策略采矿与工厂真实入料口寻路",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-four-pilots-plan.md",
+          "dependsOn": [
+            "BRG-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/industrialRoutes.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningEvaluator.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/logisticsCandidates.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/spatialCandidates.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-05-03",
+          "title": "四线联合试排、资源分配与成品回核",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-four-pilots-plan.md",
+          "dependsOn": [
+            "CMP-05-02",
+            "PWR-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/industrialEvaluator.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/industrialSolver.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

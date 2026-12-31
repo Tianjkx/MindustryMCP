@@ -236,6 +236,62 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "OBS-02",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
+      "reviewDoc": null,
+      "goal": "四项工业样板 · 产线实测、精确窗口与库存对账",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-02-01",
+          "title": "产线实测、精确窗口与库存对账",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-four-pilots-plan.md",
+          "dependsOn": [
+            "OBS-01-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialLineMeter.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialMeterSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

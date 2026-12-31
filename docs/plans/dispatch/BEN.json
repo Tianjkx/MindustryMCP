@@ -660,6 +660,82 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BEN-04",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
+      "reviewDoc": null,
+      "goal": "四项工业样板 · 跨地形复测、四线联产与旧基准回归",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-04-01",
+          "title": "跨地形复测、四线联产与旧基准回归",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-four-pilots-plan.md",
+          "dependsOn": [
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/industrialPilots.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-four-pilots/copper.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-four-pilots/lead.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-four-pilots/graphite.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-four-pilots/silicon.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixtures/l2-four-pilots/combined.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-l2-four-pilots.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/standards/l2-four-pilots-acceptance.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "MindustryAgent/skills/03-industry/IND-004-four-pilots.md",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/build.gradle.kts",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

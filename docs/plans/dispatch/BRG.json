@@ -384,6 +384,63 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BRG-04",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
+      "reviewDoc": null,
+      "goal": "四项工业样板 · 工业快照、原生端口与施工预检",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-04-01",
+          "title": "工业快照、原生端口与施工预检",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-four-pilots-plan.md",
+          "dependsOn": [
+            "BRG-03-01",
+            "CMP-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialSnapshotSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/industrialSnapshot.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/bridgePlanningClient.ts",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
