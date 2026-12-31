@@ -5,10 +5,12 @@ import arc.util.serialization.Jval;
 import mindustry.Vars;
 import mindustry.content.Blocks;
 import mindustry.content.Items;
+import mindustry.entities.Units;
 import mindustry.entities.units.BuildPlan;
 import mindustry.game.Rules;
 import mindustry.game.Team;
 import mindustry.gen.Building;
+import mindustry.gen.BufferItem;
 import mindustry.gen.Groups;
 import mindustry.gen.Unit;
 import mindustry.type.Item;
@@ -32,8 +34,11 @@ import mindustry.world.consumers.ConsumeItemFlammable;
 import mindustry.world.modules.ItemModule;
 import mindustrymcp.BlueprintPreflight.Footprint;
 import mindustrymcp.BlueprintPreflight.PlacementInput;
+import mindustrymcp.IndustrialMiningSnapshot.Capture;
+import mindustrymcp.IndustrialOutletTrace.Facility;
 import mindustrymcp.PlanningHandlers.Bounds;
 import mindustrymcp.knowledge.Recipe;
+import mindustrymcp.knowledge.TmiKnowledgeProvider;
 import mindustrymcp.knowledge.VanillaKnowledgeProvider;
 
 import java.util.ArrayDeque;
@@ -63,8 +68,8 @@ final class IndustrialPlanningSnapshot {
     private static final List<String> DRILLS = List.of("mechanical-drill", "pneumatic-drill");
     private static final List<String> BLOCKS = List.of("mechanical-drill", "pneumatic-drill", "conveyor", "junction",
         PRESS, SMELTER, GENERATOR, "power-node");
-    private static final int MAX_PLACEMENTS = 256;
-    private static final int MAX_LINKS = 1024;
+    static final int MAX_PLACEMENTS = 256;
+    static final int MAX_LINKS = 1024;
 
     // 在插件注册时一次性创建未入组的空建筑。采样时既不分配实体 ID，也不借用世界建筑的任何物品模块。
     private final Map<String, Building> probes = new HashMap<>();
@@ -109,16 +114,23 @@ final class IndustrialPlanningSnapshot {
     }
 
     Jval capture(BridgeDispatcher dispatcher, Jval params) {
-        return sample(dispatcher, params).json();
+        return sample(dispatcher, params, null).json();
     }
 
-    private Frame sample(BridgeDispatcher dispatcher, Jval params) {
+    Jval captureMining(BridgeDispatcher dispatcher, Jval params, Capture mining) {
+        return sample(dispatcher, params, mining).json();
+    }
+
+    private Frame sample(BridgeDispatcher dispatcher, Jval params, Capture mining) {
         require(params.isObject() && !params.has("ignoreUnits") && !params.has("team"),
             "INVALID_PARAMS", "工业采样绑定本队并保留单位占位检查");
         Jval area = object(params, "bounds");
         int x = integer(area, "x"), y = integer(area, "y");
         int width = integer(area, "width"), height = integer(area, "height");
-        require(width > 0 && height > 0 && (long)width * height <= 4096, "SCAN_TRUNCATED", "区域必须为 1..4096 格");
+        int limit = mining == null ? PlanningHandlers.MAX_SCOPE_TILES : IndustrialMiningSnapshot.MAX_TILES;
+        require(x >= 0 && y >= 0 && width > 0 && height > 0 && (long)width * height <= limit
+            && (long)x + width <= Integer.MAX_VALUE && (long)y + height <= Integer.MAX_VALUE,
+            "SCAN_TRUNCATED", "区域必须为 1.." + limit + " 格");
         Bounds bounds = new Bounds(x, y, width, height, x, y, width, height, false);
         Jval center = object(params, "core");
         int cx = integer(center, "x"), cy = integer(center, "y");
@@ -129,8 +141,8 @@ final class IndustrialPlanningSnapshot {
             products.add(p.asString());
         }
         if (params.has("maxScanTiles")) {
-            int limit = integer(params, "maxScanTiles");
-            require(limit > 0 && limit <= 2048, "INVALID_PARAMS", "maxScanTiles");
+            int scanLimit = integer(params, "maxScanTiles");
+            require(scanLimit > 0 && scanLimit <= PlanningHandlers.MAX_CLUSTER_TILES, "INVALID_PARAMS", "maxScanTiles");
         }
         if (params.has("seed")) {
             Jval seed = object(params, "seed");
@@ -138,7 +150,7 @@ final class IndustrialPlanningSnapshot {
         }
         // 同一主线程帧内刷新已就绪的会话，加载期间不替调度器解除失效标记。
         if (dispatcher.getSessionSnapshot().tick() != null) dispatcher.updateSessionSnapshot();
-        Jval json = PlanningHandlers.getSnapshot(dispatcher, params);
+        Jval json = PlanningHandlers.getSnapshot(dispatcher, params, mining == null ? null : mining.budget());
         require(!"NO_WORLD".equals(json.getString("status")), "NO_WORLD", "没有可采样的世界");
         require("CURRENT".equals(json.getString("status")) && json.get("tiles").asArray().size == bounds.area(),
             "SCAN_TRUNCATED", "范围被裁剪、存在缺格或矿簇不完整");
@@ -147,6 +159,7 @@ final class IndustrialPlanningSnapshot {
             require(neededOre(products, ore) && ore.equals("item:" + json.get("scan").getString("oreName", "")),
                 "ORE_MISMATCH", "种子矿物不匹配");
         }
+        if (mining != null) mining.budget().check();
         Rules rules = Vars.state.rules;
         Team team = Vars.player == null ? rules.defaultTeam : Vars.player.team();
         require(team != null && Vars.state.teams.getOrNull(team) != null, "TEAM_UNKNOWN", "缺少本队资料");
@@ -162,6 +175,7 @@ final class IndustrialPlanningSnapshot {
             "CORE_OWNERSHIP_UNKNOWN", "指定位置不是本队可用核心中心");
         Footprint fp = computeFootprint(cx, cy, core.block.size);
         require(fp.inside(bounds), "SCAN_TRUNCATED", "核心足迹不完整");
+        if (mining != null) require(complete(bounds, fp), "NEIGHBORHOOD_INCOMPLETE", "核心缺少相邻格");
         Jval inventory = obj();
         for (Item item : Vars.content.items()) {
             int amount = core.items.get(item);
@@ -171,6 +185,7 @@ final class IndustrialPlanningSnapshot {
         Jval pool = arr().add(core.id);
         Set<Integer> linked = new TreeSet<>();
         for (Building b : data.buildings) {
+            if (mining != null) mining.budget().check();
             if (b == core) continue;
             boolean shared = b.items == core.items;
             boolean linkedToCore = b instanceof StorageBlock.StorageBuild storage && storage.linkedCore == core;
@@ -178,9 +193,11 @@ final class IndustrialPlanningSnapshot {
             require(shared && linkedToCore && b.team == team && b.id != core.id
                 && b.tile != null && Vars.world.build(b.pos()) == b && linked.add(b.id),
                 "CORE_OWNERSHIP_UNKNOWN", "共享库存实体无法归属");
+            if (mining != null) require(computeFootprint(b.tileX(), b.tileY(), b.block.size).inside(bounds),
+                "SCAN_TRUNCATED", "共享库存成员足迹不完整");
         }
         linked.forEach(pool::add);
-        Reservations reserved = reservations(team, bounds);
+        Reservations reserved = reservations(team, bounds, mining);
         require(!reserved.intersects(fp), "BUILD_QUEUE_CONFLICT", "核心存在待建或拆除任务");
         Jval coreFact = coordinate(cx, cy).put("facilityId", "core").put("blockId", core.block.name)
             .put("id", core.id).put("team", team.name).put("poolMembers", pool).put("inventory", inventory)
@@ -195,8 +212,8 @@ final class IndustrialPlanningSnapshot {
         Jval queue = reserved.rows();
         Jval blocks = blockFacts(team, reserved);
         Jval siteRows = arr();
-        Map<Site, Jval> sites = drillSites(team, bounds, reserved, siteRows);
-        augmentBuildings(json.get("buildings"), team, bounds, reserved);
+        Map<Site, Jval> sites = drillSites(team, bounds, reserved, siteRows, mining);
+        augmentBuildings(json.get("buildings"), team, bounds, reserved, mining);
         Jval recipes = recipeEvidence(team, products);
         Jval fuel = Jval.NULL;
         Jval power = Jval.NULL;
@@ -217,9 +234,49 @@ final class IndustrialPlanningSnapshot {
         bind(json, ref, "contentDataDigest", arr().add(blocks).add(recipes).add(fuel).add(power));
         bind(json, ref, "mapFingerprint", arr().add(coreFact).add(queue).add(siteRows).add(json.get("buildings"))
             .add(json.get("products")).add(json.get("scan")).add(params.has("seed") ? params.get("seed").get("resourceId") : Jval.NULL));
-        String id = identity(ref, json.get("sectorId"), ref.get("sampledTick").asLong());
+        if (mining != null) {
+            json.put("schemaVersion", 2);
+            Jval profiles = transportProfiles();
+            json.put("transportProfiles", profiles);
+            bind(json, ref, "contentDataDigest", profiles);
+            Jval occupied = arr();
+            // 原生 checkNoUnitOverlap 对实体方块使用同一地面单位碰撞查询。最终合法性仍逐项走 Build.validPlace。
+            for (Jval tile : json.get("tiles").asArray()) {
+                int tx = tile.get("x").asInt(), ty = tile.get("y").asInt();
+                if (((ty - y) & 63) == 0) mining.budget().check();
+                boolean overlap = Units.anyEntities((tx - .5f) * Vars.tilesize, (ty - .5f) * Vars.tilesize,
+                    Vars.tilesize, Vars.tilesize);
+                tile.put("unitOccupied", overlap);
+                if (overlap) occupied.add(coordinate(tx, ty));
+            }
+            Jval spare = obj();
+            for (String product : products) spare.put(product, core.storageCapacity - inventory.get(product).asInt());
+            Jval storage = obj().put("poolId", ref.get("source").getString("worldSessionId") + "/core/" + core.id)
+                .put("freeByProduct", spare);
+            json.put("storage", storage);
+            bind(json, ref, "mapFingerprint", arr().add(occupied).add(storage));
+            mining.budget().check();
+        }
+        String id = mining == null ? identity(ref, json.get("sectorId"), ref.get("sampledTick").asLong())
+            : mining.identity(ref, json.get("sectorId"));
         ref.put("snapshotId", id);
         for (Jval recipe : recipes.asArray()) recipe.put("evidenceRef", id + "#recipe/" + recipe.getString("blockId"));
+        if (mining != null) {
+            for (Jval profile : json.get("transportProfiles").asArray()) {
+                profile.put("evidenceRef", id + "#transport/" + profile.getString("block"));
+            }
+            // 将本次原版提取结果投影为 CMP 的配方输入，避免跨请求再取一份有缓存的生产链。
+            Jval facts = arr();
+            for (Jval recipe : recipes.asArray()) {
+                Jval producer = recipe.get("producer");
+                Jval response = obj().put("capabilities", obj().put("source", TmiKnowledgeProvider.VANILLA_SOURCE))
+                    .put("planetScope", "all").put("resource", obj().put("id", producer.get("outputs").asArray().first().get("resourceId")))
+                    .put("producers", arr().add(producer));
+                facts.add(obj().put("blockId", recipe.get("blockId")).put("timeScale", recipe.get("timeScale"))
+                    .put("evidenceRef", recipe.get("evidenceRef")).put("response", response));
+            }
+            json.put("recipeFacts", facts);
+        }
         json.put("coalFuel", fuel.isNull() ? Jval.NULL : obj().put("recipeId", FUEL_RECIPE).put("resourceId", "item:coal")
             .put("value", fuel.get("consumed")).put("unit", "item").put("basis", "perFuelCycle")
             .put("conditionsVerified", true).put("evidenceRef", id + "#fuelEvidence"));
@@ -227,6 +284,19 @@ final class IndustrialPlanningSnapshot {
             .put("snapshotId", id).put("source", "PowerGenerator.powerProduction")
             .put("value", power).put("unit", "power/tick").put("evidenceRef", id + "#powerProduction"));
         return new Frame(json, team, bounds, core, reserved, sites);
+    }
+
+    /** 只读原生显示运量，不能将内部运动参数或空缓存解释为可分配的实际速率。 */
+    private static Jval transportProfiles() {
+        Jval profiles = arr();
+        for (Block block : List.of(Blocks.conveyor, Blocks.junction)) {
+            var estimate = LogisticsRouteAnalyzer.estimateThroughput(block);
+            Jval row = obj().put("block", block.name).put("basis", estimate.basis())
+                .put("itemsPerSec", estimate.isKnown() ? Jval.valueOf(estimate.itemsPerSec()) : Jval.NULL);
+            if (block == Blocks.junction) row.put("independentAxes", block instanceof Junction);
+            profiles.add(row);
+        }
+        return profiles;
     }
 
     private static boolean neededOre(List<String> products, String ore) {
@@ -264,19 +334,24 @@ final class IndustrialPlanningSnapshot {
             .put("limitWidth", rules.limitWidth).put("limitHeight", rules.limitHeight);
     }
 
-    private static Reservations reservations(Team team, Bounds bounds) {
+    private static Reservations reservations(Team team, Bounds bounds, Capture mining) {
         require(Groups.unit != null && team.data().plans != null, "BUILD_QUEUE_UNKNOWN", "缺少施工队列");
         Reservations result = new Reservations(arr(), new HashSet<>(), new HashMap<>());
         List<Jval> rows = new ArrayList<>();
         for (var plan : team.data().plans) {
+            if (mining != null) mining.budget().check();
             if (!plan.removed) reserve(rows, result, bounds, "team", plan.block, plan.x, plan.y, plan.rotation, false);
         }
         Set<Unit> builders = new HashSet<>();
-        for (Unit unit : Groups.unit) if (unit.team == team) builders.add(unit);
+        for (Unit unit : Groups.unit) {
+            if (mining != null) mining.budget().check();
+            if (unit.team == team) builders.add(unit);
+        }
         if (Vars.player != null && Vars.player.unit() != null) builders.add(Vars.player.unit());
         for (Unit unit : builders) {
             require(unit.plans != null, "BUILD_QUEUE_UNKNOWN", "单位施工队列不明");
             for (BuildPlan plan : unit.plans) {
+                if (mining != null) mining.budget().check();
                 Tile tile = plan.breaking ? plan.tile() : null;
                 Building target = tile == null ? null : tile.build;
                 reserve(rows, result, bounds, "unit:" + unit.id, tile == null ? plan.block : tile.block(),
@@ -406,7 +481,11 @@ final class IndustrialPlanningSnapshot {
         return false;
     }
 
-    private void augmentBuildings(Jval buildings, Team team, Bounds bounds, Reservations reserved) {
+    private static boolean complete(Bounds bounds, Footprint fp) {
+        return bounds.coversNeighbors(fp.minX(), fp.minY(), fp.maxX(), fp.maxY(), Vars.world.width(), Vars.world.height());
+    }
+
+    private void augmentBuildings(Jval buildings, Team team, Bounds bounds, Reservations reserved, Capture mining) {
         for (Jval row : buildings.asArray()) {
             Building b = Vars.world.build(row.get("x").asInt(), row.get("y").asInt());
             require(b != null && b.team != null && b.block != null && b.tile != null && positive(b.timeScale()),
@@ -420,6 +499,31 @@ final class IndustrialPlanningSnapshot {
             }
             row.put("id", b.id).put("enabled", b.enabled).put("timeScale", b.timeScale())
                 .put("footprint", fp.toJson()).put("insulated", b.block.insulated);
+            if (mining != null) {
+                mining.budget().check();
+                Set<Integer> neighbors = new TreeSet<>();
+                for (int x = fp.minX() - 1; x <= fp.maxX() + 1; x++) {
+                    for (int y = fp.minY() - 1; y <= fp.maxY() + 1; y++) {
+                        if (!bounds.contains(x, y) || fp.inboundRotation(x, y) < 0) continue;
+                        Building neighbor = Vars.world.build(x, y);
+                        if (neighbor != null) neighbors.add(neighbor.id);
+                    }
+                }
+                Jval ids = arr();
+                neighbors.forEach(ids::add);
+                row.put("neighborIds", ids).put("neighborhoodComplete", complete(bounds, fp))
+                    .put("inCorePool", b.items == team.data().core().items);
+                if (b.team == team && (isPlant(b.block.name) || b.block instanceof Drill)) {
+                    require(b.items != null, "INVENTORY_UNKNOWN", b.block.name);
+                    Jval inventory = obj();
+                    for (Item item : Vars.content.items()) {
+                        int amount = b.items.get(item);
+                        require(amount >= 0, "INVENTORY_UNKNOWN", item.name);
+                        if (amount > 0) inventory.put("item:" + item.name, amount);
+                    }
+                    row.put("storedItems", inventory);
+                }
+            }
             if (b.team == team && isPlant(b.block.name)) {
                 row.put("receivePorts", ports(b, fp, inputs(b.block.name), bounds, reserved));
             }
@@ -437,10 +541,26 @@ final class IndustrialPlanningSnapshot {
                 row.put("cargo", cargo).put("minItemPosition", belt.minitem);
             }
             if (b.team == team && b.block == Blocks.junction && b instanceof Junction.JunctionBuild crossing) {
-                require(crossing.buffer != null && crossing.buffer.indexes.length == 4, "EXISTING_FLOW_UNKNOWN", b.block.name);
-                Jval buffered = arr();
-                for (int count : crossing.buffer.indexes) buffered.add(count);
+                // 官方 160.9 的 indexes 有五槽，但只有四条方向队列。尾部残值不计入在途库存。
+                require(crossing.buffer != null && crossing.buffer.indexes.length >= 4 && crossing.buffer.buffers.length == 4,
+                    "EXISTING_FLOW_UNKNOWN", b.block.name);
+                Jval buffered = arr(), cargo = arr();
+                for (int d = 0; d < 4; d++) {
+                    int count = crossing.buffer.indexes[d];
+                    long[] entries = crossing.buffer.buffers[d];
+                    require(entries != null && count >= 0 && count <= entries.length, "EXISTING_FLOW_UNKNOWN", b.block.name);
+                    buffered.add(count);
+                    if (mining == null) continue;
+                    Jval lane = arr();
+                    for (int i = 0; i < count; i++) {
+                        Item item = Vars.content.item(BufferItem.item(entries[i]));
+                        require(item != null, "EXISTING_FLOW_UNKNOWN", b.block.name);
+                        lane.add("item:" + item.name);
+                    }
+                    cargo.add(lane);
+                }
                 row.put("bufferedByDirection", buffered);
+                if (mining != null) row.put("cargoByDirection", cargo);
             }
             // 只给出电网成员、原生连线和额定字段。实际负荷、拓扑闭合及供电余量由电力核验判定。
             row.put("hasPower", b.block.hasPower);
@@ -474,7 +594,7 @@ final class IndustrialPlanningSnapshot {
         }
     }
 
-    private Map<Site, Jval> drillSites(Team team, Bounds bounds, Reservations reserved, Jval rows) {
+    private Map<Site, Jval> drillSites(Team team, Bounds bounds, Reservations reserved, Jval rows, Capture mining) {
         Map<Site, Jval> sites = new LinkedHashMap<>();
         for (String name : DRILLS) {
             Block block = Vars.content.block(name);
@@ -484,8 +604,10 @@ final class IndustrialPlanningSnapshot {
             try {
                 for (int x = bounds.x(); x < bounds.x() + bounds.width(); x++) {
                     for (int y = bounds.y(); y < bounds.y() + bounds.height(); y++) {
+                        if (mining != null && ((y - bounds.y()) & 63) == 0) mining.budget().check();
                         Footprint fp = computeFootprint(x, y, drill.size);
                         if (!fp.inside(bounds) || reserved.intersects(fp)) continue;
+                        if (mining != null && !complete(bounds, fp)) continue;
                         boolean free = true;
                         for (int i = fp.minX(); i <= fp.maxX(); i++) {
                             for (int j = fp.minY(); j <= fp.maxY(); j++) {
@@ -617,11 +739,11 @@ final class IndustrialPlanningSnapshot {
     }
 
     Jval check(BridgeDispatcher dispatcher, Jval params) {
-        Frame frame = sample(dispatcher, params);
+        Frame frame = sample(dispatcher, params, null);
         checkFreshness(frame.json(), params);
         Set<String> reasons = new TreeSet<>();
         List<PlacementInput> inputs = new ArrayList<>();
-        validateLayout(frame, params, inputs, reasons);
+        validateLayout(frame, params, inputs, reasons, false);
         require(!inputs.isEmpty(), "INVALID_PARAMS", "缺少新建项");
         var preflight = BlueprintPreflight.checkIndustrialPlacements(inputs, frame.team(), frame.bounds(),
             frame.reserved().cells(), frame.reserved().counts(), reasons);
@@ -637,17 +759,27 @@ final class IndustrialPlanningSnapshot {
             .put("proofScope", "industrial_placement_ore_ports_cost_only").put("preflight", preflight.toJson());
     }
 
-    private record Facility(String id, Block block, int x, int y, int rotation, String ore, Building existing) {
-        Footprint footprint() { return computeFootprint(x, y, block.size); }
-        boolean belt() { return block == Blocks.conveyor; }
-        boolean junction() { return block == Blocks.junction; }
-        boolean transport() { return belt() || junction(); }
+    Jval checkMining(BridgeDispatcher dispatcher, Jval request, Capture capture, String expectedId, Jval layout, Jval result) {
+        Frame frame = sample(dispatcher, request, capture);
+        require(expectedId.equals(frame.json().get("snapshotRef").getString("snapshotId")),
+            "STALE", "同一冻结依据下的库存、队列、占位、规则、内容或空间事实已变化");
+        Set<String> reasons = new TreeSet<>();
+        List<PlacementInput> inputs = new ArrayList<>();
+        Jval outlets = validateLayout(frame, layout, inputs, reasons, true);
+        require(!inputs.isEmpty(), "INVALID_PARAMS", "缺少新建项");
+        capture.budget().check();
+        var preflight = BlueprintPreflight.checkIndustrialPlacements(inputs, frame.team(), frame.bounds(),
+            frame.reserved().cells(), frame.reserved().counts(), reasons);
+        return result.put("status", reasons.isEmpty() ? "CURRENT" : "UNKNOWN")
+            .put("checkedLayout", obj().put("placements", layout.get("placements")).put("links", layout.get("links")))
+            .put("reasonCodes", stringArray(List.copyOf(reasons))).put("canPlace", reasons.isEmpty() && preflight.allValid())
+            .put("outlets", outlets).put("preflight", preflight.toJson());
     }
 
     private record Link(Facility from, Facility to, String item, int direction) {}
 
     /** 全部端点以 facilityId 绑定到本帧实体或本组待建项，禁止另传“可接收”布尔值。 */
-    private void validateLayout(Frame frame, Jval params, List<PlacementInput> inputs, Set<String> reasons) {
+    private Jval validateLayout(Frame frame, Jval params, List<PlacementInput> inputs, Set<String> reasons, boolean mining) {
         Jval products = frame.json().get("products");
         if (contains(products, "item:silicon")) {
             if (frame.json().get("coalFuel").isNull()) reasons.add("COAL_FUEL_UNKNOWN");
@@ -655,11 +787,13 @@ final class IndustrialPlanningSnapshot {
         }
         Map<String, Facility> facilities = new LinkedHashMap<>();
         CoreBlock.CoreBuild core = frame.core();
-        facilities.put("core", new Facility("core", core.block, core.tileX(), core.tileY(), core.rotation, null, core));
+        facilities.put("core", new Facility("core", core.block, core.tileX(), core.tileY(), core.rotation, null, core.id));
         Set<Integer> reused = new HashSet<>();
-        for (Jval raw : array(params, "placements", 1, MAX_PLACEMENTS).asArray()) {
-            onlyKeys(raw, Set.of("facilityId", "blockId", "position", "rotation", "reusedExisting", "resourceId"));
+        for (Jval raw : array(params, "placements", 1, mining ? IndustrialMiningSnapshot.MAX_PLACEMENTS : MAX_PLACEMENTS).asArray()) {
+            onlyKeys(raw, mining ? Set.of("facilityId", "blockId", "position", "rotation", "reusedExisting", "resourceId", "buildingId")
+                : Set.of("facilityId", "blockId", "position", "rotation", "reusedExisting", "resourceId"));
             String id = text(raw, "facilityId"), name = text(raw, "blockId");
+            if (mining) require(id.length() <= 128, "INVALID_PLACEMENT", "设施标识超长");
             Jval position = object(raw, "position");
             onlyKeys(position, Set.of("x", "y"));
             int x = integer(position, "x"), y = integer(position, "y"), rotation = integer(raw, "rotation");
@@ -676,10 +810,12 @@ final class IndustrialPlanningSnapshot {
             require(fp.inside(frame.bounds()), "OUTSIDE_SNAPSHOT", id);
             require(!raw.has("reusedExisting") || raw.get("reusedExisting").isBoolean(), "INVALID_PARAMS", id);
             boolean reuse = raw.getBool("reusedExisting", false);
+            if (mining) require(reuse == raw.has("buildingId"), "REUSED_PLACEMENT_MISMATCH", id);
             Building existing = reuse ? Vars.world.build(x, y) : null;
             if (reuse) {
                 require(existing != null && existing.team == frame.team() && existing.block == block && existing.enabled
                     && existing.tileX() == x && existing.tileY() == y && existing.rotation == rotation
+                    && (!mining || integer(raw, "buildingId") == existing.id)
                     && reused.add(existing.id), "REUSED_PLACEMENT_MISMATCH", id);
                 if (frame.reserved().intersects(fp)) reasons.add("BUILD_QUEUE_CONFLICT");
                 if (isPlant(name) && existing.timeScale() != probe(block, frame.team()).timeScale()) reasons.add("RECIPE_TIME_MISMATCH");
@@ -689,12 +825,13 @@ final class IndustrialPlanningSnapshot {
             String ore = null;
             if (block instanceof Drill) {
                 ore = text(raw, "resourceId");
+                if (mining) require(ORES.contains(ore), "ORE_MISMATCH", id);
                 Jval site = existing instanceof Drill.DrillBuild d ? existingDryOre(d) : frame.sites().get(new Site(name, x, y));
                 if (site == null || site.isNull() || !ore.equals(site.getString("resourceId")) || !ORES.contains(ore)) {
                     reasons.add("ORE_MISMATCH");
                 }
             }
-            facilities.put(id, new Facility(id, block, x, y, rotation, ore, existing));
+            facilities.put(id, new Facility(id, block, x, y, rotation, ore, existing == null ? null : existing.id));
         }
         // CMP 硅线固定保留两个独立燃料接收端。供电、负荷和电网连通仍由电力核验负责。
         if (contains(products, "item:silicon")
@@ -704,7 +841,7 @@ final class IndustrialPlanningSnapshot {
 
         Map<Facility, List<Link>> incoming = new HashMap<>(), outgoing = new HashMap<>();
         Set<Link> distinct = new HashSet<>();
-        for (Jval raw : array(params, "links", 1, MAX_LINKS).asArray()) {
+        for (Jval raw : array(params, "links", 1, mining ? IndustrialMiningSnapshot.MAX_LINKS : MAX_LINKS).asArray()) {
             onlyKeys(raw, Set.of("fromFacilityId", "toFacilityId", "resourceId"));
             Facility from = facilities.get(text(raw, "fromFacilityId")), to = facilities.get(text(raw, "toFacilityId"));
             String item = text(raw, "resourceId");
@@ -717,7 +854,7 @@ final class IndustrialPlanningSnapshot {
                 || from.belt() && from.rotation() != direction || to.belt() && to.rotation() == ((direction + 2) & 3)) {
                 reasons.add("BELT_DIRECTION_MISMATCH");
             }
-            if (!from.transport() && !item.equals(output(from))) reasons.add("OUTPUT_MISMATCH");
+            if (!from.transport() && !item.equals(from.output())) reasons.add("OUTPUT_MISMATCH");
             if (!to.transport() && !accepts(frame, from, to, item, direction)) reasons.add("PORT_REJECTED");
             if (direction >= 0 && to.transport() && to.existing() != null) {
                 checkExistingTransport(frame, from, to, item, direction, reasons);
@@ -745,7 +882,7 @@ final class IndustrialPlanningSnapshot {
                 }
             } else {
                 if (isPlant(f.block().name) && !received.equals(Set.copyOf(inputs(f.block().name)))) reasons.add("INPUT_MISSING");
-                if (output(f) != null && out.isEmpty()) reasons.add("OUTPUT_MISSING");
+                if (f.output() != null && out.isEmpty()) reasons.add("OUTPUT_MISSING");
             }
         }
         // 从真实接收端按物料逆向走。交叉器只能沿原轴穿越，不给无出口环路或跨用途共钻提供凭据。
@@ -753,7 +890,7 @@ final class IndustrialPlanningSnapshot {
         Map<Facility, String> uses = new HashMap<>();
         for (Facility sink : facilities.values()) {
             if (sink.transport()) continue;
-            String purpose = GENERATOR.equals(sink.block().name) ? GENERATOR + "/" + sink.id() : sink.block().name;
+            String purpose = mining ? sink.id() : GENERATOR.equals(sink.block().name) ? GENERATOR + "/" + sink.id() : sink.block().name;
             ArrayDeque<Link> pending = new ArrayDeque<>(incoming.getOrDefault(sink, List.of()));
             while (!pending.isEmpty()) {
                 Link link = pending.removeFirst();
@@ -772,6 +909,13 @@ final class IndustrialPlanningSnapshot {
             }
         }
         if (bound.size() != distinct.size()) reasons.add("UNBOUND_ROUTE");
+        if (!mining) return Jval.NULL;
+        // 独立从最终占地重建，不把调用方的边表当作邻接真相。
+        var trace = IndustrialOutletTrace.trace(frame.team(), frame.bounds(), facilities.values());
+        Set<IndustrialOutletTrace.Edge> declared = new HashSet<>();
+        for (Link link : distinct) declared.add(new IndustrialOutletTrace.Edge(link.from().id(), link.to().id(), link.item()));
+        if (!trace.edges().equals(declared)) reasons.add("OUTLET_LINK_MISMATCH");
+        return trace.toJson();
     }
 
     private void checkExistingTransport(Frame frame, Facility from, Facility to, String resource, int direction,
@@ -793,7 +937,7 @@ final class IndustrialPlanningSnapshot {
             if (!belt.acceptItem(from.existing(), item)) reasons.add("PORT_REJECTED");
             return;
         }
-        if (!from.transport() && output(from) == null) {
+        if (!from.transport() && from.output() == null) {
             reasons.add("OUTPUT_MISMATCH");
             return;
         }
@@ -806,14 +950,6 @@ final class IndustrialPlanningSnapshot {
         } finally {
             sender.tile = null;
         }
-    }
-
-    private static String output(Facility source) {
-        return switch (source.block().name) {
-            case PRESS -> "item:graphite";
-            case SMELTER -> "item:silicon";
-            default -> source.ore();
-        };
     }
 
     private boolean accepts(Frame frame, Facility from, Facility to, String resource, int direction) {
