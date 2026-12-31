@@ -7,6 +7,7 @@ import arc.util.serialization.Jval;
 import mindustry.Vars;
 import mindustry.content.Blocks;
 import mindustry.content.Items;
+import mindustry.content.Liquids;
 import mindustry.game.Team;
 import mindustry.game.Teams;
 import mindustry.gen.BufferItem;
@@ -17,12 +18,14 @@ import mindustry.type.Item;
 import mindustry.type.ItemStack;
 import mindustry.world.Block;
 import mindustry.world.DirectionalItemBuffer;
+import mindustry.world.Tile;
 import mindustry.world.blocks.ConstructBlock.ConstructBuild;
 import mindustry.world.blocks.distribution.Conveyor.ConveyorBuild;
 import mindustry.world.blocks.distribution.DirectionalUnloader;
 import mindustry.world.blocks.distribution.ItemBridge;
 import mindustry.world.blocks.distribution.Junction.JunctionBuild;
 import mindustry.world.blocks.logic.LogicBlock;
+import mindustry.world.blocks.power.ConsumeGenerator;
 import mindustry.world.blocks.power.PowerGenerator;
 import mindustry.world.blocks.power.PowerGraph;
 import mindustry.world.blocks.power.PowerNode;
@@ -39,10 +42,18 @@ import mindustry.world.consumers.Consume;
 import mindustry.world.consumers.ConsumeItems;
 import mindustry.world.meta.BlockStatus;
 import mindustry.world.modules.ItemModule;
+import mindustrymcp.IndustrialOutletTrace.Edge;
+import mindustrymcp.IndustrialOutletTrace.Facility;
+import mindustrymcp.IndustrialOutletTrace.Outlet;
+import mindustrymcp.PlanningHandlers.Bounds;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.IdentityHashMap;
@@ -56,6 +67,8 @@ import java.util.TreeSet;
  * 四项工业样板的只读观测。仅在 Arc 主线程持有本会话的实体引用，向网络层只交付已封存的读数。
  * start 需要 worldSessionId、planDigest、core:{x,y}、items 和完整 buildingIds（含原料与输送段，不含核心）。
  * get/stop 使用 worldSessionId 与返回的 meterId。三种请求的 windowMode 都默认 exact，实机需显式传 frame。
+ * 采矿扩展另传 outletPlan，沿用 BRG 的 placements 和 links，每个已建项补齐 buildingId。
+ * 旧请求仍核查全部实物，但不声明已比对方案。方案上界只用于拒绝余量不足，不参与实测计数。
  * 调用方不能传入任何计数、时间或闭合结论。
  */
 final class IndustrialLineMeter {
@@ -80,7 +93,8 @@ final class IndustrialLineMeter {
         }
     }
 
-    record Scope(String session, String plan, int x, int y, Set<String> items, Set<Integer> ids, WindowMode mode) {
+    record Scope(String session, String plan, int x, int y, Set<String> items, Set<Integer> ids, WindowMode mode,
+                 OutletPlan outletPlan) {
         static Scope parse(Jval params) {
             Jval core = params.get("core"), items = params.get("items"), ids = params.get("buildingIds");
             Jval plan = params.get("planDigest");
@@ -100,7 +114,7 @@ final class IndustrialLineMeter {
             for (Jval id : ids.asArray()) if (!members.add(integer(id))) throw invalidScope();
             return new Scope(params.getString("worldSessionId"), plan.asString(), integer(core.get("x")),
                 integer(core.get("y")), Collections.unmodifiableSet(names), Collections.unmodifiableSet(members),
-                WindowMode.parse(params));
+                WindowMode.parse(params), params.has("outletPlan") ? OutletPlan.parse(params.get("outletPlan"), members, names) : null);
         }
 
         private static int integer(Jval value) {
@@ -112,7 +126,105 @@ final class IndustrialLineMeter {
 
         private static BridgeDispatcher.BridgeException invalidScope() {
             return new BridgeDispatcher.BridgeException("INVALID_PARAMS",
-                "需提供方案摘要、核心坐标、无重复的样板物料和完整建筑 ID 列表");
+                "请核对方案摘要、核心、物料、建筑 ID 和出矿方案的完整性及唯一性");
+        }
+    }
+
+    private record Placement(String id, String block, int x, int y, int rotation, String ore, boolean reused) {}
+    private record Forecast(long upperBound, int coveredTicks, String evidenceRef) {}
+    private record Target(long numerator, long denominator) {
+        String minimum(BigDecimal duration) {
+            return duration.multiply(BigDecimal.valueOf(numerator))
+                .divide(BigDecimal.valueOf(denominator).multiply(BigDecimal.valueOf(60)), 0, RoundingMode.CEILING)
+                .toPlainString();
+        }
+    }
+    private record Reservation(Forecast planned, Forecast existing, Target target) {}
+
+    /** 只保留有界、不可变的声明。顺序不影响重试，换端点、上界或目标均需停止原观测。 */
+    private record OutletPlan(String team, int coreId, String poolId, Set<Integer> poolMembers,
+                              Map<Integer, Placement> placements, Set<Edge> links, Map<String, Reservation> inventory) {
+        static OutletPlan parse(Jval plan, Set<Integer> members, Set<String> items) {
+            keys(plan, "team", "coreId", "poolId", "poolMembers", "placements", "links", "inventory");
+            Map<Integer, Placement> placements = new HashMap<>();
+            Set<String> ids = new HashSet<>(Set.of("core"));
+            for (Jval row : rows(plan, "placements", IndustrialMiningSnapshot.MAX_PLACEMENTS)) {
+                keys(row, "facilityId", "buildingId", "blockId", "position", "rotation", "resourceId", "reusedExisting");
+                String id = text(row, "facilityId");
+                if (!id.equals(id.trim()) || row.has("reusedExisting") && !row.get("reusedExisting").isBoolean()) {
+                    throw Scope.invalidScope();
+                }
+                int buildingId = Scope.integer(row.get("buildingId"));
+                Jval pos = row.get("position");
+                keys(pos, "x", "y");
+                Placement place = new Placement(id, text(row, "blockId"), Scope.integer(pos.get("x")),
+                    Scope.integer(pos.get("y")), Scope.integer(row.get("rotation")),
+                    row.has("resourceId") ? text(row, "resourceId") : null, row.getBool("reusedExisting", false));
+                if (!ids.add(id) || placements.put(buildingId, place) != null) throw Scope.invalidScope();
+            }
+            if (!placements.keySet().equals(members)) throw Scope.invalidScope();
+            Set<Edge> links = new HashSet<>();
+            for (Jval row : rows(plan, "links", IndustrialMiningSnapshot.MAX_LINKS)) {
+                keys(row, "fromFacilityId", "toFacilityId", "resourceId");
+                Edge link = new Edge(text(row, "fromFacilityId"), text(row, "toFacilityId"), text(row, "resourceId"));
+                if (!ids.contains(link.from()) || !ids.contains(link.to()) || link.from().equals("core")
+                    || link.from().equals(link.to()) || !links.add(link)) throw Scope.invalidScope();
+            }
+            Set<Integer> pool = new TreeSet<>();
+            for (Jval id : rows(plan, "poolMembers", MAX_BUILDINGS)) if (!pool.add(Scope.integer(id))) throw Scope.invalidScope();
+            Map<String, Reservation> inventory = new HashMap<>();
+            for (Jval row : rows(plan, "inventory", items.size())) {
+                keys(row, "resourceId", "plannedInbound", "existingInbound", "exactTargetRate");
+                String resource = text(row, "resourceId");
+                if (!resource.startsWith("item:") || !items.contains(resource.substring(5))) throw Scope.invalidScope();
+                Target target = null;
+                if (row.has("exactTargetRate")) {
+                    Jval rate = row.get("exactTargetRate");
+                    keys(rate, "numerator", "denominator", "unit");
+                    if (!"item/s".equals(text(rate, "unit"))) throw Scope.invalidScope();
+                    target = new Target(safeLong(rate.get("numerator"), 1), safeLong(rate.get("denominator"), 1));
+                }
+                Reservation value = new Reservation(forecast(row.get("plannedInbound")), forecast(row.get("existingInbound")), target);
+                if (inventory.put(resource.substring(5), value) != null) throw Scope.invalidScope();
+            }
+            if (!inventory.keySet().equals(items)) throw Scope.invalidScope();
+            return new OutletPlan(text(plan, "team"), Scope.integer(plan.get("coreId")), text(plan, "poolId"),
+                Set.copyOf(pool), Map.copyOf(placements), Set.copyOf(links), Map.copyOf(inventory));
+        }
+
+        private static Forecast forecast(Jval value) {
+            if (value == null || value.isNull()) return null;
+            keys(value, "upperBound", "coveredTicks", "evidenceRef");
+            return new Forecast(safeLong(value.get("upperBound"), 0), Scope.integer(value.get("coveredTicks")),
+                text(value, "evidenceRef"));
+        }
+
+        private static long safeLong(Jval value, int minimum) {
+            if (value == null || !value.isNumber() || value.asDouble() < minimum || value.asDouble() > 9007199254740991L
+                || value.asDouble() != value.asLong()) throw Scope.invalidScope();
+            return value.asLong();
+        }
+
+        private static void keys(Jval row, String... names) {
+            if (row == null || !row.isObject()) throw Scope.invalidScope();
+            Set<String> allowed = Set.of(names);
+            for (String key : row.asObject().keys()) if (!allowed.contains(key)) throw Scope.invalidScope();
+        }
+
+        private static String text(Jval row, String key) {
+            Jval value = row.get(key);
+            if (value == null || !value.isString() || value.asString().isBlank() || value.asString().length() > 128) {
+                throw Scope.invalidScope();
+            }
+            return value.asString();
+        }
+
+        private static Iterable<Jval> rows(Jval row, String key, int max) {
+            Jval value = row.get(key);
+            if (value == null || !value.isArray() || value.asArray().isEmpty() || value.asArray().size > max) {
+                throw Scope.invalidScope();
+            }
+            return value.asArray();
         }
     }
 
@@ -203,10 +315,17 @@ final class IndustrialLineMeter {
     private Jval startEvidence;
     private final Map<Item, Line> lines = new LinkedHashMap<>();
     private final List<Member> all = new ArrayList<>();
+    private final Map<Building, Member> roster = new IdentityHashMap<>();
     private final List<Source> sources = new ArrayList<>();
-    private final Map<ConveyorBuild, Item> belts = new IdentityHashMap<>();
-    private final Map<JunctionBuild, Item[]> junctions = new IdentityHashMap<>();
+    private final Map<ConveyorBuild, Inlet> belts = new IdentityHashMap<>();
+    private final Map<JunctionBuild, Inlet[]> junctions = new IdentityHashMap<>();
     private final Map<Building, Set<Item>> inputs = new IdentityHashMap<>();
+    private final List<Delivery> deliveries = new ArrayList<>();
+    private final Map<Integer, Cell> watched = new HashMap<>();
+    private final Jval poolMembers = JsonUtil.arr(), inventoryWindows = JsonUtil.arr();
+    private Jval outlets = JsonUtil.arr();
+    private boolean planMatched;
+    private String poolId;
     private final Jval coalFeeds = JsonUtil.arr();
     private final List<Jval> boundaries = new ArrayList<>(), windows = new ArrayList<>();
     private final Jval members = JsonUtil.arr();
@@ -241,6 +360,7 @@ final class IndustrialLineMeter {
             core = (CoreBuild) Vars.world.build(scope.x, scope.y);
             coreId = core.id;
             teamName = team.name;
+            poolId = scope.session + "/core/" + coreId;
             require(core.team == team && core.tileX() == scope.x && core.tileY() == scope.y
                 && core.items != null && core.storageCapacity > 0, "CORE_POOL_UNKNOWN");
             capacity = core.storageCapacity;
@@ -256,6 +376,7 @@ final class IndustrialLineMeter {
             for (String name : scope.items) {
                 Item item = Vars.content.item(name);
                 require(item != null && item.buildable, "ITEM_UNKNOWN");
+                require(core.items.get(item) < capacity, "CORE_FULL");
                 lines.put(item, new Line(item));
             }
             silicon = lines.containsKey(Items.silicon);
@@ -265,12 +386,19 @@ final class IndustrialLineMeter {
             bindRoutes();
             readFrame(false);
             for (Line line : lines.values()) line.previous = line.reading();
+            for (Delivery delivery : deliveries) delivery.remember();
+            checkInventory();
+            planMatched = scope.outletPlan != null;
             if (frame) {
                 startEvidence.put("items", itemReadings());
                 rememberFrame();
             }
         } catch (Unavailable ex) {
             invalidate(ex.getMessage(), ex.building, null);
+            if (ex.detail != null) failure.put("outlet", ex.detail);
+            if (ex.getCause() instanceof BridgeDispatcher.BridgeException trace) {
+                failure.put("outletReason", trace.code).put("outletDetail", trace.getMessage());
+            }
         } catch (RuntimeException ex) {
             invalidate("OBSERVATION_FAILED", null, null);
             failure.put("exceptionType", ex.getClass().getSimpleName());
@@ -281,6 +409,13 @@ final class IndustrialLineMeter {
     String id() { return id; }
 
     private boolean finished() { return reason != null || windows.size() == WINDOWS; }
+
+    void onTileChange(Tile tile) {
+        if (!finished() && tile != null && watched.containsKey(tile.pos())) {
+            invalidate("LAYOUT_CHANGED", tile.build, null);
+            failure.put("x", tile.x).put("y", tile.y);
+        }
+    }
 
     void onEvent(String code, Building building, Item item, Integer amount) {
         if (finished()) return;
@@ -383,7 +518,10 @@ final class IndustrialLineMeter {
         previousUnits.clear();
         grid.graph = null;
         all.clear();
+        roster.clear();
         sources.clear();
+        deliveries.clear();
+        watched.clear();
         inputs.clear();
         junctions.clear();
         belts.clear();
@@ -426,7 +564,12 @@ final class IndustrialLineMeter {
                     failure.put("current", line.reading().json(line.item));
                     return;
                 }
+                if ((frame || boundary >= 0) && line.reading().total() - line.initialTotal > line.plannedUpperBound) {
+                    throw new Unavailable("INBOUND_BOUND_INCONSISTENT", core);
+                }
             }
+            // 先核对核心与所有成品，再用已核对的成品批次复算各台工厂的原料消耗。
+            for (Delivery delivery : deliveries) delivery.reconcile();
             for (Line line : lines.values()) line.previous = line.reading();
             if (frame && measuring) recordChecks();
             if (boundary < 0) {
@@ -444,6 +587,7 @@ final class IndustrialLineMeter {
             }
         } catch (Unavailable ex) {
             invalidate(ex.getMessage(), ex.building, null);
+            if (ex.detail != null) failure.put("outlet", ex.detail);
         } catch (RuntimeException ex) {
             invalidate("OBSERVATION_FAILED", null, null);
             failure.put("exceptionType", ex.getClass().getSimpleName());
@@ -462,7 +606,8 @@ final class IndustrialLineMeter {
             boundaries.clear();
             boundary = -1;
         }
-        return boundary < 0 ? now - started >= WARMUP && now % 1d == 0d : now == boundary + WINDOW;
+        return boundary < 0 ? now % 1d == 0d && rawSpan(started, now).compareTo(BigDecimal.valueOf(WARMUP)) >= 0
+            : now == boundary + WINDOW;
     }
 
     private void finishWindow(BridgeDispatcher dispatcher) {
@@ -481,11 +626,24 @@ final class IndustrialLineMeter {
         window.put("updates", count);
         window.put("simulationDeltaTicks", number(deltaSum));
         window.put("maxFrameTicks", number(maxFrameTicks));
-        Jval products = JsonUtil.arr(), rates = JsonUtil.arr();
-        for (Line line : lines.values()) products.add(line.result(sources, duration));
+        Jval products = JsonUtil.arr(), rates = JsonUtil.arr(), receipts = JsonUtil.arr();
+        for (Line line : lines.values()) {
+            Jval row = line.result(sources, duration);
+            if (scope.outletPlan != null) {
+                Target target = scope.outletPlan.inventory.get(line.item.name).target;
+                if (target != null) {
+                    row.put("exactTargetRate", JsonUtil.obj().put("numerator", target.numerator)
+                        .put("denominator", target.denominator).put("unit", "item/s"));
+                    row.put("minimumDeliveryItems", target.minimum(frame ? clock.duration : BigDecimal.valueOf(WINDOW)));
+                }
+            }
+            products.add(row);
+        }
         for (Source source : sources) rates.add(source.result(duration));
+        for (Delivery delivery : deliveries) receipts.add(delivery.result());
         window.put("items", products);
         window.put("sourceRates", rates);
+        window.put("terminalDeliveries", receipts);
         if (silicon) window.put("power", grid.result(deltaSum, duration));
         // 先确认末端全图证据齐全，再发布本窗。下一窗直接复用这个边界。
         saveBoundary(dispatcher);
@@ -500,6 +658,8 @@ final class IndustrialLineMeter {
     }
 
     private void saveBoundary(BridgeDispatcher dispatcher) {
+        // 精确模式错过整数边界会整链重采，不能把原来 6600 tick 的余量凭据无限延长。
+        boolean recheck = !frame && boundary < 0 && rawSpan(started, tick).compareTo(BigDecimal.valueOf(WARMUP)) > 0;
         Jval point;
         if (frame) {
             point = clock.boundary(boundaries.isEmpty() ? WARMUP : WINDOW);
@@ -511,6 +671,7 @@ final class IndustrialLineMeter {
             point.put("updateId", updateId);
         }
         point.put("wave", wave);
+        if (recheck) point.put("inventoryWindows", checkInventory());
         point.put("coreHealth", number(core.health));
         point.put("logistics", logistics(dispatcher));
         for (Line line : lines.values()) line.start = line.previous;
@@ -521,6 +682,7 @@ final class IndustrialLineMeter {
         boundaryUpdate = updateId;
         deltaSum = maxFrameTicks = 0;
         for (Source source : sources) source.reset();
+        for (Delivery delivery : deliveries) delivery.reset();
         if (frame) resetChecks();
         grid.reset();
     }
@@ -535,8 +697,13 @@ final class IndustrialLineMeter {
             result.put("reportVersion", 1);
             result.put("start", startEvidence == null ? Jval.NULL : startEvidence);
             result.put("maxAllowedFrameTicks", 6);
-            if (silicon) result.put("coalFeeds", coalFeeds);
         }
+        if (silicon) result.put("coalFeeds", coalFeeds);
+        result.put("outletPlanMatched", planMatched);
+        result.put("outlets", outlets);
+        result.put("poolId", poolId == null ? Jval.NULL : Jval.valueOf(poolId));
+        result.put("poolMembers", poolMembers);
+        result.put("inventoryWindows", inventoryWindows);
         result.put("modifiesWorld", false);
         result.put("available", windows.size() == WINDOWS);
         result.put("status", reason != null ? "UNAVAILABLE" : finished() ? "COMPLETE" :
@@ -573,6 +740,7 @@ final class IndustrialLineMeter {
         result.put("rateUnit", "items/60_game_ticks");
         result.put("basis", "单核心同池净增与原生 coreItemCount 逐更新核对；加生产端、普通带和交叉器四向在途变化。并入核心的仓储只计一次。");
         result.put("rateBasis", "额定按实际 tick 间隔加权；效率估算累加各帧速率×Time.delta，再除以窗口 tick。");
+        result.put("deliveryBasis", "按终点实体与物料逐更新核对出货、在途变化和收货。合流后不分摊终点件数，采集完整不代表达标。");
         Jval points = JsonUtil.arr(), results = JsonUtil.arr();
         for (Jval point : boundaries) points.add(point);
         for (Jval window : windows) results.add(window);
@@ -587,7 +755,7 @@ final class IndustrialLineMeter {
             && Vars.net != null && !Vars.net.client() && !dispatcher.isGodMode() && !Vars.state.isEditor()
             && !Vars.state.rules.isInfiniteResources(team) && !team.rules().fillItems, "WORLD_NOT_AUTHORITATIVE");
         Teams.TeamData data = team.data();
-        require(data.cores.size == 1 && data.cores.first() == core && core.storageCapacity == capacity
+        require(data.cores.size == 1 && data.cores.first() == core && core.enabled && core.storageCapacity == capacity
             && core.items != null && core.isValid(), "CORE_POOL_CHANGED");
         require(data.buildings.size <= MAX_BUILDINGS && Groups.unit != null && Groups.unit.size() <= MAX_UNITS,
             "SCAN_LIMIT");
@@ -601,7 +769,8 @@ final class IndustrialLineMeter {
 
         void verify(Team team) {
             if (build.team != team || build.block != block || build.id != id || build.rotation != rotation
-                || build.items != inventory || !build.isValid() || Vars.world.build(x, y) != build) {
+                || build.items != inventory || !build.isValid() || build.tileX() != x || build.tileY() != y
+                || Vars.world.build(x, y) != build) {
                 throw new Unavailable("LAYOUT_CHANGED", build);
             }
             if (!Float.isFinite(build.health) || build.health < health) throw new Unavailable("BATTLE_DAMAGE", build);
@@ -613,6 +782,8 @@ final class IndustrialLineMeter {
             row.put("x", x);
             row.put("y", y);
             row.put("block", block.name);
+            row.put("team", build.team.name);
+            row.put("footprint", BlueprintPreflight.computeFootprint(x, y, block.size).toJson());
             row.put("rotation", rotation);
             row.put("health", number(health));
             return row;
@@ -712,6 +883,7 @@ final class IndustrialLineMeter {
         final EntityReading last = new EntityReading();
         FactoryStatusReader.Operation current;
         long checkedAt = -1;
+        int rosterUpdate = -1;
         boolean onGrid;
         int checked, running, inputs, supplied;
         float minimum = Float.POSITIVE_INFINITY;
@@ -810,24 +982,27 @@ final class IndustrialLineMeter {
     private void bindMembers() {
         Set<Integer> seen = new HashSet<>();
         Set<ItemModule> pools = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<Integer> samePool = new TreeSet<>();
         for (Building b : team.data().buildings) {
             require(b != null && b.team == team && b.block != null && b.tile != null && seen.add(b.id),
                 "BUILDING_IDENTITY_UNKNOWN");
             boolean selected = scope.ids.contains(b.id);
             Member member = new Member(b, selected);
             all.add(member);
+            roster.put(b, member);
             if (b.items != null && !pools.add(b.items) && b.items != core.items) {
                 throw new Unavailable("DUPLICATE_INVENTORY", b);
             }
             if (b != core && b.items == core.items) {
                 require(b instanceof StorageBuild storage && storage.linkedCore == core, "CORE_POOL_UNKNOWN");
             }
+            if (b.items == core.items) samePool.add(b.id);
             if (b instanceof CoreBuild && b != core) throw new Unavailable("MULTIPLE_CORES", b);
             if (b instanceof ConstructBuild) {
                 throw new Unavailable("BUILD_IN_PROGRESS", b);
             }
             if (!selected) continue;
-            members.add(member.json());
+            members.add(member.json().put("facilityId", facilityId(b)));
             if (b.block == Blocks.mechanicalDrill || b.block == Blocks.pneumaticDrill
                 || b.block == Blocks.graphitePress || b.block == Blocks.siliconSmelter) {
                 Source source = new Source(b);
@@ -840,54 +1015,159 @@ final class IndustrialLineMeter {
             }
         }
         require(seen.contains(core.id) && members.asArray().size == scope.ids.size(), "MISSING_MEMBER");
+        poolMembers.add(core.id);
+        for (int member : samePool) if (member != core.id) poolMembers.add(member);
+        OutletPlan plan = scope.outletPlan;
+        if (plan != null) {
+            require(plan.team.equals(teamName) && plan.coreId == coreId && plan.poolId.equals(poolId)
+                && plan.poolMembers.equals(samePool), "CORE_POOL_MISMATCH");
+        }
         for (Line line : lines.values()) require(line.producerCount > 0, "NO_ATTRIBUTED_SOURCE");
     }
 
-    /** 从每个生产端枚举可能的出料面。只允许完整的普通带/交叉器路径，不猜测未知缓存。 */
-    private void bindRoutes() {
-        for (Source source : sources) {
-            boolean connected = false;
-            Map<Integer, Block> coalDestinations = new LinkedHashMap<>();
-            for (Building next : source.build.proximity) {
-                if (next.team != team || next instanceof DrillBuild) continue;
-                if (next instanceof ConveyorBuild && next.front() == source.build) continue;
-                if (next instanceof JunctionBuild && source.build.relativeTo(next.tile) < 0) continue;
-                if (next instanceof GenericCrafterBuild && !next.block.consumesItem(source.item)) continue;
-                if (next.block == Blocks.combustionGenerator && !next.block.consumesItem(source.item)) continue;
-                if (!(next instanceof JunctionBuild) && !(next instanceof ConveyorBuild)
-                    && !(next instanceof CoreBuild) && !(next instanceof StorageBuild)
-                    && !next.block.acceptsItems && !(next.block instanceof Unloader)) continue;
-                Building endpoint = trace(source.build, next, source.item);
-                if (frame && silicon && source.item == Items.coal) coalDestinations.put(endpoint.id, endpoint.block);
-                connected = true;
-            }
-            if (!connected) throw new Unavailable("NO_OUTPUT_PATH", source.build);
-            if (coalDestinations.size() > 1 && (coalDestinations.containsValue(Blocks.combustionGenerator)
-                || new HashSet<>(coalDestinations.values()).size() != 1)) {
-                throw new Unavailable("SHARED_COAL_SOURCE", source.build);
-            }
-            for (int destination : coalDestinations.keySet()) {
-                Jval feed = JsonUtil.obj();
-                feed.put("drillId", source.build.id);
-                feed.put("destinationId", destination);
-                coalFeeds.add(feed);
+    private String facilityId(Building b) {
+        if (b == core) return "core";
+        return scope.outletPlan == null ? "building-" + b.id : scope.outletPlan.placements.get(b.id).id;
+    }
+
+    /** 固定足迹和一圈实际邻格。逐更新校验，避免逐帧重建相同的出料图或漏掉未进邻接表的旁带。 */
+    private record Cell(Tile tile, Block block, Building building, Block floor, Block overlay, int rotation, Team team) {
+        Cell(Tile tile) {
+            this(tile, tile.block(), tile.build, tile.floor(), tile.overlay(),
+                tile.build == null ? -1 : tile.build.rotation, tile.build == null ? null : tile.build.team);
+        }
+
+        void verify() {
+            if (Vars.world.tile(tile.x, tile.y) != tile || tile.block() != block || tile.build != building
+                || tile.floor() != floor || tile.overlay() != overlay
+                || building != null && (building.rotation != rotation || building.team != team)) {
+                throw new Unavailable("LAYOUT_CHANGED", building);
             }
         }
+    }
+
+    private Bounds layoutBounds(List<Facility> layout) {
+        int left = Vars.world.width(), bottom = Vars.world.height(), right = -1, top = -1;
+        for (Facility f : layout) {
+            var fp = f.footprint();
+            left = Math.min(left, fp.minX() - 1);
+            bottom = Math.min(bottom, fp.minY() - 1);
+            right = Math.max(right, fp.maxX() + 1);
+            top = Math.max(top, fp.maxY() + 1);
+        }
+        left = Math.max(0, left);
+        bottom = Math.max(0, bottom);
+        int width = Math.min(Vars.world.width(), right + 1) - left;
+        int height = Math.min(Vars.world.height(), top + 1) - bottom;
+        return new Bounds(left, bottom, width, height, left, bottom, width, height, false);
+    }
+
+    private void watchFootprint(Building b) {
+        var fp = BlueprintPreflight.computeFootprint(b.tileX(), b.tileY(), b.block.size);
+        for (int x = fp.minX() - 1; x <= fp.maxX() + 1; x++) {
+            for (int y = fp.minY() - 1; y <= fp.maxY() + 1; y++) {
+                boolean own = fp.contains(x, y);
+                int direction = fp.inboundRotation(x, y);
+                if (!own && direction < 0) continue;
+                Tile tile = Vars.world.tile(x, y);
+                if (tile == null && !Vars.world.tiles.in(x, y)) continue;
+                if (tile == null || own && (tile.build != b || tile.block() != b.block)) {
+                    throw new Unavailable("SPATIAL_CONFLICT", b);
+                }
+                watched.computeIfAbsent(tile.pos(), ignored -> new Cell(tile));
+                Building other = tile.build;
+                if (own || other == null || other.team != team) continue;
+                Member neighbor = roster.get(other);
+                if (neighbor == null) throw new Unavailable("BUILDING_IDENTITY_UNKNOWN", other);
+                if (neighbor.selected || other.items == core.items) continue;
+                // 包括暂时为空的入库带和未列入方案的交叉器另一轴，均不能混进封闭观测。
+                boolean accepts = b.items == core.items || b instanceof ConveyorBuild || b instanceof JunctionBuild
+                    || b instanceof GenericCrafterBuild || b.block == Blocks.combustionGenerator;
+                boolean feeds = other instanceof ConveyorBuild ? other.rotation == direction : accepts && other.block.outputsItems();
+                if (feeds) throw new Unavailable("EXTERNAL_INPUT", other);
+            }
+        }
+    }
+
+    /** BRG 是唯一的出料拓扑判定者。只用其返回的实体终点、接触全集和实际边划分计量范围。 */
+    private void bindRoutes() {
+        OutletPlan plan = scope.outletPlan;
+        List<Facility> layout = new ArrayList<>();
+        Map<String, Building> built = new LinkedHashMap<>();
+        Map<Building, Source> producers = new IdentityHashMap<>();
+        for (Source source : sources) producers.put(source.build, source);
         for (Member member : all) {
             Building b = member.build;
-            if (!member.selected) {
-                if (b instanceof ConveyorBuild && b.front() != null && scope.ids.contains(b.front().id)) {
-                    throw new Unavailable("EXTERNAL_INPUT", b);
-                }
-                if (b != core && b.block.outputsItems() && !(b instanceof ConveyorBuild)) {
-                    for (Building next : b.proximity) {
-                        if (belts.containsKey(next) || junctions.containsKey(next)) {
-                            throw new Unavailable("EXTERNAL_INPUT", b);
-                        }
-                    }
-                }
-                continue;
+            if (!member.selected && b != core) continue;
+            String id = facilityId(b);
+            String ore = b instanceof DrillBuild d ? "item:" + d.dominantItem.name : null;
+            if (plan != null && b != core) {
+                Placement expected = plan.placements.get(b.id);
+                if (!expected.block.equals(b.block.name) || expected.x != member.x || expected.y != member.y
+                    || expected.rotation != member.rotation) throw new Unavailable("REUSED_PLACEMENT_MISMATCH", b);
+                if (!java.util.Objects.equals(expected.ore, ore)) throw new Unavailable("ORE_MISMATCH", b);
             }
+            layout.add(new Facility(id, b.block, member.x, member.y, member.rotation, ore, member.id));
+            built.put(id, b);
+        }
+        IndustrialOutletTrace.Result trace;
+        try {
+            trace = IndustrialOutletTrace.traceBuilt(team, layoutBounds(layout), layout);
+        } catch (BridgeDispatcher.BridgeException ex) {
+            // BRG 对未申报边给出“源 -> 目的”，其余错误通常直接给出设施标识。
+            String ref = ex.getMessage();
+            String code = ex.code;
+            if ("UNDECLARED_OUTLET".equals(code) && ref.contains(" -> ")) ref = ref.substring(0, ref.lastIndexOf(" -> "));
+            if ("EXTERNAL_INPUT".equals(code) && ref.contains(" -> ")) ref = ref.substring(ref.indexOf(" -> ") + 4);
+            Building b = built.get(ref);
+            if ("UNDECLARED_OUTLET".equals(code)) code = "UNMETERED_BRANCH";
+            if ("OPEN_OUTPUT_PATH".equals(code) && b instanceof ConveyorBuild belt && belt.front() != null
+                && belt.front().team == team && !scope.ids.contains(belt.front().id)) code = "UNMETERED_BRANCH";
+            if ("AMBIGUOUS_DRILL_USE".equals(code) && b instanceof DrillBuild d && d.dominantItem == Items.coal) {
+                code = "SHARED_COAL_SOURCE";
+            }
+            throw new Unavailable(code, b, ex);
+        }
+        outlets = trace.toJson();
+        if (plan != null && !trace.edges().equals(plan.links)) {
+            Set<Edge> missing = new HashSet<>(trace.edges());
+            missing.removeAll(plan.links);
+            boolean undeclared = !missing.isEmpty();
+            if (!undeclared) {
+                missing.addAll(plan.links);
+                missing.removeAll(trace.edges());
+            }
+            Edge edge = missing.stream().min(Comparator.comparing(Edge::from).thenComparing(Edge::to)
+                .thenComparing(Edge::resourceId)).orElseThrow();
+            Unavailable error = new Unavailable("OUTLET_LINK_MISMATCH", built.get(edge.from()));
+            error.detail = JsonUtil.obj().put("fromFacilityId", edge.from()).put("toFacilityId", edge.to())
+                .put("resourceId", edge.resourceId()).put("declared", !undeclared).put("observed", undeclared);
+            throw error;
+        }
+        Map<Port, Delivery> groups = new LinkedHashMap<>();
+        for (Outlet outlet : trace.outlets()) {
+            Source source = producers.get(built.get(outlet.sourceId()));
+            Building terminal = built.get(outlet.terminalId());
+            require(source != null && terminal != null && outlet.terminalBuildingId() == terminal.id
+                && outlet.resourceId().equals("item:" + source.item.name), "OUTLET_IDENTITY_UNKNOWN");
+            if (lines.containsKey(source.item) != (terminal == core)) throw new Unavailable("OUTPUT_BYPASS", terminal);
+            source.bind(outlet, built);
+            Port port = new Port(terminal, source.item);
+            Delivery delivery = groups.computeIfAbsent(port,
+                key -> new Delivery(terminal, source.item, producers.get(terminal)));
+            delivery.producers.add(source);
+            if (terminal != core) inputs.computeIfAbsent(terminal, key -> new HashSet<>()).add(source.item);
+            if (source.item == Items.coal) {
+                coalFeeds.add(JsonUtil.obj().put("drillId", source.build.id).put("destinationId", terminal.id));
+            }
+        }
+        require(trace.outlets().size() == sources.size(), "MISSING_MEMBER");
+        deliveries.addAll(groups.values());
+        bindBuffers(trace.edges(), built, producers);
+        for (Member member : all) {
+            Building b = member.build;
+            if (member.selected || b.items == core.items) watchFootprint(b);
+            if (!member.selected) continue;
             if (b instanceof ConveyorBuild && !belts.containsKey(b)
                 || b instanceof JunctionBuild && !junctions.containsKey(b)) {
                 throw new Unavailable("UNATTRIBUTED_TRANSPORT", b);
@@ -908,50 +1188,116 @@ final class IndustrialLineMeter {
         }
     }
 
-    private Building trace(Building from, Building to, Item item) {
-        // 煤线即使合流也逐钻追至终点，验证独立供煤。其余同向同料路径可复用已核对的后缀。
-        boolean traceCoal = frame && silicon && item == Items.coal;
-        Set<Building> path = Collections.newSetFromMap(new IdentityHashMap<>());
-        while (true) {
-            require(to != null && to.team == team, "OPEN_OUTPUT_PATH");
-            if (to == core || to instanceof StorageBuild storage && storage.linkedCore == core && to.items == core.items) {
-                require(lines.containsKey(item), "RAW_MATERIAL_BYPASS");
-                return core;
-            }
-            if (!scope.ids.contains(to.id)) throw new Unavailable("UNMETERED_BRANCH", to);
-            if (!path.add(to)) throw new Unavailable("ROUTE_LOOP", to);
-            Building next;
-            if (to instanceof ConveyorBuild belt && to.block == Blocks.conveyor) {
-                next = belt.front();
-                if (next == from) throw new Unavailable("BELT_HEAD_ON", to);
-                Item previous = belts.putIfAbsent(belt, item);
-                if (previous != null) {
-                    if (previous != item) throw new Unavailable("MIXED_PATH", to);
-                    if (!traceCoal) return null;
-                }
-            } else if (to instanceof JunctionBuild junction && to.block == Blocks.junction) {
-                int direction = from.relativeTo(to.tile);
-                require(direction >= 0 && direction < 4, "JUNCTION_DIRECTION_UNKNOWN");
-                Item[] lanes = junctions.computeIfAbsent(junction, key -> new Item[4]);
-                if (lanes[(direction + 2) % 4] != null || lanes[direction] != null && lanes[direction] != item) {
-                    throw new Unavailable("JUNCTION_CONFLICT", to);
-                }
-                if (lanes[direction] == item && !traceCoal) return null;
-                lanes[direction] = item;
-                next = to.nearby(direction);
-            } else {
-                if (lines.containsKey(item) || !(to instanceof GenericCrafterBuild || to.block == Blocks.combustionGenerator)
-                    || !to.block.consumesItem(item)) throw new Unavailable("OUTPUT_BYPASS", to);
-                inputs.computeIfAbsent(to, key -> new HashSet<>()).add(item);
-                return to;
-            }
-            from = to;
-            to = next;
+    private record Port(Building terminal, Item item) {}
+    private record Channel(Building build, int direction) {
+        static Channel of(Building build, int direction) {
+            return new Channel(build, build instanceof JunctionBuild ? direction : -1);
         }
+    }
+
+    /** 在已验证的边表上由终点回填缓存归属。合流段只计一次，交叉器的另一轴归其自己的接收端。 */
+    private void bindBuffers(Set<Edge> edges, Map<String, Building> built, Map<Building, Source> producers) {
+        record Input(Channel lane, String resource) {}
+        Map<Channel, List<Input>> incoming = new HashMap<>();
+        for (Edge edge : edges) {
+            Building from = built.get(edge.from()), to = built.get(edge.to());
+            int direction = to instanceof JunctionBuild ? from.relativeTo(to.tile)
+                : from instanceof JunctionBuild ? BlueprintPreflight.computeFootprint(to.tileX(), to.tileY(), to.block.size)
+                    .inboundRotation(from.tileX(), from.tileY()) : 0;
+            require(direction >= 0, "JUNCTION_DIRECTION_UNKNOWN");
+            incoming.computeIfAbsent(Channel.of(to, direction), key -> new ArrayList<>())
+                .add(new Input(Channel.of(from, direction), edge.resourceId()));
+        }
+        for (Delivery delivery : deliveries) {
+            String resource = "item:" + delivery.item.name;
+            ArrayDeque<Channel> pending = new ArrayDeque<>();
+            Channel end = Channel.of(delivery.terminal, -1);
+            for (Input port : incoming.getOrDefault(end, List.of())) {
+                if (!port.resource.equals(resource)) continue;
+                Inlet inlet = new Inlet(port.lane.build, delivery.item);
+                delivery.inlets.add(inlet);
+                pending.add(port.lane);
+                while (!pending.isEmpty()) {
+                    Channel lane = pending.removeFirst();
+                    Source source = producers.get(lane.build);
+                    if (source != null) {
+                        require(source.item == delivery.item && (source.inlet == null || source.inlet == inlet),
+                            "OUTLET_IDENTITY_UNKNOWN");
+                        source.inlet = inlet;
+                        continue;
+                    }
+                    if (lane.build instanceof ConveyorBuild belt) {
+                        if (belts.putIfAbsent(belt, inlet) != null) throw new Unavailable("MIXED_PATH", belt);
+                    } else {
+                        JunctionBuild crossing = (JunctionBuild) lane.build;
+                        Inlet[] lanes = junctions.computeIfAbsent(crossing, key -> new Inlet[4]);
+                        if (lanes[lane.direction] != null) throw new Unavailable("JUNCTION_CONFLICT", crossing);
+                        lanes[lane.direction] = inlet;
+                    }
+                    for (Input input : incoming.getOrDefault(lane, List.of())) {
+                        if (input.resource.equals(resource)) pending.addLast(input.lane);
+                    }
+                }
+            }
+            delivery.inlets.sort(Comparator.comparingInt(inlet -> inlet.from.id));
+            for (Source source : delivery.producers) require(source.inlet != null, "OUTLET_IDENTITY_UNKNOWN");
+        }
+    }
+
+    /** 按唯一生产端、同池同料计算整期的保守入库件数。各源可能已有不同相位，按完整周期向上取整。 */
+    private Jval checkInventory() {
+        boolean restart = !inventoryWindows.asArray().isEmpty();
+        Jval rows = restart ? JsonUtil.arr() : inventoryWindows;
+        int horizon = (restart ? 0 : WARMUP) + WINDOWS * WINDOW + (frame ? (WINDOWS + 1) * 6 : 0);
+        for (Line line : lines.values()) {
+            Reading now = line.previous;
+            long remaining = (long) capacity - now.core;
+            long backlog = now.producer + now.belt + now.junction;
+            long nativeBound = 0;
+            for (Source source : sources) {
+                if (source.item == line.item) nativeBound += source.upperBound(horizon);
+            }
+            Reservation reservation = scope.outletPlan == null ? null : scope.outletPlan.inventory.get(line.item.name);
+            Jval evidence = JsonUtil.obj().put("poolId", poolId).put("resourceId", "item:" + line.item.name)
+                .put("inventory", now.core).put("remaining", remaining).put("requiredTicks", horizon)
+                .put("initialBuffer", backlog).put("nativeUpperBound", nativeBound)
+                .put("consumptionCredit", 0).put("longTermProven", false);
+            rows.add(evidence);
+            long planned = nativeBound, existing = backlog;
+            if (reservation != null) {
+                Forecast fresh = reservation.planned, old = reservation.existing;
+                if (fresh == null || old == null || fresh.coveredTicks < horizon || old.coveredTicks < horizon
+                    || restart && rawSpan(started, tick).add(BigDecimal.valueOf(horizon))
+                        .compareTo(BigDecimal.valueOf(Math.min(fresh.coveredTicks, old.coveredTicks))) > 0) {
+                    throw new Unavailable("INVENTORY_WINDOW_UNKNOWN", core);
+                }
+                // 重采仍以 S 为凭据原点。已产出的部分从新产量中扣除，尚未到核的缓存转入当前在途。
+                long produced = restart ? now.total() - line.initialTotal : 0;
+                planned = fresh.upperBound - produced;
+                existing = old.upperBound + (restart ? backlog - line.initialBuffer : 0);
+                evidence.put("plannedEvidence", fresh.evidenceRef).put("existingEvidence", old.evidenceRef)
+                    .put("coveredTicks", Math.min(fresh.coveredTicks, old.coveredTicks));
+            }
+            long total = planned + existing;
+            evidence.put("plannedUpperBound", planned).put("existingUpperBound", existing)
+                .put("inboundUpperBound", total > 9007199254740991L ? Jval.NULL : Jval.valueOf(total));
+            if (planned < nativeBound || existing < backlog) throw new Unavailable("INBOUND_BOUND_INCONSISTENT", core);
+            if (total >= remaining) throw new Unavailable("INVENTORY_MARGIN_INSUFFICIENT", core);
+            if (!restart || reservation == null) {
+                line.initialTotal = now.total();
+                line.initialBuffer = backlog;
+                line.plannedUpperBound = planned;
+            }
+        }
+        return rows;
     }
 
     private void readFrame(boolean measuring) {
         require(team.data().buildings.size == all.size(), "LAYOUT_CHANGED");
+        for (Cell cell : watched.values()) cell.verify();
+        for (Delivery delivery : deliveries) {
+            for (Inlet inlet : delivery.inlets) inlet.inTransit = inlet.sent = 0;
+        }
         if (silicon && measuring) {
             coverage = FactoryStatusReader.coverage(MAX_BUILDINGS);
             require(coverage != null && coverage.complete(), "GLOBAL_RATE_COVERAGE_INCOMPLETE");
@@ -965,9 +1311,12 @@ final class IndustrialLineMeter {
             }
         }
         for (Line line : lines.values()) line.begin(core, capacity);
-        for (Member member : all) {
+        // 名册重排无害。同数量的实体替换、重复或漏项都会破坏逐帧的库存与来源归属。
+        for (Building b : team.data().buildings) {
+            Member member = roster.get(b);
+            if (member == null || member.watch.rosterUpdate == updates) throw new Unavailable("LAYOUT_CHANGED", b);
+            member.watch.rosterUpdate = updates;
             member.verify(team);
-            Building b = member.build;
             if (b instanceof StorageBuild storage && (storage.linkedCore == core) != (storage.items == core.items)) {
                 throw new Unavailable("CORE_POOL_UNKNOWN", b);
             }
@@ -1041,7 +1390,13 @@ final class IndustrialLineMeter {
     private void readBelt(ConveyorBuild belt) {
         if (belt.items == null || belt.ids == null || belt.len < 0 || belt.len > belt.ids.length
             || belt.items.total() != belt.len) throw new Unavailable("BELT_CACHE_UNKNOWN", belt);
-        Item expected = belts.get(belt);
+        Inlet inlet = belts.get(belt);
+        if (inlet != null && (belt.next == null || belt.next != belt.front()
+            || belt.nextc != (belt.next instanceof ConveyorBuild c ? c : null)
+            || belt.aligned != (belt.nextc != null && belt.rotation == belt.nextc.rotation))) {
+            throw new Unavailable("NEIGHBOR_MISMATCH", belt);
+        }
+        Item expected = inlet == null ? null : inlet.item;
         for (int i = 0; i < belt.len; i++) {
             Item item = belt.ids[i];
             if (item == null || expected != null && item != expected || silicon && item != belt.ids[0]) {
@@ -1051,6 +1406,7 @@ final class IndustrialLineMeter {
         }
         if (expected != null) {
             if (belt.items.get(expected) != belt.len) throw new Unavailable("BELT_CACHE_UNKNOWN", belt);
+            inlet.inTransit += belt.len;
             Line line = lines.get(expected);
             if (line != null) line.belt += belt.len;
         }
@@ -1063,7 +1419,7 @@ final class IndustrialLineMeter {
         if (buffer == null || buffer.indexes.length < 4 || buffer.buffers.length != 4) {
             throw new Unavailable("JUNCTION_CACHE_UNKNOWN", junction);
         }
-        Item[] lanes = junctions.get(junction);
+        Inlet[] lanes = junctions.get(junction);
         for (int dir = 0; dir < 4; dir++) {
             int count = buffer.indexes[dir];
             long[] entries = buffer.buffers[dir];
@@ -1072,9 +1428,10 @@ final class IndustrialLineMeter {
             }
             for (int i = 0; i < count; i++) {
                 Item item = Vars.content.item(BufferItem.item(entries[i]));
-                if (item == null || lanes != null && item != lanes[dir]) {
+                if (item == null || lanes != null && (lanes[dir] == null || item != lanes[dir].item)) {
                     throw new Unavailable("JUNCTION_ITEM_UNKNOWN", junction);
                 }
+                if (lanes != null) lanes[dir].inTransit++;
                 Line line = lines.get(item);
                 if (line != null) {
                     if (lanes == null) throw new Unavailable("UNATTRIBUTED_STOCK", junction);
@@ -1099,10 +1456,153 @@ final class IndustrialLineMeter {
         }
     }
 
+    /** 同一接收端的独立入口分开核算，不能让畅通的一线抵消另一线的滞留。 */
+    private static final class Inlet {
+        final Building from;
+        final Item item;
+        long inTransit, lastTransit, startTransit, sent, shipped;
+
+        Inlet(Building from, Item item) {
+            this.from = from;
+            this.item = item;
+        }
+
+        Jval result() {
+            long delivered = shipped + startTransit - lastTransit;
+            if (delivered <= 0) throw new Unavailable("NO_TERMINAL_DELIVERY", from);
+            return JsonUtil.obj().put("fromBuildingId", from.id).put("shipped", shipped)
+                .put("inTransitStart", startTransit).put("inTransitEnd", lastTransit).put("delivered", delivered);
+        }
+    }
+
+    /** 每个接收实体的每种物料只有一个收货账，避免共享段和共池库存重复入账。 */
+    private static final class Delivery {
+        final Building terminal;
+        final Item item;
+        final Source consumer;
+        final List<Source> producers = new ArrayList<>();
+        final List<Inlet> inlets = new ArrayList<>();
+        long lastTransit, startTransit, consumed, shipped;
+        int lastStock, startStock;
+        float lastFuel;
+
+        Delivery(Building terminal, Item item, Source consumer) {
+            this.terminal = terminal;
+            this.item = item;
+            this.consumer = consumer;
+        }
+
+        void remember() {
+            lastStock = terminal.items.get(item);
+            lastTransit = 0;
+            for (Inlet inlet : inlets) {
+                inlet.lastTransit = inlet.inTransit;
+                lastTransit += inlet.inTransit;
+            }
+            if (terminal instanceof PowerGenerator.GeneratorBuild g) {
+                if (!Float.isFinite(g.generateTime) || g.generateTime > 1f) {
+                    throw new Unavailable("GENERATOR_CYCLE_UNKNOWN", g);
+                }
+                lastFuel = g.generateTime;
+            }
+            for (Source source : producers) source.lastStock = source.stock();
+        }
+
+        private int consumption() {
+            if (terminal instanceof CoreBuild) return 0;
+            if (terminal instanceof ConsumeGenerator.ConsumeGeneratorBuild gen) {
+                // 原版燃烧机仅在上帧燃料耗尽后触发一次按件消费，且在同帧扣掉本步燃烧时间。
+                ConsumeGenerator block = (ConsumeGenerator) gen.block;
+                float period = block.itemDuration * gen.itemDurationMultiplier;
+                if (item != Items.coal || block != Blocks.combustionGenerator || block.filterItem == null
+                    || !block.filterItem.filter.get(item) || !Float.isFinite(period) || period <= gen.delta()
+                    || !Float.isFinite(gen.generateTime) || gen.generateTime > 1f
+                    || lastFuel > 0f && gen.generateTime > lastFuel) {
+                    throw new Unavailable("GENERATOR_CYCLE_UNKNOWN", gen);
+                }
+                return lastFuel <= 0f && gen.generateTime > 0f ? 1 : 0;
+            }
+            if (consumer == null || terminal.block.nonOptionalConsumers == null) {
+                throw new Unavailable("RECIPE_UNKNOWN", terminal);
+            }
+            int amount = 0;
+            for (Consume c : terminal.block.nonOptionalConsumers) {
+                if (!(c instanceof ConsumeItems recipe)) continue;
+                for (ItemStack stack : recipe.items) {
+                    if (stack.item != item) continue;
+                    if (amount != 0 || stack.amount <= 0 || recipe.multiplier.get(terminal) != 1f) {
+                        throw new Unavailable("RECIPE_UNKNOWN", terminal);
+                    }
+                    amount = stack.amount;
+                }
+            }
+            if (amount == 0) throw new Unavailable("RECIPE_UNKNOWN", terminal);
+            return consumer.wrapped == 0 ? 0 : amount;
+        }
+
+        void reconcile() {
+            int used = consumption();
+            int stock = terminal.items.get(item);
+            long received = (long) stock - lastStock + used;
+            long possible = 0, inTransit = 0;
+            for (Source source : producers) {
+                long pieces = source.outboundLimit();
+                if (pieces < 0 || pieces > source.wrapped + source.amount) {
+                    throw new Unavailable("OUTLET_BALANCE_MISMATCH", source.build);
+                }
+                possible += pieces;
+                source.inlet.sent += pieces;
+            }
+            for (Inlet inlet : inlets) {
+                if (inlet.inTransit > inlet.lastTransit + inlet.sent) {
+                    throw new Unavailable("OUTLET_BALANCE_MISMATCH", inlet.from);
+                }
+                inTransit += inlet.inTransit;
+            }
+            // 仅在收货与实物缓存的独立守恒式闭合时归属。不能按估算比例切分合流后的收货。
+            if (stock < 0 || received < 0 || received + inTransit - lastTransit != possible) {
+                Unavailable error = new Unavailable("OUTLET_BALANCE_MISMATCH", terminal);
+                error.detail = JsonUtil.obj().put("item", item.name).put("previousStock", lastStock)
+                    .put("currentStock", stock).put("previousTransit", lastTransit).put("currentTransit", inTransit)
+                    .put("consumed", used).put("received", received).put("sourceLimit", possible);
+                throw error;
+            }
+            for (Source source : producers) source.shipped += source.outboundLimit();
+            for (Inlet inlet : inlets) inlet.shipped += inlet.sent;
+            shipped += possible;
+            consumed += used;
+            remember();
+        }
+
+        void reset() {
+            startTransit = lastTransit;
+            startStock = lastStock;
+            shipped = consumed = 0;
+            for (Inlet inlet : inlets) {
+                inlet.startTransit = inlet.lastTransit;
+                inlet.shipped = 0;
+            }
+        }
+
+        Jval result() {
+            long delivered = (long) lastStock - startStock + consumed;
+            if (delivered <= 0) throw new Unavailable("NO_TERMINAL_DELIVERY", terminal);
+            Jval ports = JsonUtil.arr();
+            for (Inlet inlet : inlets) ports.add(inlet.result());
+            return JsonUtil.obj().put("terminalBuildingId", terminal.id).put("terminalBlock", terminal.block.name)
+                .put("purpose", terminal instanceof CoreBuild ? "core" : consumer == null ? "generator" : "factory")
+                .put("resourceId", "item:" + item.name).put("sourceCount", producers.size()).put("shipped", shipped)
+                .put("inTransitStart", startTransit).put("inTransitEnd", lastTransit)
+                .put("stockStart", startStock).put("stockEnd", lastStock).put("consumed", consumed)
+                .put("delivered", delivered).put("inlets", ports);
+        }
+    }
+
     private static final class Line {
         final Item item;
         int producerCount, inventory, received;
         long producer, belt, junction, wrapCheck;
+        long initialTotal, initialBuffer, plannedUpperBound;
         Reading previous, start;
 
         Line(Item item) { this.item = item; }
@@ -1158,6 +1658,12 @@ final class IndustrialLineMeter {
         final ItemStack output;
         final int oreTiles, amount;
         final float cycle;
+        final float speedLimit;
+        Outlet outlet;
+        Inlet inlet;
+        Building[] neighbors;
+        int lastStock, startStock;
+        long shipped;
         float previousProgress = -1;
         int wrapped;
         FactoryStatusReader.ItemRate rate;
@@ -1165,11 +1671,21 @@ final class IndustrialLineMeter {
 
         Source(Building b) {
             build = b;
+            speedLimit = Math.max(1f, b.timeScale());
             require(b.items != null, "PRODUCER_CACHE_UNKNOWN");
             if (b instanceof DrillBuild drill && b.block instanceof Drill block) {
                 item = drill.dominantItem;
                 require(item != null, "ORE_UNKNOWN");
                 oreTiles = drill.dominantItems;
+                var fp = BlueprintPreflight.computeFootprint(b.tileX(), b.tileY(), block.size);
+                int effective = 0;
+                for (int x = fp.minX(); x <= fp.maxX(); x++) {
+                    for (int y = fp.minY(); y <= fp.maxY(); y++) {
+                        Tile tile = Vars.world.tile(x, y);
+                        if (block.canMine(tile) && block.getDrop(tile) == item) effective++;
+                    }
+                }
+                if (effective == 0 || effective != oreTiles) throw new Unavailable("ORE_MISMATCH", drill);
                 cycle = block.getDrillTime(item);
                 output = null;
             } else if (b instanceof GenericCrafterBuild crafter && b.block instanceof GenericCrafter block) {
@@ -1185,10 +1701,43 @@ final class IndustrialLineMeter {
             require(Float.isFinite(cycle) && cycle > 0f, "PRODUCTION_RATE_UNKNOWN");
         }
 
+        long upperBound(int ticks) {
+            BigDecimal cycles = BigDecimal.valueOf((long) ticks * Math.max(1, oreTiles)).multiply(new BigDecimal(speedLimit))
+                .divide(new BigDecimal(cycle), 0, RoundingMode.CEILING);
+            return cycles.multiply(BigDecimal.valueOf(amount)).min(BigDecimal.valueOf(Integer.MAX_VALUE)).longValueExact();
+        }
+
+        void bind(Outlet outlet, Map<String, Building> built) {
+            this.outlet = outlet;
+            var own = BlueprintPreflight.computeFootprint(build.tileX(), build.tileY(), build.block.size);
+            neighbors = build.proximity.toArray(Building.class);
+            for (Building next : build.proximity) {
+                var fp = BlueprintPreflight.computeFootprint(next.tileX(), next.tileY(), next.block.size);
+                int dx = Math.max(0, Math.max(own.minX() - fp.maxX(), fp.minX() - own.maxX()));
+                int dy = Math.max(0, Math.max(own.minY() - fp.maxY(), fp.minY() - own.maxY()));
+                if (dx + dy != 1 || Vars.world.build(next.tileX(), next.tileY()) != next) {
+                    throw new Unavailable(item == Items.coal ? "SHARED_COAL_SOURCE" : "NEIGHBOR_MISMATCH", build);
+                }
+            }
+            for (String id : outlet.contactIds()) {
+                Building contact = built.get(id);
+                if (contact instanceof JunctionBuild && build.relativeTo(contact.tile)
+                    != ((own.inboundRotation(contact.tileX(), contact.tileY()) + 2) & 3)) {
+                    throw new Unavailable("JUNCTION_DIRECTION_UNKNOWN", contact);
+                }
+                if (!build.proximity.contains(contact, true)) throw new Unavailable("NEIGHBOR_MISMATCH", build);
+            }
+        }
+
         void read(Set<Item> inputs) {
+            if (build.proximity.size != neighbors.length) throw new Unavailable("NEIGHBOR_MISMATCH", build);
+            for (Building neighbor : neighbors) {
+                if (!build.proximity.contains(neighbor, true)) throw new Unavailable("NEIGHBOR_MISMATCH", build);
+            }
             float progress;
             if (build instanceof DrillBuild drill) {
                 if (drill.dominantItem != item || drill.dominantItems != oreTiles || drill.optionalEfficiency > 0f
+                    || drill.liquids == null || drill.liquids.get(Liquids.water) != 0f
                     || ((Drill) drill.block).getDrillTime(item) != cycle) {
                     throw new Unavailable("DRILL_CONDITIONS_CHANGED", drill);
                 }
@@ -1206,6 +1755,9 @@ final class IndustrialLineMeter {
                 progress = crafter.progress;
             }
             if (rate == null) throw new Unavailable("PRODUCTION_RATE_UNKNOWN", build);
+            if (build.timeScale() > speedLimit || build.efficiency > 1f || build instanceof DrillBuild d && d.warmup > 1f) {
+                throw new Unavailable("INVENTORY_WINDOW_UNKNOWN", build);
+            }
             if (!Float.isFinite(progress) || progress < 0 || progress >= (output == null ? cycle : 1f)
                 || build.items.get(item) < 0) throw new Unavailable("PRODUCER_CACHE_UNKNOWN", build);
             long accounted = build.items.get(item);
@@ -1217,7 +1769,16 @@ final class IndustrialLineMeter {
             previousProgress = progress;
         }
 
-        void reset() { theoryTicks = estimatedTicks = efficiencyTicks = 0; }
+        int stock() { return build.items.get(item); }
+
+        // 原版单步至多一个周期。本帧至多发出原有缓存加一次已回绕的批量，减去帧末仍在本机的件数。
+        long outboundLimit() { return (long) lastStock + wrapped - stock(); }
+
+        void reset() {
+            theoryTicks = estimatedTicks = efficiencyTicks = 0;
+            startStock = lastStock;
+            shipped = 0;
+        }
 
         void accumulate(double elapsed) {
             theoryTicks += rate.theoretical() * elapsed;
@@ -1226,8 +1787,17 @@ final class IndustrialLineMeter {
         }
 
         Jval result(double duration) {
+            if (shipped <= 0 || shipped + lastStock - startStock <= 0) {
+                throw new Unavailable("NO_SOURCE_SHIPMENT", build);
+            }
             Jval row = JsonUtil.obj();
             row.put("buildingId", build.id);
+            row.put("sourceId", outlet.sourceId());
+            row.put("inletBuildingId", inlet.from.id);
+            row.put("terminalBuildingId", outlet.terminalBuildingId().intValue());
+            row.put("bufferStart", startStock);
+            row.put("bufferEnd", lastStock);
+            row.put("shipped", shipped);
             row.put("item", item.name);
             row.put("cycleTicks", number(cycle));
             row.put("dominantItems", oreTiles);
@@ -1466,9 +2036,14 @@ final class IndustrialLineMeter {
 
     private static final class Unavailable extends RuntimeException {
         final Building building;
+        Jval detail;
 
         Unavailable(String reason, Building building) {
-            super(reason);
+            this(reason, building, null);
+        }
+
+        Unavailable(String reason, Building building, Throwable cause) {
+            super(reason, cause);
             this.building = building;
         }
     }

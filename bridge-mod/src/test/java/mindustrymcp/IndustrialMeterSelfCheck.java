@@ -36,6 +36,7 @@ import mindustry.world.blocks.production.GenericCrafter;
 import mindustry.world.blocks.production.GenericCrafter.GenericCrafterBuild;
 import mindustry.world.blocks.storage.CoreBlock.CoreBuild;
 import mindustry.world.modules.ItemModule;
+import mindustry.world.modules.LiquidModule;
 import mindustry.world.modules.PowerModule;
 
 import java.math.BigDecimal;
@@ -54,20 +55,7 @@ public final class IndustrialMeterSelfCheck {
     private IndustrialMeterSelfCheck() {}
 
     public static void main(String[] args) {
-        Core.app = new MockApplication();
-        Core.files = new MockFiles();
-        Core.graphics = new MockGraphics() {
-            @Override public float getDeltaTime() { return frameSeconds; }
-        };
-        Core.settings = new Settings();
-        Core.bundle = I18NBundle.createEmptyBundle();
-        Vars.headless = true;
-        Vars.content = new ContentLoader();
-        Vars.state = new GameState();
-        Vars.content.createBaseContent();
-        Vars.content.init();
-        Vars.net = new Net(null);
-        Vars.world = new World();
+        initialize();
         checkRatesAndLegacyRoute();
         checkConservation();
         checkNativeFlow(1);
@@ -84,6 +72,25 @@ public final class IndustrialMeterSelfCheck {
         checkFrameProducts();
         checkTransientFaults();
         System.out.println("INDUSTRIAL_METER_SELF_CHECK_OK assertions=" + assertions);
+    }
+
+    static void initialize() {
+        Core.app = new MockApplication();
+        Core.files = new MockFiles();
+        Core.graphics = new MockGraphics() {
+            @Override public float getDeltaTime() { return frameSeconds; }
+        };
+        Core.settings = new Settings();
+        Core.bundle = I18NBundle.createEmptyBundle();
+        Vars.headless = true;
+        // 原生 Drill.canMine 会查 Block.isStatic，先建立图层常量，避免 null 和 null 被当成同一墙层。
+        mindustry.graphics.CacheLayer.init();
+        Vars.content = new ContentLoader();
+        Vars.state = new GameState();
+        Vars.content.createBaseContent();
+        Vars.content.init();
+        Vars.net = new Net(null);
+        Vars.world = new World();
     }
 
     private static void checkRatesAndLegacyRoute() {
@@ -658,20 +665,67 @@ public final class IndustrialMeterSelfCheck {
         System.out.println("FOUR_ITEM_FIXTURE_OK boundaries=4 windowCount=3 graphDelta=3");
     }
 
-    private static final class Products {
+    static final class Products {
         final Fixture f = new Fixture();
         final DrillBuild lead = drill(8, 8, Items.lead);
         final GenericCrafterBuild press = (GenericCrafterBuild) building(Blocks.graphitePress, 11, 4);
         final GenericCrafterBuild silicon = (GenericCrafterBuild) building(Blocks.siliconSmelter, 7, 0);
         final PowerGraph graph = new PowerGraph(false);
         final List<DrillBuild> additionalCopper = new ArrayList<>();
+        final List<Feed> feeds = new ArrayList<>();
 
-        void addCopperLine(int y, int direction) {
-            DrillBuild extra = drill(2, y, Items.copper);
-            f.include(extra);
-            additionalCopper.add(extra);
-            connect(extra, 4, y, direction);
-            connect(null, 4, (y + 4) / 2, direction);
+        /** 合成轨迹需同时提供原料端的逐件凭据。每周期内均匀送入，整批生产时扣除实际配方量。 */
+        private static final class Feed {
+            final DrillBuild source;
+            final Building sink;
+            final int amount, period;
+            int lastSent, lastUsed;
+
+            Feed(DrillBuild source, Building sink) {
+                this.source = source;
+                this.sink = sink;
+                if (sink instanceof PowerGenerator.GeneratorBuild) {
+                    amount = 1;
+                    period = 120;
+                } else {
+                    var recipe = sink.block.findConsumer(c -> c instanceof mindustry.world.consumers.ConsumeItems);
+                    var stacks = ((mindustry.world.consumers.ConsumeItems) recipe).items;
+                    amount = java.util.Arrays.stream(stacks).filter(s -> s.item == source.dominantItem).findFirst().orElseThrow().amount;
+                    period = (int) ((GenericCrafter) sink.block).craftTime;
+                }
+            }
+
+            void advance(int tick) {
+                int progress = tick * amount;
+                int used = tick / period * amount;
+                if (sink instanceof PowerGenerator.GeneratorBuild gen) {
+                    // 初始已有燃料和一件库存。耗尽后的第一帧取一件煤，下一周期中段由各自的钻头补回。
+                    gen.generateTime = tick % period == 0 ? 0f : 1f;
+                    progress = Math.max(0, tick - period / 2);
+                    used = (tick - 1) / period;
+                }
+                int sent = progress / period;
+                source.progress = ((Drill) source.block).getDrillTime(source.dominantItem) * (progress % period) / period;
+                sink.items.add(source.dominantItem, (sent - lastSent) - (used - lastUsed));
+                lastSent = sent;
+                lastUsed = used;
+            }
+        }
+
+        void addCopperLines() {
+            // 两台侧钻共用直带，循交叉器南北轴入核。避开原钻的东向出矿面。
+            for (int y : new int[]{7, 9}) {
+                DrillBuild extra = drill(2, y, Items.copper);
+                f.include(extra);
+                additionalCopper.add(extra);
+                connect(extra, 4, y, 3);
+                connect(extra, 4, y + 1, 3);
+            }
+            connect(null, 4, 6, 0);
+            connect(null, 5, 6, 3);
+            connect(null, 5, 5, 3);
+            connect(null, 5, 3, 0);
+            connect(null, 6, 3, 0);
         }
 
         Building existingLoad() {
@@ -722,6 +776,7 @@ public final class IndustrialMeterSelfCheck {
             DrillBuild feeder = drill(x, y, ore);
             f.include(feeder);
             connect(feeder, beltX, y, rotation);
+            feeds.add(new Feed(feeder, Vars.world.build(beltX, y).front()));
         }
 
         void connect(Building source, int x, int y, int direction) {
@@ -741,6 +796,7 @@ public final class IndustrialMeterSelfCheck {
         }
 
         void advance(int tick, int step, int simulated) {
+            for (Feed feed : feeds) feed.advance(tick);
             for (Item item : new Item[]{Items.copper, Items.lead, Items.graphite, Items.silicon}) {
                 double period = period(item);
                 int count = (int) (tick / period);
@@ -816,8 +872,7 @@ public final class IndustrialMeterSelfCheck {
         }
 
         Products shortLead = new Products();
-        shortLead.addCopperLine(6, 3);
-        shortLead.addCopperLine(2, 1);
+        shortLead.addCopperLines();
         shortLead.f.frameMode();
         shortLead.f.start();
         for (int tick = 3; tick <= 6600; tick += 3) shortLead.advance(tick, 3);
@@ -958,9 +1013,9 @@ public final class IndustrialMeterSelfCheck {
         unavailable(shared.f.start(), "SHARED_COAL_SOURCE");
         Products fuel = measuringProducts();
         PowerGenerator.GeneratorBuild generator = (PowerGenerator.GeneratorBuild) fuel.graph.producers.first();
-        generator.items.set(Items.coal, 0);
+        require(generator.items.get(Items.coal) == 1 && generator.generateTime == 0f, "燃料耗完，准备取最后一件煤");
         fuel.advance(1203, 3);
-        require(active(fuel.f.get()), "库存零但仍有燃料在燃烧时不能误报停机");
+        require(generator.items.get(Items.coal) == 0 && active(fuel.f.get()), "库存零但仍有燃料在燃烧时不能误报停机");
         generator.generateTime = 0f;
         fuel.f.advance(3, 3);
         generator.generateTime = 1f;
@@ -1158,7 +1213,7 @@ public final class IndustrialMeterSelfCheck {
         System.out.println("BOUND_AND_POOL_OK timeout=true samePoolCountedOnce=true");
     }
 
-    private static final class Fixture {
+    static final class Fixture {
         final BridgeDispatcher dispatcher = new BridgeDispatcher(false, 3000);
         final CoreBuild core;
         final DrillBuild drill;
@@ -1168,21 +1223,27 @@ public final class IndustrialMeterSelfCheck {
         final Jval params = JsonUtil.obj(), query = JsonUtil.obj();
 
         Fixture() {
+            this(40, 40, 8, 4);
+        }
+
+        Fixture(int width, int height, int cx, int cy) {
             Vars.state = new GameState();
             Groups.init();
-            Vars.world.tiles = new Tiles(40, 40);
-            Vars.world.tiles.fill();
+            Vars.world.tiles = new Tiles(width, height);
+            for (int x = 0; x < width; x++) {
+                for (int y = 0; y < height; y++) Vars.world.tiles.set(x, y, new IndustrialSnapshotSelfCheck.Cell(x, y));
+            }
             Vars.state.set(GameState.State.playing);
             Time.delta = 1f;
-            core = (CoreBuild) building(Blocks.coreShard, 8, 4);
+            core = (CoreBuild) building(Blocks.coreShard, cx, cy);
             core.storageCapacity = 4000;
             core.items.set(Items.copper, 100);
             Team.sharded.data().cores.add(core);
-            drill = drill(2, 4, Items.copper);
+            drill = drill(cx - 6, cy, Items.copper);
             cycle = ((Drill) drill.block).getDrillTime(Items.copper);
-            belt = (ConveyorBuild) building(Blocks.conveyor, 4, 4);
-            junction = (JunctionBuild) building(Blocks.junction, 5, 4);
-            outlet = (ConveyorBuild) building(Blocks.conveyor, 6, 4);
+            belt = (ConveyorBuild) building(Blocks.conveyor, cx - 4, cy);
+            junction = (JunctionBuild) building(Blocks.junction, cx - 3, cy);
+            outlet = (ConveyorBuild) building(Blocks.conveyor, cx - 2, cy);
             drill.proximity.add(belt);
             dispatcher.updateSessionSnapshot();
             ProductionStatsHandlers.registerAll(dispatcher);
@@ -1191,8 +1252,8 @@ public final class IndustrialMeterSelfCheck {
             query.put("worldSessionId", session);
             params.put("planDigest", "offline-fixture");
             Jval coords = JsonUtil.obj();
-            coords.put("x", 8);
-            coords.put("y", 4);
+            coords.put("x", cx);
+            coords.put("y", cy);
             params.put("core", coords);
             Jval products = JsonUtil.arr();
             products.add("copper");
@@ -1210,7 +1271,17 @@ public final class IndustrialMeterSelfCheck {
             query.put("windowMode", "frame");
         }
 
+        void linkBelts() {
+            for (Building b : core.team.data().buildings) {
+                if (!(b instanceof ConveyorBuild c) || c.next != null) continue;
+                c.next = c.front();
+                c.nextc = c.next instanceof ConveyorBuild next ? next : null;
+                c.aligned = c.nextc != null && c.rotation == c.nextc.rotation;
+            }
+        }
+
         Jval start() {
+            if (!query.has("meterId")) linkBelts();
             Jval result = ok("start", params);
             query.put("meterId", result.getString("meterId"));
             return result;
@@ -1278,15 +1349,23 @@ public final class IndustrialMeterSelfCheck {
         }
     }
 
-    private static DrillBuild drill(int x, int y, Item ore) {
+    static DrillBuild drill(int x, int y, Item ore) {
         DrillBuild drill = (DrillBuild) building(Blocks.mechanicalDrill, x, y);
-        drill.dominantItem = ore;
-        drill.dominantItems = 4;
+        for (int i = x; i <= x + 1; i++) {
+            for (int j = y; j <= y + 1; j++) {
+                var cell = (IndustrialSnapshotSelfCheck.Cell) Vars.world.tile(i, j);
+                if (ore == Items.sand) cell.ground(Blocks.sand);
+                else cell.setOverlayQuiet(ore == Items.copper ? Blocks.oreCopper : ore == Items.lead ? Blocks.oreLead : Blocks.oreCoal);
+            }
+        }
+        drill.liquids = new LiquidModule();
+        drill.onProximityUpdate();
+        if (drill.dominantItem != ore || drill.dominantItems != 4) throw new AssertionError("矿格夹具不符 " + ore);
         drill.warmup = 1f;
         return drill;
     }
 
-    private static Building building(Block block, int x, int y) {
+    static Building building(Block block, int x, int y) {
         Building b = block.newBuilding();
         b.block = block;
         b.team = Team.sharded;
@@ -1294,7 +1373,7 @@ public final class IndustrialMeterSelfCheck {
         int offset = (block.size - 1) / 2;
         for (int ix = 0; ix < block.size; ix++) {
             for (int iy = 0; iy < block.size; iy++) {
-                Vars.world.tile(x + ix - offset, y + iy - offset).build = b;
+                ((IndustrialSnapshotSelfCheck.Cell) Vars.world.tile(x + ix - offset, y + iy - offset)).occupy(b);
             }
         }
         b.id = b.pos();
