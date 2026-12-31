@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 9 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 58
+ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 6 · BLOCKED_BY_WRI: 1 · READY: 2 · DONE: 58
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -30,8 +30,8 @@ ACTIVE: 0 · WAITING_GATE2: 9 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | ACT | ACT-01-03 | mcp-server 注册与前台 BuildPlan 端到端测试 | DONE |  |
 | ACT | ACT-02-01 | 修复 batch 停发原因文案与 place_line 失败计数 | DONE |  |
 | ACT | ACT-02-02 | 为 EXECUTION_PARTIAL 补齐施工失败格根因明细 | DONE |  |
-| ACT | ACT-03-01 | 批次父子状态与逐项完工核验 | WAITING_GATE2 | 未过门 2 |
-| ACT | ACT-03-02 | 确认方案、分段施工与重试对账 | WAITING_GATE2 | 未过门 2 |
+| ACT | ACT-03-01 | 批次父子状态与逐项完工核验 | BLOCKED_BY_WRI | 等待桥阵 F 释放 ActionHandlers.java |
+| ACT | ACT-03-02 | 确认方案、分段施工与重试对账 | BLOCKED_DEP |  |
 | BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | DONE |  |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | DONE |  |
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | DONE |  |
@@ -42,13 +42,13 @@ ACTIVE: 0 · WAITING_GATE2: 9 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | BEN | BEN-02-03 | Level 4 塔防评测与冰冻森林跨会话盲测对照 | DONE |  |
 | BEN | BEN-02-04 | 规划科技树长期规划器、跨区运输原语与 Level 5 验收 | DONE |  |
 | BEN | BEN-03-01 | 桌面桥容量采样规范与稳定窗口计算 | DONE |  |
-| BEN | BEN-04-01 | 跨地形复测、四线联产与旧基准回归 | WAITING_GATE2 | 未过门 2 |
+| BEN | BEN-04-01 | 跨地形复测、四线联产与旧基准回归 | BLOCKED_DEP |  |
 | BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | DONE |  |
 | BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
 | BRG | BRG-02-01 | L2 一致快照与格网求值内部桥接（只读） | DONE |  |
 | BRG | BRG-03-01 | L2 候选原生预检、B2 节流与 BuildPlan 入队桥接 | DONE |  |
-| BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | WAITING_GATE2 | 未过门 2 |
+| BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | BLOCKED_DEP |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |
@@ -62,9 +62,9 @@ ACTIVE: 0 · WAITING_GATE2: 9 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | CMP | CMP-04-02 | 多目标生产网络与统一速率适配 | DONE |  |
 | CMP | CMP-04-03 | 矿簇钻位与空间候选组合 | DONE |  |
 | CMP | CMP-04-04 | L2 六策略联合有界求解器、fixtures 与 CLI | DONE |  |
-| CMP | CMP-05-01 | 工业目标、配方需求与验收合同 | WAITING_GATE2 | 未过门 2 |
-| CMP | CMP-05-02 | 多策略采矿与工厂真实入料口寻路 | WAITING_GATE2 | 未过门 2 |
-| CMP | CMP-05-03 | 四线联合试排、资源分配与成品回核 | WAITING_GATE2 | 未过门 2 |
+| CMP | CMP-05-01 | 工业目标、配方需求与验收合同 | READY |  |
+| CMP | CMP-05-02 | 多策略采矿与工厂真实入料口寻路 | BLOCKED_DEP |  |
+| CMP | CMP-05-03 | 四线联合试排、资源分配与成品回核 | BLOCKED_DEP |  |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | DONE |  |
@@ -88,10 +88,10 @@ ACTIVE: 0 · WAITING_GATE2: 9 · BLOCKED_DEP: 0 · BLOCKED_BY_WRI: 0 · READY: 0
 | OBS | OBS-01-02 | get_event_history 游戏事件环形缓冲与查询 | DONE |  |
 | OBS | OBS-01-03 | get_production_stats 时间窗口产耗统计（四口径分离） | DONE |  |
 | OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | DONE |  |
-| OBS | OBS-02-01 | 产线实测、精确窗口与库存对账 | WAITING_GATE2 | 未过门 2 |
+| OBS | OBS-02-01 | 产线实测、精确窗口与库存对账 | READY |  |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | DONE |  |
-| PWR | PWR-02-01 | 供电拓扑、满载余量与功率单位 | WAITING_GATE2 | 未过门 2 |
+| PWR | PWR-02-01 | 供电拓扑、满载余量与功率单位 | BLOCKED_DEP |  |
 <!-- END GENERATED: task-dispatch -->
 
 > 状态说明：`ACTIVE` 已领取 · `WAITING_GATE2` 待实施签核 · `BLOCKED_DEP` 前置阻塞 · `BLOCKED_BY_WRI` 写集/阻塞冻结 · `READY` 可领取 · `DONE` 已完成。详细规则见 [任务卡与派发协议](../protocols/tooling-task-card.md)。

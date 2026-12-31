@@ -311,10 +311,23 @@
       "pkgId": "ACT-03",
       "subsetId": "ACT-EXEC",
       "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/l2-four-pilots-gate2.md",
       "goal": "四项工业样板 · 批次父子状态与逐项完工核验、确认方案、分段施工与重试对账",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#act-03",
+        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "approvals": [
+          {
+            "cardId": "ACT-03-01",
+            "writeSetDigest": "b19d876d46afec70bc4f13a1cc9b33e701e3628f30dc0d6ee078f5af90ce5192"
+          },
+          {
+            "cardId": "ACT-03-02",
+            "writeSetDigest": "ba85be9c3ea92092e4a0b20b346e85893635bbce27c5c2b09fc042fbf5f6b953"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "ACT-03-01",
@@ -344,7 +357,11 @@
           "owner": null,
           "startedAt": null,
           "evidence": null,
-          "blocker": null
+          "blocker": {
+            "title": "等待桥阵 F 释放 ActionHandlers.java",
+            "reason": "与桥阵 F 共用整文件，禁止并行写入。",
+            "retryWhen": "桥阵 F 合入或经项目所有者明确协调后，主控重验基线及文件占用。"
+          }
         },
         {
           "cardId": "ACT-03-02",

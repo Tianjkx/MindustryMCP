@@ -757,10 +757,27 @@
       "pkgId": "CMP-05",
       "subsetId": "CMP-CALC",
       "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/l2-four-pilots-gate2.md",
       "goal": "四项工业样板 · 工业目标、配方需求与验收合同、多策略采矿与工厂真实入料口寻路、四线联合试排、资源分配与成品回核",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#cmp-05",
+        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "approvals": [
+          {
+            "cardId": "CMP-05-01",
+            "writeSetDigest": "6ddf778e454f83d4a12e5d4fcd766f94072b3511e90de5e568f65da3cf7b954b"
+          },
+          {
+            "cardId": "CMP-05-02",
+            "writeSetDigest": "1e7902c07be9abaa4dfe90ed94b7d09ba9e6aa1f0e99558c67f2e549c6c7f467"
+          },
+          {
+            "cardId": "CMP-05-03",
+            "writeSetDigest": "b6e47919a3b50697317c391ae9a1ccbe62db5ac1470960c9e1a72f4e69c43bdc"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "CMP-05-01",

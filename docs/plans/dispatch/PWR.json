@@ -135,10 +135,19 @@
       "pkgId": "PWR-02",
       "subsetId": "PWR-GRAPH",
       "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/l2-four-pilots-gate2.md",
       "goal": "四项工业样板 · 供电拓扑、满载余量与功率单位",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#pwr-02",
+        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "approvals": [
+          {
+            "cardId": "PWR-02-01",
+            "writeSetDigest": "ef2d5dc3761bffb99c439b402c0d634e6f74480c3db9134109a1541de4fefef4"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "PWR-02-01",

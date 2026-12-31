@@ -665,10 +665,19 @@
       "pkgId": "BEN-04",
       "subsetId": "BEN-EVAL",
       "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/l2-four-pilots-gate2.md",
       "goal": "四项工业样板 · 跨地形复测、四线联产与旧基准回归",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#ben-04",
+        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "approvals": [
+          {
+            "cardId": "BEN-04-01",
+            "writeSetDigest": "4fb2695966507aeebc902773e6ee3a5437f121bc1ef0a5ecf19080d189fd6c53"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BEN-04-01",

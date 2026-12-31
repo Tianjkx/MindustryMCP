@@ -241,10 +241,19 @@
       "pkgId": "OBS-02",
       "subsetId": "OBS-RUNTIME",
       "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/l2-four-pilots-gate2.md",
       "goal": "四项工业样板 · 产线实测、精确窗口与库存对账",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#obs-02",
+        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "approvals": [
+          {
+            "cardId": "OBS-02-01",
+            "writeSetDigest": "c37d9251d453318b676aa0cdb3efe5a6b40d0e9809e791997761c580f408e63b"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "OBS-02-01",

@@ -389,10 +389,19 @@
       "pkgId": "BRG-04",
       "subsetId": "BRG-SESSION",
       "planDoc": "docs/plans/draft/l2-four-pilots-plan.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/l2-four-pilots-gate2.md",
       "goal": "四项工业样板 · 工业快照、原生端口与施工预检",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#brg-04",
+        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "approvals": [
+          {
+            "cardId": "BRG-04-01",
+            "writeSetDigest": "40dce9ce7d9b5aaac0109e7210a61b8ff0fcb55143e970fa8ab70cd569b3bdb0"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BRG-04-01",
