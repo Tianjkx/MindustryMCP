@@ -1187,6 +1187,8 @@ public final class SmartPlannerHandlers {
         };
         Jval result = plannerFailure(reason, message + " 坐标 (" + sx + "," + sy + ") → (" + gx + "," + gy + ")。", legacyField);
         result.put("expandedNodes", search.expanded());
+        result.put("maxExpandedNodes", MAX_ASTAR_NODES);
+        result.put("searchSpaceExhausted", search.status() == SearchStatus.UNREACHABLE);
         return result;
     }
 
