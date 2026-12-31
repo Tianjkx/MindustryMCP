@@ -406,7 +406,7 @@
         {
           "cardId": "BRG-04-01",
           "title": "工业快照、原生端口与施工预检",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "BRG-03-01",
@@ -444,8 +444,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BRG-04-01 工业快照、原生端口与施工预检",
+            "worktree": "t3-brg-04-01-industrial-2c83f75edfa6d562",
+            "branch": "t3/brg-04-01-industrial-snapshot"
+          },
+          "startedAt": "2026-12-31T08:16:40.259458Z",
           "evidence": null,
           "blocker": null
         }
