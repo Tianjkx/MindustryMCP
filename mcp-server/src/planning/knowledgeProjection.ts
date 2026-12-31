@@ -4,6 +4,7 @@ import type {
   ProductionRecipe,
   ProductionResourceType,
 } from "../cmp/productionDemand.js";
+import type { IndustrialBlock } from "./industrialContracts.js";
 
 export type KnowledgeSource = "tmi-3.3" | "vanilla-v8";
 export type KnowledgeRecipeStatus = "verified" | "conditional" | "unknown" | string;
@@ -116,6 +117,93 @@ export function toProductionRecipes(projection: KnowledgeProjection): Production
   }));
 }
 
+const pilotRecipes = {
+  "graphite-press": { output: "item:graphite", inputs: ["item:coal"] },
+  "silicon-smelter": { output: "item:silicon", inputs: ["item:coal", "item:sand", "power:electricity"] },
+  "combustion-generator": { output: "power:electricity", inputs: [] },
+} as const;
+
+/** 原版元数据的 tick 数以十进制字符串序列化，不接受带单位的拼接文本。 */
+function nativeTicks(value: unknown): number {
+  const ticks = typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value) ? Number(value) : value;
+  if (typeof ticks !== "number" || !Number.isFinite(ticks) || ticks <= 0) {
+    throw new KnowledgeProjectionError("INVALID_RECIPE", "原生配方缺少正数 tick 周期");
+  }
+  return ticks;
+}
+
+/** 只选择指定基础设备。动态燃料的数量由同快照的独立证据给出，不能从时长推断。 */
+export function projectIndustrialRecipe(response: unknown, blockId: IndustrialBlock) {
+  const expected = pilotRecipes[blockId];
+  const generator = blockId === "combustion-generator";
+  const invalid = (field: string): never => {
+    throw new KnowledgeProjectionError("INVALID_RECIPE", `${blockId} 的 ${field} 不满足原生工业配方约束`);
+  };
+  if (!isRecord(response) || !Array.isArray(response.producers)) return invalid("producers");
+  const recipeId = `block:${blockId}/${generator ? "generate-power" : "craft"}`;
+  // 同一资源的其它原生生产者可以并列。先查混源与身份冲突，再选择本样板的设备。
+  if ((isRecord(response.capabilities) && response.capabilities.provider !== undefined
+    && response.capabilities.provider !== response.capabilities.source)
+    || response.producers.some((r) => isRecord(r) && isRecord(r.metadata) && r.metadata.source === "tmi-3.3")) {
+    throw new KnowledgeProjectionError("MIXED_SOURCE", `${blockId} 需要单一原版知识来源`);
+  }
+  const selected = response.producers.filter((r) => isRecord(r)
+    && (r.producer === blockId || r.id === recipeId || (isRecord(r.metadata) && r.metadata.block === blockId)));
+  if (selected.length !== 1 || !Array.isArray(selected[0].conditions)
+    || !selected[0].conditions.every((c: unknown) => typeof c === "string" && c.trim())) return invalid("唯一配方与条件");
+  const projection = projectKnowledgeResponse({ ...response, producers: selected });
+  const [recipe] = projection.recipes;
+  const { metadata, inputs, outputs, buildCost, craftTime } = recipe;
+  if (projection.source !== "vanilla-v8" || projection.resourceId !== expected.output
+    || (projection.planetScope !== "serpulo" && projection.planetScope !== "all")
+    || typeof metadata.planetScope !== "string" || !metadata.planetScope.split(",").includes("serpulo")
+    || recipe.producer !== blockId || metadata.block !== blockId || recipe.id !== recipeId
+    || metadata.source !== (generator ? "consumeGenerator" : "recipe")) return invalid("来源、产物或星球");
+
+  if ([...inputs, ...outputs, ...buildCost].some((q) =>
+    q.optional !== false || q.probability !== null || q.weight !== null || q.exclusiveGroup !== null
+    || q.outputMode !== (q.role === null ? "co_product" : null))) return invalid("非确定数量");
+  function checkQuantity(q: KnowledgeQuantityProjection, id: string, role: string | null): void {
+    const power = id === "power:electricity";
+    const validUnit = q.basis === "perSecond"
+      ? (power ? ["power/second", "power/s"] : ["item/second", "item/s"]).includes(q.unit ?? "")
+      : !power && q.basis === "perCraft" && q.unit === "item" && Number.isSafeInteger(q.value);
+    if (!validUnit || q.type !== (power ? "power" : "item") || q.resourceId !== id
+      || q.value === null || q.value <= 0 || q.role !== role) invalid(id);
+  }
+  if (outputs.length !== 1) return invalid("outputs");
+  checkQuantity(outputs[0], expected.output, null);
+  if (!buildCost.length || new Set(buildCost.map((q) => q.resourceId)).size !== buildCost.length
+    || buildCost.some((q) => !/^item:[^\s:]+$/.test(q.resourceId ?? "") || q.type !== "item"
+      || q.role !== "build_cost" || q.unit !== "item" || q.basis !== "perStructure"
+      || q.value === null || !Number.isSafeInteger(q.value) || q.value <= 0)) return invalid("buildCost");
+
+  let cycleTicks: number;
+  if (generator) {
+    const [fuel] = inputs;
+    if (recipe.status !== "conditional" || !recipe.conditions.length || inputs.length !== 1
+      || fuel.resourceId !== null || fuel.value !== null || fuel.type !== "item" || fuel.unit !== "item"
+      || fuel.basis !== "perFuelCycle" || fuel.role !== "fuel_or_ammo"
+      || craftTime !== null || recipe.craftTimeSeconds !== null) return invalid("动态燃料");
+    cycleTicks = nativeTicks(metadata.itemDurationTicks);
+  } else {
+    if (recipe.status !== "verified" || recipe.conditions.length || inputs.length !== expected.inputs.length
+      || new Set(inputs.map((q) => q.resourceId)).size !== inputs.length) return invalid("状态或用料");
+    for (const id of expected.inputs) {
+      const input = inputs.find((q) => q.resourceId === id);
+      if (!input) return invalid(id);
+      checkQuantity(input, id, "recipe_input");
+    }
+    if (craftTime?.unit !== "ticks" || craftTime.basis !== "perCraft") return invalid("craftTime");
+    cycleTicks = nativeTicks(craftTime.value);
+    if (nativeTicks(metadata.craftTimeTicks) !== cycleTicks
+      || (metadata.craftTimeUnit !== undefined && metadata.craftTimeUnit !== "ticks")
+      || (metadata.craftTimeBasis !== undefined && metadata.craftTimeBasis !== "perCraft")
+      || recipe.craftTimeSeconds !== normalizeCraftTimeSeconds(craftTime)) return invalid("周期不一致");
+  }
+  return { recipe, cycleTicks, production: toProductionRecipes(projection)[0] };
+}
+
 function projectRecipe(value: unknown, index: number, source: KnowledgeSource): KnowledgeRecipeProjection {
   if (!isRecord(value) || typeof value.id !== "string" || value.id.length === 0) {
     throw new KnowledgeProjectionError("INVALID_RECIPE", `producers[${index}] 缺少非空 id。`);
@@ -126,7 +214,12 @@ function projectRecipe(value: unknown, index: number, source: KnowledgeSource): 
 
   const metadata = isRecord(value.metadata) ? { ...value.metadata } : {};
   const recipeSource = metadata.source;
-  if (recipeSource !== undefined && recipeSource !== null && recipeSource !== source) {
+  // 原版提供器在内层用 source 标记提取方式。只识别能与原生方块、配方 ID 互证的标记。
+  const nativeKind = source === "vanilla-v8" && typeof value.producer === "string"
+    && value.producer === metadata.block
+    && ((recipeSource === "recipe" && value.id === `block:${value.producer}/craft`)
+      || (recipeSource === "consumeGenerator" && value.id === `block:${value.producer}/generate-power`));
+  if (!nativeKind && recipeSource !== undefined && recipeSource !== null && recipeSource !== source) {
     throw new KnowledgeProjectionError(
       "MIXED_SOURCE",
       `配方 ${value.id} 的 metadata.source=${String(recipeSource)} 与 capabilities.source=${source} 不一致。`,
