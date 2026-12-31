@@ -864,7 +864,7 @@
         {
           "cardId": "CMP-05-02",
           "title": "多策略采矿与工厂真实入料口寻路",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "BRG-04-01"
@@ -901,8 +901,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-05-02 多策略采矿与工厂真实入料口寻路",
+            "worktree": "t3-cmp-05-02-industrial-342a877a429e709a",
+            "branch": "t3/cmp-05-02-industrial-routes"
+          },
+          "startedAt": "2026-12-31T10:01:10.937080Z",
           "evidence": null,
           "blocker": null
         },
