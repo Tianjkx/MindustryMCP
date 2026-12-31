@@ -771,7 +771,7 @@
         {
           "cardId": "BEN-05-01",
           "title": "工业规划实验室 · 铜与硅四题、隔离构建及离线复跑",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/industrial-lab-roadmap.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -856,8 +856,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BEN-05-01 工业规划实验室离线 CLI 铜硅四题与复跑",
+            "worktree": "t3-ben-05-01-industrial-db41039437cb638f",
+            "branch": "t3/ben-05-01-industrial-lab-smoke"
+          },
+          "startedAt": "2026-12-31T12:33:58.422658Z",
           "evidence": null,
           "blocker": null
         },
