@@ -406,7 +406,7 @@
         {
           "cardId": "BRG-04-01",
           "title": "工业快照、原生端口与施工预检",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "BRG-03-01",
@@ -444,13 +444,50 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-BRG-04-01 工业快照、原生端口与施工预检",
-            "worktree": "t3-brg-04-01-industrial-2c83f75edfa6d562",
-            "branch": "t3/brg-04-01-industrial-snapshot"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "dff66c7a370b43379be15ab5b169ea3a26dd68ac",
+            "commits": [
+              "164a23ade2dae8e8b3f05bcf1cce7eb257c49d75"
+            ],
+            "checks": [
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "gradle -p bridge-mod clean check jar --offline --rerun-tasks (160.9)"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "java -cp <plugin+tests+server> mindustrymcp.IndustrialSnapshotSelfCheck (149/149)"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "java -cp <plugin+tests+server> mindustrymcp.IndustrialSnapshotSelfCheck --wire | node mcp-server/test/industrialSnapshot.test.mjs --native (7/7)"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run typecheck"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server test (160/160)"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-four-pilots-plan.md",
+              "docs/plans/l2-four-pilots-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T08:16:40.259458Z",
-          "evidence": null,
           "blocker": null
         }
       ]

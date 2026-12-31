@@ -332,7 +332,7 @@
         {
           "cardId": "ACT-03-01",
           "title": "批次父子状态与逐项完工核验",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "ACT-02-01"
@@ -354,13 +354,30 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-ACT-03-01 批次父子状态与逐项完工核验",
-            "worktree": "t3-act-03-01-batch-reco-c02f81f519c468ae",
-            "branch": "t3/act-03-01-batch-reconciliation"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "dff66c7a370b43379be15ab5b169ea3a26dd68ac",
+            "commits": [
+              "cc04da519c612a5e4b61e64fefe639bacc8e5d8a"
+            ],
+            "checks": [
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "gradle -p bridge-mod clean check jar --offline --rerun-tasks (160.9)"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "java -cp <plugin+tests+server> mindustrymcp.BatchReconciliationSelfCheck (140/140, throttle 8/8 + 11/11)"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-four-pilots-plan.md",
+              "docs/plans/l2-four-pilots-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T08:40:16.998716Z",
-          "evidence": null,
           "blocker": null
         },
         {

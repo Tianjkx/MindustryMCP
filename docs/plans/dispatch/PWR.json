@@ -152,7 +152,7 @@
         {
           "cardId": "PWR-02-01",
           "title": "供电拓扑、满载余量与功率单位",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "PWR-01-02",
@@ -180,13 +180,50 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-PWR-02-01 供电拓扑、满载余量与功率单位",
-            "worktree": "t3-pwr-02-01-industrial-8b6b1103786181e5",
-            "branch": "t3/pwr-02-01-industrial-power"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "dff66c7a370b43379be15ab5b169ea3a26dd68ac",
+            "commits": [
+              "93710e6f0a43d7fa91ffc26b722da945fdf7764e"
+            ],
+            "checks": [
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "gradle -p bridge-mod clean check jar --offline --rerun-tasks (160.9)"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "java -cp <plugin+tests+server> mindustrymcp.IndustrialPowerSelfCheck (122/122)"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "node --test mcp-server/test/industrialPower.test.mjs (28/28, native samples)"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run typecheck"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build"
+              },
+              {
+                "ref": "integration-tree",
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server test (160/160)"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-four-pilots-plan.md",
+              "docs/plans/l2-four-pilots-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T08:16:55.488604Z",
-          "evidence": null,
           "blocker": null
         }
       ]
