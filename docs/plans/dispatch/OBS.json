@@ -329,6 +329,58 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "OBS-03",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/l2-mining-expansion-plan.md",
+      "reviewDoc": null,
+      "goal": "采矿扩展 · 出矿终点逐实体核验与满仓边界",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-03-01",
+          "title": "出矿终点逐实体核验与满仓边界",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-mining-expansion-plan.md",
+          "dependsOn": [
+            "BRG-05-01",
+            "OBS-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialLineMeter.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialMeterSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialOutletSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

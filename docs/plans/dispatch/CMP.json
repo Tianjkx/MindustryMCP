@@ -942,6 +942,113 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-06",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/l2-mining-expansion-plan.md",
+      "reviewDoc": null,
+      "goal": "采矿扩展 · 原料整矿目标、矿簇归属与独立排名、梳状选位、多接触出矿与独立增线",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-06-01",
+          "title": "原料整矿目标、矿簇归属与独立排名",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-mining-expansion-plan.md",
+          "dependsOn": [
+            "CMP-05-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialContracts.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialDemand.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningObjectives.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningObjectives.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/industrialContracts.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-06-02",
+          "title": "梳状选位、多接触出矿与独立增线",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-mining-expansion-plan.md",
+          "dependsOn": [
+            "CMP-06-01",
+            "BRG-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/spatialCandidates.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/logisticsCandidates.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningEvaluator.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningExpansion.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/industrialRoutes.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningExpansion.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

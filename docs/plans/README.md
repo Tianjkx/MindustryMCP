@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 3 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 63
+ACTIVE: 1 · WAITING_GATE2: 4 · BLOCKED_DEP: 3 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 63
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 3 · BLOCKED_BY_WRI: 0 · READY: 0
 | BRG | BRG-02-01 | L2 一致快照与格网求值内部桥接（只读） | DONE |  |
 | BRG | BRG-03-01 | L2 候选原生预检、B2 节流与 BuildPlan 入队桥接 | DONE |  |
 | BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | DONE |  |
+| BRG | BRG-05-01 | 远矿冻结采样与整组原生预检 | WAITING_GATE2 | 未过门 2 |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |
@@ -65,6 +66,8 @@ ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 3 · BLOCKED_BY_WRI: 0 · READY: 0
 | CMP | CMP-05-01 | 工业目标、配方需求与验收合同 | DONE |  |
 | CMP | CMP-05-02 | 多策略采矿与工厂真实入料口寻路 | ACTIVE | t3/cmp-05-02-industrial-routes |
 | CMP | CMP-05-03 | 四线联合试排、资源分配与成品回核 | BLOCKED_DEP |  |
+| CMP | CMP-06-01 | 原料整矿目标、矿簇归属与独立排名 | WAITING_GATE2 | 未过门 2 |
+| CMP | CMP-06-02 | 梳状选位、多接触出矿与独立增线 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | DONE |  |
@@ -89,6 +92,7 @@ ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 3 · BLOCKED_BY_WRI: 0 · READY: 0
 | OBS | OBS-01-03 | get_production_stats 时间窗口产耗统计（四口径分离） | DONE |  |
 | OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | DONE |  |
 | OBS | OBS-02-01 | 产线实测、精确窗口与库存对账 | DONE |  |
+| OBS | OBS-03-01 | 出矿终点逐实体核验与满仓边界 | WAITING_GATE2 | 未过门 2 |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | DONE |  |
 | PWR | PWR-02-01 | 供电拓扑、满载余量与功率单位 | DONE |  |

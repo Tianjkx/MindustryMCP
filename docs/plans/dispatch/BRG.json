@@ -491,6 +491,98 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BRG-05",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/l2-mining-expansion-plan.md",
+      "reviewDoc": null,
+      "goal": "采矿扩展 · 远矿冻结采样与整组原生预检",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-05-01",
+          "title": "远矿冻结采样与整组原生预检",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-mining-expansion-plan.md",
+          "dependsOn": [
+            "CMP-05-02",
+            "BRG-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialMiningSnapshot.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialOutletTrace.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/bridgePlanningClient.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningSnapshot.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialMiningSnapshotSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningSnapshot.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialSnapshotSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/industrialSnapshot.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
