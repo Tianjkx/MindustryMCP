@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 3 · DONE: 64
+ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 64
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ ACTIVE: 0 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 3
 | CMP | CMP-04-04 | L2 六策略联合有界求解器、fixtures 与 CLI | DONE |  |
 | CMP | CMP-05-01 | 工业目标、配方需求与验收合同 | DONE |  |
 | CMP | CMP-05-02 | 多策略采矿与工厂真实入料口寻路 | DONE |  |
-| CMP | CMP-05-03 | 四线联合试排、资源分配与成品回核 | READY |  |
+| CMP | CMP-05-03 | 四线联合试排、资源分配与成品回核 | ACTIVE | t3/cmp-05-03-industrial-solver |
 | CMP | CMP-06-01 | 原料整矿目标、矿簇归属与独立排名 | READY |  |
 | CMP | CMP-06-02 | 梳状选位、多接触出矿与独立增线 | BLOCKED_DEP |  |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |

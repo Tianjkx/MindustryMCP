@@ -945,7 +945,7 @@
         {
           "cardId": "CMP-05-03",
           "title": "四线联合试排、资源分配与成品回核",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "CMP-05-02",
@@ -968,8 +968,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-05-03 四线联合试排、资源分配与成品回核",
+            "worktree": "t3-cmp-05-03-industrial-7bde957a716dfdd4",
+            "branch": "t3/cmp-05-03-industrial-solver"
+          },
+          "startedAt": "2026-12-31T11:15:39.416735Z",
           "evidence": null,
           "blocker": null
         }
