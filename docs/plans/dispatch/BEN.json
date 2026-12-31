@@ -745,6 +745,208 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BEN-05",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/industrial-lab-roadmap.md",
+      "reviewDoc": "docs/plans/industrial-lab-v01-gate2.md",
+      "goal": "Industrial Lab v0.1 离线 CLI · 正式 L2 对照、可复跑报告与分批回归",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "87d31b5f1afa481a52d11d0e0bda8e44e26b83d9:docs/plans/industrial-lab-v01-gate2.md#ben-05",
+        "approvedPlanBlob": "610782991bebeb28ad1236adc89f025d24772cb2",
+        "approvals": [
+          {
+            "cardId": "BEN-05-01",
+            "writeSetDigest": "9bba1306006a108381cafde83ae16d5a13aa0c7ab1f0f7ede4a409ac09b16d09"
+          },
+          {
+            "cardId": "BEN-05-02",
+            "writeSetDigest": "f15340b84b1d4523a25d253a39ab7b2296c1cef4ef2ec6d5c5530898edb7f837"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-05-01",
+          "title": "工业规划实验室 · 铜与硅四题、隔离构建及离线复跑",
+          "state": "OPEN",
+          "from": "docs/plans/draft/industrial-lab-roadmap.md",
+          "dependsOn": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "industrial-lab/package.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/README.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/cli.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/build.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/adapter.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/worker.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/runner.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/scenario.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/report.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/fixtures/copper.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/fixtures/silicon.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/fixtures/smoke.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/build.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/pilots.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/replay.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/verify.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-05-02",
+          "title": "工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复",
+          "state": "OPEN",
+          "from": "docs/plans/draft/industrial-lab-roadmap.md",
+          "dependsOn": [
+            "BEN-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "industrial-lab/fixtures/lead.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/fixtures/graphite.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/fixtures/full.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/batch.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/regression.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/m1.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/batch.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/regression.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/m1.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/README.md",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/cli.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/runner.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/verify.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/report.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

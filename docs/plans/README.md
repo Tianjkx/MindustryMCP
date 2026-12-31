@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 64
+ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 5 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 64
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -43,6 +43,8 @@ ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 0
 | BEN | BEN-02-04 | 规划科技树长期规划器、跨区运输原语与 Level 5 验收 | DONE |  |
 | BEN | BEN-03-01 | 桌面桥容量采样规范与稳定窗口计算 | DONE |  |
 | BEN | BEN-04-01 | 跨地形复测、四线联产与旧基准回归 | BLOCKED_DEP |  |
+| BEN | BEN-05-01 | 工业规划实验室 · 铜与硅四题、隔离构建及离线复跑 | READY |  |
+| BEN | BEN-05-02 | 工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复 | BLOCKED_DEP |  |
 | BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | DONE |  |
 | BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
