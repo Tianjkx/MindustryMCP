@@ -18,6 +18,7 @@ public final class PlanningHandlersSelfCheck {
         checkScopeBoundaryIsUnknown();
         checkItemFilterSemantics();
         checkUnlinkedBridgeIsNull();
+        checkBuildPlanConfigReadback();
         checkFingerprintOrdering();
         checkExecutionAdmissionGuards();
         checkExecutionTypedLinksAndOrdering();
@@ -67,6 +68,36 @@ public final class PlanningHandlersSelfCheck {
     private static void checkUnlinkedBridgeIsNull() {
         require(PlanningHandlers.bridgeLinkJson(null, null, null, false, "UNLINKED") == Jval.NULL,
             "未连接桥 link=-1 必须序列化为 JSON null");
+    }
+
+    private static void checkBuildPlanConfigReadback() {
+        Jval unlinked = JsonUtil.obj();
+        ClientPlayerHandlers.putBuildPlanConfig(unlinked, -1, true);
+        require(unlinked.has("config") && unlinked.get("config").isNull(),
+            "未连接 ItemBridge 的 config=-1 必须序列化为 JSON null");
+        require(!unlinked.has("configPos"), "未连接桥不得解包 -1 为 configPos");
+
+        int packed = Point2.pack(108, 80);
+        Jval linked = JsonUtil.obj();
+        ClientPlayerHandlers.putBuildPlanConfig(linked, packed, true);
+        Jval configPos = linked.get("configPos");
+        require(linked.get("config").isNumber() && linked.get("config").asInt() == packed,
+            "已连接 ItemBridge 必须读回原始打包整数");
+        require(configPos != null && configPos.isObject()
+                && configPos.get("x").asInt() == 108 && configPos.get("y").asInt() == 80,
+            "已连接 ItemBridge 必须解包为 configPos {x:108,y:80}");
+
+        Jval pointConfig = JsonUtil.obj();
+        ClientPlayerHandlers.putBuildPlanConfig(pointConfig, new Point2(7, 9), true);
+        require(pointConfig.get("config").isObject()
+                && pointConfig.get("config").get("x").asInt() == 7
+                && pointConfig.get("config").get("y").asInt() == 9,
+            "Point2 配置必须复制坐标值，不能暴露 live 对象");
+
+        Jval ordinary = JsonUtil.obj();
+        ClientPlayerHandlers.putBuildPlanConfig(ordinary, null, false);
+        require(ordinary.has("config") && ordinary.get("config").isNull(),
+            "非桥空配置必须显式序列化为 JSON null");
     }
 
     private static void checkFingerprintOrdering() {
