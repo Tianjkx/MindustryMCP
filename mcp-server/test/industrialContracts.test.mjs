@@ -15,6 +15,7 @@ import {
   assessIndustrialDeliveries,
   assessIndustrialSupply,
   computeIndustrialDemand,
+  resolveMiningObjective,
 } from "../dist/planning/industrialDemand.js";
 
 const item = (name, value, role = "recipe_input") => ({
@@ -137,6 +138,87 @@ function request(targets = pilots()) {
 const byId = (rows, id) => rows.find((row) => row.id === id);
 const raw = (result, name) => result.rawTotals.find((row) => row.resourceId === `item:${name}`);
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
+
+function rawCore() {
+  const { schemaVersion, requestId, snapshotRef, operatingCondition, materialBudgets, maxAdditionalFootprintTiles } = request();
+  return {
+    schemaVersion, requestId, snapshotRef, operatingCondition, materialBudgets, maxAdditionalFootprintTiles,
+    purpose: "core", resourceId: "item:coal", coreFacilityId: "home", seedTile: { x: 0, y: 1 },
+    allowedDrillBlockIds: ["mechanical-drill", "pneumatic-drill"],
+  };
+}
+
+test("新入口仅无定额原矿入库默认整矿，显式定额与旧样板仍需正的有理数", () => {
+  for (const resourceId of ["item:copper", "item:lead", "item:coal", "item:sand"]) {
+    const input = { ...rawCore(), resourceId };
+    const before = structuredClone(input);
+    const whole = resolveMiningObjective(input);
+    assert.equal(whole.kind, "whole_cluster");
+    assert.equal(whole.ranking.profileId, "whole_cluster_full_supply_v1");
+    assert.deepEqual([whole.coreFacilityId, whole.resourceId, whole.seedTile], ["home", resourceId, input.seedTile]);
+    assert.equal("targetRate" in whole || "targetRate" in whole.ranking, false);
+    assert.deepEqual(JSON.parse(JSON.stringify(whole)), whole);
+    assert.deepEqual(input, before);
+    const targetRate = target("coal", 4, 3).targetRate;
+    const quota = resolveMiningObjective({ ...input, targetRate });
+    assert.equal(quota.kind, "meet_target");
+    assert.equal(quota.ranking.profileId, "meet_target_balanced_v2");
+    assert.equal(quota.ranking.targetRate, 4 / 3);
+    assert.deepEqual(quota.exactTargetRate, targetRate);
+  }
+  const legacy = request([target("copper", 1)]);
+  delete legacy.targets[0].targetRate;
+  assert.throws(() => computeIndustrialDemand(legacy));
+  assert.throws(() => resolveMiningObjective(request()));
+});
+
+test("供厂从同一份工业请求按用途和实体展开，满载耗量不以定额或整簇产量代替", () => {
+  const industrialRequest = request([target("graphite", 1), target("silicon", 36, 30)]);
+  const before = structuredClone(industrialRequest);
+  const factory = (demandId, consumerIndex = 0) => ({
+    purpose: "factory", industrialRequest, demandId, consumerIndex, seedTile: { x: 3, y: 6 },
+  });
+  const rows = computeIndustrialDemand(industrialRequest).sourceDemands;
+  for (const [id, index, consumerId, rate] of [
+    ["press-coal", 0, "press-1", 4 / 3], ["press-coal", 1, "press-2", 4 / 3],
+    ["smelter-coal", 0, "smelter", 1.5], ["smelter-sand", 0, "smelter", 3],
+    ["generator-1-coal", 0, "generator-1", 0.5], ["generator-2-coal", 0, "generator-2", 0.5],
+  ]) {
+    const objective = resolveMiningObjective(factory(id, index));
+    assert.equal(objective.kind, "meet_target");
+    assert.equal(objective.consumerId, consumerId);
+    assert.equal(objective.ranking.profileId, "meet_target_balanced_v2");
+    assert.equal(objective.ranking.targetRate, rate);
+    assert.deepEqual(objective.sourceDemand, byId(rows, id));
+    assert.deepEqual(objective.ranking.materialBudgets, industrialRequest.materialBudgets);
+    assert.deepEqual(JSON.parse(JSON.stringify(objective)), objective);
+  }
+  assert.deepEqual(industrialRequest, before);
+  for (const invalid of [
+    factory("press-coal", 2), factory("missing"), factory("smelter-coal", -1),
+    { ...factory("press-coal"), targetRate: target("coal", 1).targetRate },
+    { ...factory("copper-core"), industrialRequest: request() },
+  ]) assert.throws(() => resolveMiningObjective(invalid));
+  industrialRequest.coalFuel = null;
+  assert.throws(() => resolveMiningObjective(factory("generator-1-coal")), /供料|煤耗|需求/);
+});
+
+test("缺种子、错矿、断档快照、非纯数据或显式非法定额均不得回退为整矿", () => {
+  const rate = target("coal", 1).targetRate;
+  for (const patch of [
+    { seedTile: undefined }, { seedTile: { x: -1, y: 0 } }, { seedTile: { x: 0.5, y: 0 } },
+    { resourceId: "item:graphite" }, { resourceId: "item:silicon" }, { coreFacilityId: " " },
+    { allowedDrillBlockIds: ["laser-drill"] }, { purpose: "factory" },
+    { targetRate: null }, { targetRate: undefined }, { targetRate: { ...rate, numerator: 0 } },
+    { targetRate: { ...rate, denominator: 0 } }, { targetRate: { ...rate, unit: "item/tick" } },
+    { targetRate: { ...rate, numerator: Infinity } }, { rankingProfile: request().rankingProfile },
+    { snapshotRef: { ...request().snapshotRef, status: "STALE", reasonCodes: ["SNAPSHOT_EXPIRED"] } },
+    { seedTile: new (class Point { x = 0; y = 1; })() },
+  ]) assert.throws(() => resolveMiningObjective({ ...rawCore(), ...patch }), { name: "ZodError" });
+  const missing = rawCore();
+  delete missing.seedTile;
+  assert.throws(() => resolveMiningObjective(missing), { name: "ZodError" });
+});
 
 // 桌面版和服务端 160.9 的 getProductionChain(power:electricity, serpulo) 原始回包节选。
 // 保留完整的燃烧发电机条目，包括匿名类名、重复条件、空值和有歧义的功率标注。
