@@ -332,7 +332,7 @@
         {
           "cardId": "ACT-03-01",
           "title": "批次父子状态与逐项完工核验",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "ACT-02-01"
@@ -354,8 +354,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-ACT-03-01 批次父子状态与逐项完工核验",
+            "worktree": "t3-act-03-01-batch-reco-c02f81f519c468ae",
+            "branch": "t3/act-03-01-batch-reconciliation"
+          },
+          "startedAt": "2026-12-31T08:40:16.998716Z",
           "evidence": null,
           "blocker": null
         },
