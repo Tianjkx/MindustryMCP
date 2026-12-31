@@ -782,7 +782,7 @@
         {
           "cardId": "CMP-05-01",
           "title": "工业目标、配方需求与验收合同",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "CMP-04-04"
@@ -814,13 +814,51 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-CMP-05-01 工业目标、配方需求与验收合同",
-            "worktree": "t3-cmp-05-01-industrial-e150050f7c0f2170",
-            "branch": "t3/cmp-05-01-industrial-demand"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "23ad5d825d2f021b1a577ad173f9d033f9c79904",
+            "commits": [
+              "b7b3377b64a10b9ddf0cec18ac842c8d65996d98",
+              "a1c53f10df21efbe5e20b94d678b5fc4876bd7d6"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run typecheck",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server test (126/126)",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test mcp-server/test/industrialContracts.test.mjs (24/24)",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test planning-core/test/rateSpec.test.mjs (4/4)",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "node scripts/run-l2-planner.mjs --fixture <01..04> [--benchmark] (8/8)",
+                "ref": "integration-tree"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-four-pilots-plan.md",
+              "docs/plans/l2-four-pilots-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T05:55:56.477955Z",
-          "evidence": null,
           "blocker": null
         },
         {

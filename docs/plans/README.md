@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 6 · BLOCKED_BY_WRI: 1 · READY: 0 · DONE: 58
+ACTIVE: 1 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 1 · READY: 2 · DONE: 59
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -48,7 +48,7 @@ ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 6 · BLOCKED_BY_WRI: 1 · READY: 0
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
 | BRG | BRG-02-01 | L2 一致快照与格网求值内部桥接（只读） | DONE |  |
 | BRG | BRG-03-01 | L2 候选原生预检、B2 节流与 BuildPlan 入队桥接 | DONE |  |
-| BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | BLOCKED_DEP |  |
+| BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | READY |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |
@@ -62,7 +62,7 @@ ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 6 · BLOCKED_BY_WRI: 1 · READY: 0
 | CMP | CMP-04-02 | 多目标生产网络与统一速率适配 | DONE |  |
 | CMP | CMP-04-03 | 矿簇钻位与空间候选组合 | DONE |  |
 | CMP | CMP-04-04 | L2 六策略联合有界求解器、fixtures 与 CLI | DONE |  |
-| CMP | CMP-05-01 | 工业目标、配方需求与验收合同 | ACTIVE | t3/cmp-05-01-industrial-demand |
+| CMP | CMP-05-01 | 工业目标、配方需求与验收合同 | DONE |  |
 | CMP | CMP-05-02 | 多策略采矿与工厂真实入料口寻路 | BLOCKED_DEP |  |
 | CMP | CMP-05-03 | 四线联合试排、资源分配与成品回核 | BLOCKED_DEP |  |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
@@ -91,7 +91,7 @@ ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 6 · BLOCKED_BY_WRI: 1 · READY: 0
 | OBS | OBS-02-01 | 产线实测、精确窗口与库存对账 | ACTIVE | t3/obs-02-01-line-meter |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | DONE |  |
-| PWR | PWR-02-01 | 供电拓扑、满载余量与功率单位 | BLOCKED_DEP |  |
+| PWR | PWR-02-01 | 供电拓扑、满载余量与功率单位 | READY |  |
 <!-- END GENERATED: task-dispatch -->
 
 > 状态说明：`ACTIVE` 已领取 · `WAITING_GATE2` 待实施签核 · `BLOCKED_DEP` 前置阻塞 · `BLOCKED_BY_WRI` 写集/阻塞冻结 · `READY` 可领取 · `DONE` 已完成。详细规则见 [任务卡与派发协议](../protocols/tooling-task-card.md)。
