@@ -1,7 +1,6 @@
 package mindustrymcp;
 
 import arc.func.Boolf;
-import arc.math.geom.Point2;
 import arc.struct.Seq;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
@@ -16,6 +15,7 @@ import mindustry.world.blocks.defense.turrets.ItemTurret;
 import mindustry.world.blocks.defense.turrets.Turret;
 import mindustry.world.blocks.distribution.Conveyor;
 import mindustry.world.blocks.distribution.ItemBridge;
+import mindustry.world.blocks.distribution.ItemBridge.ItemBridgeBuild;
 import mindustry.world.blocks.distribution.Router;
 import mindustry.world.blocks.production.Drill;
 import mindustry.world.blocks.production.GenericCrafter;
@@ -30,6 +30,7 @@ import mindustry.world.meta.BlockStatus;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -78,8 +79,17 @@ public final class LogisticsInspector {
         boolean scanComplete = Vars.state != null && !Vars.state.isMenu() && Vars.state.teams != null;
         Seq<Building> teamBuildings = teamData == null ? new Seq<>() : teamData.buildings;
         List<Building> buildings = new ArrayList<>();
+        Set<ItemBridgeBuild> linkedBridges = new HashSet<>();
         for (Building building : teamBuildings) {
-            if (building != null && building.team == team && building.block != null) buildings.add(building);
+            if (building == null || building.team != team || building.block == null) continue;
+            buildings.add(building);
+            if (building instanceof ItemBridgeBuild sender) {
+                // 按当前出链反查接收端，避免依赖延迟更新的 incoming 或建筑扫描顺序。
+                ItemBridgeBuild receiver = validBridgeTarget(sender);
+                if (receiver == null) continue;
+                linkedBridges.add(sender);
+                if (receiver.link == -1) linkedBridges.add(receiver);
+            }
         }
         buildings.sort(BUILDING_ORDER);
 
@@ -102,7 +112,11 @@ public final class LogisticsInspector {
             if (building.block instanceof ItemTurret) turretCount++;
             if (building.block instanceof GenericCrafter) crafterCount++;
 
-            detectOrientation(building, team, worldSessionId, tick, diagnostics);
+            if (building instanceof ItemBridgeBuild bridge) {
+                if (!linkedBridges.contains(bridge)) reportInvalidBridge(bridge, team, worldSessionId, tick, diagnostics);
+            } else {
+                detectOrientation(building, team, worldSessionId, tick, diagnostics);
+            }
             detectMissingInputs(building, team, worldSessionId, tick, diagnostics);
             detectBlockedOutput(building, team, worldSessionId, tick, diagnostics);
             detectMixedItems(building, team, worldSessionId, tick, diagnostics);
@@ -192,11 +206,6 @@ public final class LogisticsInspector {
         Long tick,
         List<DiagnosticEnvelope> diagnostics
     ) {
-        if (building instanceof ItemBridge.ItemBridgeBuild bridgeBuild) {
-            detectBridgeLink(building, bridgeBuild, team, worldSessionId, tick, diagnostics);
-            return;
-        }
-
         if (building.block instanceof Drill || building.block instanceof Router || isUnloader(building)) return;
 
         boolean conveyor = building.block instanceof Conveyor;
@@ -289,25 +298,24 @@ public final class LogisticsInspector {
         return issue.build();
     }
 
-    private static void detectBridgeLink(
-        Building building,
-        ItemBridge.ItemBridgeBuild bridgeBuild,
+    /** 只承认世界中仍存在的同队单向链接，距离、方位、类型及反向互指由引擎判定。 */
+    static ItemBridgeBuild validBridgeTarget(ItemBridgeBuild sender) {
+        if (sender.link < 0 || Vars.world == null || sender.tile == null || Vars.world.build(sender.pos()) != sender
+            || !(sender.block instanceof ItemBridge bridge)) return null;
+        if (!(Vars.world.build(sender.link) instanceof ItemBridgeBuild receiver)
+            || receiver.team != sender.team || receiver.tile == null || receiver.pos() != sender.link) return null;
+        return bridge.linkValid(sender.tile, receiver.tile) ? receiver : null;
+    }
+
+    private static void reportInvalidBridge(
+        ItemBridgeBuild building,
         Team team,
         String worldSessionId,
         Long tick,
         List<DiagnosticEnvelope> diagnostics
     ) {
-        int link = bridgeBuild.link;
-        mindustry.world.Tile targetTile = link < 0 || Vars.world == null
-            ? null
-            : Vars.world.tile(Point2.x(link), Point2.y(link));
-        Building target = targetTile == null ? null : targetTile.build;
-        boolean valid = target != null
-            && target.team == team
-            && target instanceof ItemBridge.ItemBridgeBuild
-            && building.block instanceof ItemBridge itemBridge
-            && itemBridge.linkValid(building.tile, target.tile);
-        if (valid) return;
+        int link = building.link;
+        Building target = link < 0 || Vars.world == null ? null : Vars.world.build(link);
 
         DiagnosticEnvelope.Builder issue = issue(
             "BRIDGE_LINK_INVALID",
@@ -323,7 +331,7 @@ public final class LogisticsInspector {
         addSource(issue, "bridgeValidation", "engine-contract", "mindustry.world.blocks.distribution.ItemBridge", "linkValid");
         fact(issue, "bridgeLinkValue", "link", Jval.valueOf(link), "bridgeLink");
         fact(issue, "bridgeTarget", "bridgeTarget", buildingValue(target), "bridgeLink");
-        fact(issue, "bridgeLinkValid", "linkValid", Jval.valueOf(valid), "bridgeValidation");
+        fact(issue, "bridgeLinkValid", "linkValid", Jval.valueOf(false), "bridgeValidation");
         cause(
             issue,
             "BRIDGE_LINK_UNAVAILABLE",

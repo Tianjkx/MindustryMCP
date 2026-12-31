@@ -23,6 +23,7 @@ import mindustry.type.UnitType;
 import mindustry.world.Block;
 import mindustry.world.Build;
 import mindustry.world.Tile;
+import mindustry.world.blocks.distribution.ItemBridge;
 import mindustry.world.blocks.logic.LogicBlock;
 import mindustry.world.blocks.production.Drill;
 import mindustry.world.blocks.storage.CoreBlock;
@@ -1197,6 +1198,12 @@ public final class ActionHandlers {
         return res;
     }
 
+    private static Object readBlockConfig(Building building) {
+        // 未链接时不能让 config() 把 -1 解包成随建筑位置变化的伪偏移。
+        if (building instanceof ItemBridge.ItemBridgeBuild bridge && bridge.link == -1) return -1;
+        return building.config();
+    }
+
     private static Jval configureBlock(BridgeDispatcher dispatcher, Jval params) {
         ensureInGame();
         int x = JsonUtil.getInt(params, "x", -1);
@@ -1241,7 +1248,7 @@ public final class ActionHandlers {
                 res.put("x", b.tileX());
                 res.put("y", b.tileY());
                 res.put("valueApplied", valueSpec);
-                res.put("currentConfig", String.valueOf(b.config()));
+                res.put("currentConfig", String.valueOf(readBlockConfig(b)));
                 res.put("message", "配置网络包已发送，等待权威端读回确认。");
                 addOperationFields(res, operationId, OperationTracker.Status.RUNNING, 1, 0, 0, 0, false);
                 return res;
@@ -1258,12 +1265,23 @@ public final class ActionHandlers {
             return unknown;
         }
 
-        Object currentConfig = b.config();
-        boolean verified = java.util.Objects.equals(currentConfig, cfg);
+        Object currentConfig = readBlockConfig(b);
+        String failureMessage = "配置调用返回后，建筑未读回目标配置值。";
+        boolean verified;
+        if (b instanceof ItemBridge.ItemBridgeBuild bridge && cfg instanceof Integer expected) {
+            // int 配置写入绝对坐标，config() 返回相对偏移。-1 只核验解绑，不声明链路可用。
+            verified = bridge.link == expected;
+            if (verified && expected != -1 && LogisticsInspector.validBridgeTarget(bridge) == null) {
+                verified = false;
+                failureMessage = "桥接坐标已写入，但未形成有效的同阵营单向链接。";
+            }
+        } else {
+            verified = java.util.Objects.equals(currentConfig, cfg);
+        }
         if (verified) {
             OPERATION_TRACKER.markCompleted(operationId, true);
         } else {
-            OPERATION_TRACKER.markFailed(operationId, "CONFIGURE_NOT_VERIFIED", "配置调用返回后，建筑未读回目标配置值。");
+            OPERATION_TRACKER.markFailed(operationId, "CONFIGURE_NOT_VERIFIED", failureMessage);
         }
         Jval res = JsonUtil.obj();
         res.put("configured", verified);
@@ -1285,7 +1303,7 @@ public final class ActionHandlers {
         );
         if (!verified) {
             res.put("errorCode", "CONFIGURE_NOT_VERIFIED");
-            res.put("errorMessage", "配置调用返回后，建筑未读回目标配置值。");
+            res.put("errorMessage", failureMessage);
         }
         return res;
     }
