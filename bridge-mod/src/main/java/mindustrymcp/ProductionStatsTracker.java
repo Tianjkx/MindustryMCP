@@ -55,7 +55,8 @@ public final class ProductionStatsTracker {
     synchronized Jval lineMeter(BridgeDispatcher dispatcher, Jval params, String action) {
         onWorldSessionChanged(dispatcher.getSessionSnapshot().worldSessionId());
         Jval sessionId = params.isObject() ? params.get("worldSessionId") : null;
-        if (sessionId == null || !sessionId.isString() || !currentWorldSessionId.equals(sessionId.asString())) {
+        if (sessionId == null || !sessionId.isString() || currentWorldSessionId.isBlank()
+            || !currentWorldSessionId.equals(sessionId.asString())) {
             throw new BridgeDispatcher.BridgeException("WORLD_SESSION_CHANGED", "必须指定当前世界会话");
         }
         if ("start".equals(action)) {
@@ -66,8 +67,10 @@ public final class ProductionStatsTracker {
                 throw new BridgeDispatcher.BridgeException("METER_BUSY", "已有观测，请先按原标识取回并停止");
             }
         } else {
+            IndustrialLineMeter.WindowMode mode = IndustrialLineMeter.WindowMode.parse(params);
             Jval id = params.get("meterId");
-            if (meter == null || id == null || !id.isString() || !meter.id().equals(id.asString())) {
+            if (meter == null || meter.scope().mode() != mode || id == null || !id.isString()
+                || !meter.id().equals(id.asString())) {
                 throw new BridgeDispatcher.BridgeException("METER_NOT_FOUND", "当前会话没有该产线观测");
             }
         }
@@ -84,8 +87,12 @@ public final class ProductionStatsTracker {
         if (meter != null) meter.sample(dispatcher);
     }
 
-    synchronized void invalidateMeter(String reason, Building building, Item item) {
-        if (meter != null) meter.onEvent(reason, building, item);
+    void invalidateMeter(String reason, Building building, Item item) {
+        invalidateMeter(reason, building, item, null);
+    }
+
+    synchronized void invalidateMeter(String reason, Building building, Item item, Integer amount) {
+        if (meter != null) meter.onEvent(reason, building, item, amount);
     }
 
     /** 在 Arc 主线程按游戏模拟 tick 采样；暂停或未达到间隔时不推进窗口。 */

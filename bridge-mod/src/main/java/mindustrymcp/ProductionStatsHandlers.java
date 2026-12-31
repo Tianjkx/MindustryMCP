@@ -42,15 +42,18 @@ public final class ProductionStatsHandlers {
     private static synchronized void attachMeterListeners() {
         if (listening) return;
         listening = true;
-        Events.on(EventType.DepositEvent.class, e -> TRACKER.invalidateMeter("PLAYER_DEPOSIT", e.tile, e.item));
-        Events.on(EventType.WithdrawEvent.class, e -> TRACKER.invalidateMeter("PLAYER_WITHDRAW", e.tile, e.item));
+        Events.on(EventType.DepositEvent.class, e -> TRACKER.invalidateMeter("PLAYER_DEPOSIT", e.tile, e.item, e.amount));
+        Events.on(EventType.WithdrawEvent.class, e -> TRACKER.invalidateMeter("PLAYER_WITHDRAW", e.tile, e.item, e.amount));
         Events.on(EventType.LaunchItemEvent.class, e ->
-            TRACKER.invalidateMeter("ITEM_LAUNCHED", null, e.stack == null ? null : e.stack.item));
-        Events.on(EventType.BlockBuildBeginEvent.class, e -> TRACKER.invalidateMeter("BUILD_STARTED", null, null));
-        Events.on(EventType.BlockBuildEndEvent.class, e -> TRACKER.invalidateMeter("BUILD_FINISHED", null, null));
+            TRACKER.invalidateMeter("ITEM_LAUNCHED", null, e.stack == null ? null : e.stack.item,
+                e.stack == null ? null : e.stack.amount));
+        Events.on(EventType.BlockBuildBeginEvent.class, e ->
+            TRACKER.invalidateMeter("BUILD_STARTED", e.tile == null ? null : e.tile.build, null));
+        Events.on(EventType.BlockBuildEndEvent.class, e ->
+            TRACKER.invalidateMeter("BUILD_FINISHED", e.tile == null ? null : e.tile.build, null));
         Events.on(EventType.BuildRotateEvent.class, e -> TRACKER.invalidateMeter("ROTATION_CHANGED", e.build, null));
         Events.on(EventType.ConfigEvent.class, e -> TRACKER.invalidateMeter("CONFIG_CHANGED", e.tile, null));
-        Events.on(EventType.BuildTeamChangeEvent.class, e -> TRACKER.invalidateMeter("TEAM_CHANGED", null, null));
+        Events.on(EventType.BuildTeamChangeEvent.class, e -> TRACKER.invalidateMeter("TEAM_CHANGED", e.build, null));
         Events.on(EventType.CoreChangeEvent.class, e -> TRACKER.invalidateMeter("CORE_CHANGED", e.core, null));
         Events.on(EventType.BuildDamageEvent.class, e -> TRACKER.invalidateMeter("BATTLE_DAMAGE", e.build, null));
         Events.on(EventType.BlockDestroyEvent.class, e ->

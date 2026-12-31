@@ -118,7 +118,7 @@ public final class FactoryStatusReader {
         result.put("y", building.tileY());
         result.put("factoryKind", factoryKind(building));
 
-        StateResult state = classify(building);
+        StateResult state = classify(building, null, null);
         result.put("state", state.state);
         result.put("stateReason", state.reason);
         result.put("enabled", building.enabled);
@@ -155,7 +155,34 @@ public final class FactoryStatusReader {
         return result;
     }
 
-    private static StateResult classify(Building building) {
+    /** 产线要求运行判定和必需消费证据同时成立。全图状态仍沿用原有分类顺序。 */
+    record Operation(String state, boolean inputsKnown, boolean inputsSatisfied,
+                     boolean powerRequired, boolean powerKnown, boolean powerSatisfied) {}
+
+    static Operation operation(Building building) {
+        InputResult input = checkRequiredInputs(building);
+        PowerResult power = checkRequiredPower(building);
+        StateResult state = classify(building, input, power);
+        Consume[] consumers = building.block.consumers;
+        Consume[] required = building.block.nonOptionalConsumers;
+        boolean known = consumers != null && required != null;
+        if (known) {
+            for (Consume consumer : consumers) if (consumer == null) known = false;
+            for (Consume need : required) {
+                boolean found = false;
+                for (Consume consumer : consumers) if (consumer == need) found = true;
+                if (!found || need == null || need.optional) known = false;
+            }
+        }
+        boolean needsPower = building.block.consPower != null || power != PowerResult.NONE
+            || building.block.hasPower && building.block.consumesPower;
+        boolean inputsKnown = known && input.known;
+        boolean powerKnown = known && power != PowerResult.UNKNOWN && (!needsPower || power != PowerResult.NONE);
+        return new Operation(state.state, inputsKnown, inputsKnown && !input.missing, needsPower, powerKnown,
+            powerKnown && power != PowerResult.STARVED);
+    }
+
+    private static StateResult classify(Building building, InputResult input, PowerResult power) {
         if (!building.enabled) return new StateResult("DISABLED", "建筑已禁用");
 
         boolean crafter = building instanceof GenericCrafter.GenericCrafterBuild
@@ -175,10 +202,10 @@ public final class FactoryStatusReader {
             if (drillBuild.dominantItem == null) return new StateResult("IDLE", "钻头当前没有可开采矿物");
         }
 
-        InputResult input = checkRequiredInputs(building);
+        if (input == null) input = checkRequiredInputs(building);
         if (input.missing) return new StateResult("MISSING_INPUT", "至少一种必需输入消费当前未满足");
 
-        PowerResult power = checkRequiredPower(building);
+        if (power == null) power = checkRequiredPower(building);
         if (power == PowerResult.STARVED) return new StateResult("POWER_STARVED", "必需电力消费的满足率低于 1");
 
         if (Float.isFinite(building.efficiency) && building.efficiency > EPSILON) {
@@ -310,7 +337,7 @@ public final class FactoryStatusReader {
     /** 每 60 个模拟 tick 的速率。缺矿、非标准更新逻辑或无效字段均不能用零补齐。 */
     record ItemRate(double theoretical, double estimated) {}
 
-    record Coverage(int factories, int resolved, int drills, int resolvedDrills) {
+    record Coverage(int factories, int resolved, int drills, int resolvedDrills, int firstUnresolvedId) {
         boolean complete() { return factories == resolved; }
 
         void writeTo(Jval value) {
@@ -319,12 +346,14 @@ public final class FactoryStatusReader {
             value.put("worldDrillCount", drills);
             value.put("resolvedDrillCount", resolvedDrills);
             value.put("completeCoverage", complete());
+            if (!complete()) value.put("firstUnresolvedId", firstUnresolvedId);
         }
     }
 
     /** 逐帧检查硅线所需的全图覆盖，不构建整张地图的工厂明细 JSON；超限即拒绝截断。 */
     static Coverage coverage(int limit) {
         int remaining = limit, factories = 0, resolved = 0, drills = 0, resolvedDrills = 0;
+        int firstUnresolved = -1;
         for (Team team : Team.all) {
             Teams.TeamData data = Vars.state.teams.getOrNull(team);
             if (data == null) continue;
@@ -334,19 +363,21 @@ public final class FactoryStatusReader {
                 if (building == null || building.block == null || building.team != team) return null;
                 if (!isFactory(building)) continue;
                 factories++;
+                boolean known;
                 if (building instanceof Drill.DrillBuild drill) {
                     drills++;
-                    if (drillRate(drill) == null) continue;
-                    resolvedDrills++;
+                    known = drillRate(drill) != null;
+                    if (known) resolvedDrills++;
                 } else if (building instanceof GenericCrafter.GenericCrafterBuild build
                     && building.block instanceof GenericCrafter block && block.outputItems != null
                     && block.outputItems.length == 1 && block.outputLiquids == null) {
-                    if (crafterRate(build, block.outputItems[0]) == null) continue;
-                } else if (!hasKnownRates(building)) continue;
-                resolved++;
+                    known = crafterRate(build, block.outputItems[0]) != null;
+                } else known = hasKnownRates(building);
+                if (known) resolved++;
+                else if (firstUnresolved == -1) firstUnresolved = building.id;
             }
         }
-        return new Coverage(factories, resolved, drills, resolvedDrills);
+        return new Coverage(factories, resolved, drills, resolvedDrills, firstUnresolved);
     }
 
     private static boolean hasKnownRates(Building building) {
