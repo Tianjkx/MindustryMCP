@@ -258,7 +258,7 @@
         {
           "cardId": "OBS-02-01",
           "title": "产线实测、精确窗口与库存对账",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "OBS-01-04"
@@ -295,13 +295,37 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-OBS-02-01 产线实测、精确窗口与库存对账",
-            "worktree": "t3-obs-02-01-line-meter-bf0f65517eddcb0e",
-            "branch": "t3/obs-02-01-line-meter"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "6a9761d38ba12c4ff03db7c4712124dfc407eff7",
+            "commits": [
+              "66026f9792db04eb1667bc1df9be970ae0822129",
+              "aab6d6697980aca3306df2a9ce4db00bf313b3f1"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "gradle -p bridge-mod clean check jar --offline --rerun-tasks (160.9)",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "java -cp <plugin+tests+server> mindustrymcp.IndustrialMeterSelfCheck (1917/1917)",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "python -B tools/data/task_dispatch.py --check --ready --conflicts",
+                "ref": "integration-tree"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-four-pilots-plan.md",
+              "docs/plans/l2-four-pilots-gate2.md",
+              "docs/plans/l2-four-pilots-frame-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T05:56:08.799044Z",
-          "evidence": null,
           "blocker": null
         }
       ]
