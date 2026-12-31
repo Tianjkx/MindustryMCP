@@ -33,8 +33,8 @@ import java.util.UUID;
 /** L2 规划内部只读 Bridge 入口；所有世界采样均由 dispatcher.register 调度到 Arc 主线程。 */
 public final class PlanningHandlers {
     private static final int SCHEMA_VERSION = 1;
-    private static final int MAX_SCOPE_TILES = 4096;
-    private static final int MAX_CLUSTER_TILES = 2048;
+    static final int MAX_SCOPE_TILES = 4096;
+    static final int MAX_CLUSTER_TILES = 2048;
     private static final String BRIDGE_INSTANCE_ID = UUID.randomUUID().toString();
     private static final int[] DX4 = {0, 1, 0, -1};
     private static final int[] DY4 = {-1, 0, 1, 0};
@@ -50,6 +50,7 @@ public final class PlanningHandlers {
         IndustrialPlanningSnapshot industrial = new IndustrialPlanningSnapshot();
         dispatcher.register("l2_planning.get_industrial_snapshot", params -> industrial.capture(dispatcher, params));
         dispatcher.register("l2_planning.check_industrial_placements", params -> industrial.check(dispatcher, params));
+        dispatcher.miningSnapshots.register(dispatcher, industrial);
     }
 
     record TilePos(int x, int y) implements Comparable<TilePos> {
@@ -67,6 +68,12 @@ public final class PlanningHandlers {
         }
         long area() {
             return (long) width * height;
+        }
+        /** 真实地图边界外没有邻格，采样边界外仍可能有矿或建筑。 */
+        boolean coversNeighbors(int left, int bottom, int right, int top, int worldWidth, int worldHeight) {
+            return (left > x || x == 0) && (bottom > y || y == 0)
+                && (right + 1 < x + width || x + width == worldWidth)
+                && (top + 1 < y + height || y + height == worldHeight);
         }
     }
 
@@ -148,9 +155,13 @@ public final class PlanningHandlers {
     }
 
     static Jval getSnapshot(BridgeDispatcher dispatcher, Jval params) {
+        return getSnapshot(dispatcher, params, null);
+    }
+
+    static Jval getSnapshot(BridgeDispatcher dispatcher, Jval params, IndustrialMiningSnapshot.Budget budget) {
         BridgeDispatcher.SessionSnapshot session = currentSession(dispatcher);
         if (!hasWorld(session)) return noWorldResponse(session);
-        Capture capture = capture(params, session);
+        Capture capture = capture(params, session, budget);
         Jval result = responseBase(capture, capture.scanComplete() ? "CURRENT" : "UNKNOWN",
             capture.scanComplete() ? List.of() : List.of("SCAN_TRUNCATED"));
         result.put("readOnly", true);
@@ -161,6 +172,10 @@ public final class PlanningHandlers {
         result.put("regionScannedCount", capture.regionScannedCount());
         result.put("regionTruncated", capture.regionTruncated());
         result.put("scan", oreScanJson(capture));
+        if (budget != null) {
+            result.get("bounds").put("maxTiles", IndustrialMiningSnapshot.MAX_TILES);
+            result.get("scan").get("bounds").put("maxTiles", IndustrialMiningSnapshot.MAX_TILES);
+        }
         result.put("rulesFingerprint", capture.rulesFingerprint());
         result.put("contentDataDigest", capture.contentDataDigest());
         result.put("mapFingerprint", capture.mapFingerprint());
@@ -369,15 +384,22 @@ public final class PlanningHandlers {
     }
 
     private static Capture capture(Jval params, BridgeDispatcher.SessionSnapshot session) {
+        return capture(params, session, null);
+    }
+
+    private static Capture capture(Jval params, BridgeDispatcher.SessionSnapshot session, IndustrialMiningSnapshot.Budget budget) {
         Bounds bounds = readBounds(params, Vars.world.width(), Vars.world.height());
-        int scanLimit = Math.max(1, Math.min(MAX_CLUSTER_TILES, intValue(params, "maxScanTiles", MAX_CLUSTER_TILES)));
+        int scopeLimit = budget == null ? MAX_SCOPE_TILES : IndustrialMiningSnapshot.MAX_TILES;
+        int scanLimit = budget == null
+            ? Math.max(1, Math.min(MAX_CLUSTER_TILES, intValue(params, "maxScanTiles", MAX_CLUSTER_TILES))) : scopeLimit;
         List<TileFact> tiles = new ArrayList<>();
         Map<String, BuildingFact> buildings = new TreeMap<>();
         int regionScanned = 0;
-        boolean regionTruncated = bounds.clipped() || bounds.area() > MAX_SCOPE_TILES;
-        int scanCount = (int) Math.min(bounds.area(), MAX_SCOPE_TILES);
+        boolean regionTruncated = bounds.clipped() || bounds.area() > scopeLimit;
+        int scanCount = (int) Math.min(bounds.area(), scopeLimit);
         for (int y = bounds.y(); y < bounds.y() + bounds.height() && regionScanned < scanCount; y++) {
             for (int x = bounds.x(); x < bounds.x() + bounds.width() && regionScanned < scanCount; x++) {
+                if (budget != null && (regionScanned & 255) == 0) budget.check();
                 Tile tile = Vars.world.tile(x, y);
                 regionScanned++;
                 if (tile == null) {
@@ -399,8 +421,26 @@ public final class PlanningHandlers {
             .thenComparing(BuildingFact::block));
 
         TilePos seed = readSeed(params);
+        OreReader reader = PlanningHandlers::readOreCell;
+        if (budget != null) {
+            if (regionTruncated) throw new BridgeDispatcher.BridgeException("SCAN_TRUNCATED", "冻结区域必须完整");
+            // 整个矩形已按全局 x、y 排序。四邻遍历只读本次投影，禁止越界补采。
+            reader = (x, y) -> {
+                if (!bounds.contains(x, y)) return null;
+                TileFact t = tiles.get((x - bounds.x()) * bounds.height() + y - bounds.y());
+                return t.oreName().isEmpty() ? null : new OreCell(t.oreName(), t.oreHardness());
+            };
+        }
         OreScan oreScan = seed == null ? null : scanOreCluster(
-            bounds, seed, scanLimit, Vars.world.width(), Vars.world.height(), PlanningHandlers::readOreCell);
+            bounds, seed, scanLimit, Vars.world.width(), Vars.world.height(), reader);
+        if (budget != null && oreScan != null) {
+            for (TilePos p : oreScan.tiles()) {
+                if (!bounds.coversNeighbors(p.x(), p.y(), p.x(), p.y(), Vars.world.width(), Vars.world.height())) {
+                    throw new BridgeDispatcher.BridgeException("SCAN_TRUNCATED", "矿簇触及未观察边界");
+                }
+            }
+            budget.check();
+        }
         String rulesFingerprint = rulesFingerprint();
         String contentDigest = contentDataDigest();
         String mapFingerprint = mapFingerprint(bounds, tiles, regionScanned, regionTruncated,

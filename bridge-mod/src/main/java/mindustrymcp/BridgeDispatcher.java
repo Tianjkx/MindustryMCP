@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.LongSupplier;
 
 /**
  * Bridge 方法路由与 Arc 主线程安全调度器。
@@ -76,13 +77,20 @@ public final class BridgeDispatcher {
     private final Set<MainThreadTask> pendingMainThreadTasks = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean godMode = new AtomicBoolean(false);
     private final long defaultTimeoutMs;
+    // 每个调度器独占一份冻结缓存，不跨实例、会话或重载复用。
+    final IndustrialMiningSnapshot miningSnapshots;
     private volatile long sessionGeneration;
     private volatile SessionSnapshot sessionSnapshot;
     private volatile SessionContext currentSession;
 
     public BridgeDispatcher(boolean initialGodMode, long defaultTimeoutMs) {
+        this(initialGodMode, defaultTimeoutMs, System::nanoTime);
+    }
+
+    BridgeDispatcher(boolean initialGodMode, long defaultTimeoutMs, LongSupplier nanos) {
         this.godMode.set(initialGodMode);
         this.defaultTimeoutMs = Math.max(500L, defaultTimeoutMs);
+        this.miningSnapshots = new IndustrialMiningSnapshot(nanos, this.defaultTimeoutMs);
         String worldSessionId = UUID.randomUUID().toString();
         this.sessionSnapshot = new SessionSnapshot(worldSessionId, null, null, Instant.now().toString());
         this.currentSession = new SessionContext(sessionGeneration, worldSessionId, false);
@@ -177,6 +185,7 @@ public final class BridgeDispatcher {
         sessionGeneration = generation;
         sessionSnapshot = new SessionSnapshot(worldSessionId, null, null, Instant.now().toString());
         currentSession = new SessionContext(generation, worldSessionId, true);
+        miningSnapshots.clear();
         cancelStaleMainThreadTasks();
         // 先结束待执行任务并释放各任务锁，再更新旧会话操作，避免跨锁顺序形成死锁。
         ActionHandlers.onWorldSessionInvalidated(oldWorldSessionId);

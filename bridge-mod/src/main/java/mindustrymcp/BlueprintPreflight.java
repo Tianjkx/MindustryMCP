@@ -698,6 +698,18 @@ public final class BlueprintPreflight {
         return evaluateCandidates(INPUT_MODE_EXPLICIT, null, null, null, null, candidates, effectiveTeam, ignoreUnits);
     }
 
+    /** 以世界格索引整组最终占地（含复用及核心）。重复格在展开成两两冲突列表前即整组拒绝。 */
+    static <T> void indexMiningFootprint(Map<Integer, T> occupancy, T owner, Footprint fp, PlanningHandlers.Bounds bounds) {
+        if (!fp.inside(bounds)) throw new BridgeDispatcher.BridgeException("OUTSIDE_SNAPSHOT", "设施足迹越界");
+        for (int x = fp.minX(); x <= fp.maxX(); x++) {
+            for (int y = fp.minY(); y <= fp.maxY(); y++) {
+                if (occupancy.putIfAbsent(Point2.pack(x, y), owner) != null) {
+                    throw new BridgeDispatcher.BridgeException(CODE_INTRA_BLUEPRINT_OVERLAP, "整组重复占地 " + x + "," + y);
+                }
+            }
+        }
+    }
+
     /** 原生可替换不代表允许拆改。工业新建还须保护既有实体、待建队列及整组的建造上限。 */
     static PreflightResult checkIndustrialPlacements(List<PlacementInput> inputs, Team team,
                                                       PlanningHandlers.Bounds bounds, Set<Integer> reserved, Map<Block, Integer> queued,

@@ -28,20 +28,21 @@ import mindustry.world.modules.ItemModule;
 public final class IndustrialSnapshotSelfCheck {
     private static final String GET = "l2_planning.get_industrial_snapshot";
     private static final String CHECK = "l2_planning.check_industrial_placements";
-    private static final BridgeDispatcher bridge = new BridgeDispatcher(false, 5000);
+    static final BridgeDispatcher bridge = new BridgeDispatcher(false, 5000);
     private static final Team team = Team.sharded;
-    private static CoreBlock.CoreBuild core;
+    static CoreBlock.CoreBuild core;
     private static int checks;
 
     private IndustrialSnapshotSelfCheck() {}
 
-    public static void main(String[] args) {
+    static void initialize(int width, int height, int cx, int cy) {
         Core.app = new MockApplication();
         Core.files = new MockFiles();
         Core.settings = new MockSettings();
         Core.graphics = new MockGraphics();
         Core.audio = new MockAudio();
         Core.bundle = I18NBundle.createEmptyBundle();
+        mindustry.core.Version.init();
         Vars.headless = true;
         Vars.platform = new Platform() {};
         // 原生 Block.isStatic 以 CacheLayer.walls 身份判断。未初始化时 null == null 会把空气当成墙。
@@ -51,25 +52,29 @@ public final class IndustrialSnapshotSelfCheck {
         Vars.content.createBaseContent();
         Vars.content.init();
         Groups.init();
-        Groups.resize(0, 0, 256, 256);
+        Groups.resize(0, 0, width * Vars.tilesize, height * Vars.tilesize);
         Vars.world = new World();
-        Vars.world.tiles = new Tiles(16, 12);
-        for (int x = 0; x < 16; x++) {
-            for (int y = 0; y < 12; y++) Vars.world.tiles.set(x, y, new Cell(x, y));
+        Vars.world.tiles = new Tiles(width, height);
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) Vars.world.tiles.set(x, y, new Cell(x, y));
         }
         Vars.state.rules.defaultTeam = team;
         Vars.state.set(GameState.State.playing);
         Vars.state.tick = 80;
-        core = (CoreBlock.CoreBuild) building(Blocks.coreShard, 12, 5);
+        core = (CoreBlock.CoreBuild) building(Blocks.coreShard, cx, cy);
         core.storageCapacity = 4000;
         for (var item : Vars.content.items()) core.items.set(item, 900);
         team.data().cores.add(core);
-        for (int x = 2; x <= 3; x++) {
-            for (int y = 5; y <= 6; y++) Vars.world.tile(x, y).setOverlayQuiet(x == 2 ? Blocks.oreCopper : Blocks.oreLead);
-        }
         KnowledgeHandlers.registerAll(bridge);
         PlanningHandlers.registerAll(bridge);
         bridge.updateSessionSnapshot();
+    }
+
+    public static void main(String[] args) {
+        initialize(16, 12, 12, 5);
+        for (int x = 2; x <= 3; x++) {
+            for (int y = 5; y <= 6; y++) Vars.world.tile(x, y).setOverlayQuiet(x == 2 ? Blocks.oreCopper : Blocks.oreLead);
+        }
         Jval snapshot = call(GET, request());
         check(!snapshot.get("drillSites").asArray().isEmpty(), "原生可采的混矿区没有钻位");
         if (args.length == 1 && args[0].equals("--wire")) {
@@ -88,7 +93,8 @@ public final class IndustrialSnapshotSelfCheck {
             System.out.println(JsonUtil.stringifyCompact(JsonUtil.obj().put("request", request()).put("replies", replies)
                 .put("lead", lead).put("layout", layout(params)).put("preflight", preflight)
                 .put("siliconRequest", siliconRequest()).put("silicon", silicon).put("siliconLayout", layout(feed))
-                .put("siliconPreflight", bridge.dispatch(Jval.valueOf(5), CHECK, feed))));
+                .put("siliconPreflight", bridge.dispatch(Jval.valueOf(5), CHECK, feed))
+                .put("mining", IndustrialMiningSnapshotSelfCheck.smallWire(siliconRequest(), layout(feed)))));
             return;
         }
         check(snapshot.getString("status").equals("CURRENT"), "原生快照未完成");
@@ -108,12 +114,12 @@ public final class IndustrialSnapshotSelfCheck {
         return JsonUtil.obj().put("placements", params.get("placements")).put("links", params.get("links"));
     }
 
-    private static Jval placement(String id, String block, int x, int y) {
+    static Jval placement(String id, String block, int x, int y) {
         return JsonUtil.obj().put("facilityId", id).put("blockId", block)
             .put("position", PlanningHandlers.coordinate(x, y)).put("rotation", 0);
     }
 
-    private static Jval link(String from, String to, String item) {
+    static Jval link(String from, String to, String item) {
         return JsonUtil.obj().put("fromFacilityId", from).put("toFacilityId", to).put("resourceId", "item:" + item);
     }
 
@@ -249,6 +255,19 @@ public final class IndustrialSnapshotSelfCheck {
 
     private static void checkPreflight() {
         Jval snapshot = call(GET, only("lead"));
+        rejected(GET, only("lead").put("bounds", Jval.read("{x:0,y:0,width:4097,height:1}")), "SCAN_TRUNCATED");
+        Jval oversized = line(snapshot, false);
+        for (String field : new String[]{"placements", "links"}) {
+            Jval values = oversized.get(field);
+            while (values.asArray().size <= (field.equals("links") ? 1024 : 256)) values.add(values.asArray().first());
+            rejected(CHECK, oversized, "INVALID_PARAMS");
+            oversized = line(snapshot, false);
+        }
+        Building crossing = building(Blocks.junction, 6, 5);
+        Jval oldCrossing = call(GET, only("lead"));
+        check(find(oldCrossing.get("buildings"), "block", "junction").get("bufferedByDirection").asArray().size == 4,
+            "原版缓冲区只有前四个方向参与运输");
+        clear(crossing);
         check(snapshot.get("coalFuel").isNull() && snapshot.get("generatorPower").isNull()
             && snapshot.get("recipeEvidence").asArray().isEmpty(), "矿线不得捎带无关证据");
         accepted(line(snapshot, false));
@@ -460,7 +479,7 @@ public final class IndustrialSnapshotSelfCheck {
             """);
     }
 
-    private static final class Cell extends Tile {
+    static final class Cell extends Tile {
         Cell(int x, int y) {
             super(x, y);
             floor = Blocks.stone.asFloor();
@@ -476,7 +495,7 @@ public final class IndustrialSnapshotSelfCheck {
         void ground(Block ground) { floor = ground.asFloor(); }
     }
 
-    private static void clear(Building b) {
+    static void clear(Building b) {
         var fp = BlueprintPreflight.computeFootprint(b.tileX(), b.tileY(), b.block.size);
         for (int x = fp.minX(); x <= fp.maxX(); x++) {
             for (int y = fp.minY(); y <= fp.maxY(); y++) ((Cell)Vars.world.tile(x, y)).occupy(null);
@@ -484,7 +503,7 @@ public final class IndustrialSnapshotSelfCheck {
         team.data().buildings.remove(b);
     }
 
-    private static Building building(Block block, int x, int y) {
+    static Building building(Block block, int x, int y) {
         Building b = block.newBuilding();
         b.tile = Vars.world.tile(x, y);
         b.block = block;

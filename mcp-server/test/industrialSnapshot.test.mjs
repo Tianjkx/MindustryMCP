@@ -140,6 +140,19 @@ function fake(read) {
   return { calls, client };
 }
 
+test("旧版仍只接受 4096 格、256 个设施和 1024 条边，超限不分批提交", async () => {
+  const { request, result } = facts();
+  const { client, calls } = fake(() => receipt(result));
+  const snapshot = await client.getIndustrialSnapshot(request);
+  await assert.rejects(client.getIndustrialSnapshot({ ...request, bounds: { x: 0, y: 0, width: 4097, height: 1 } }));
+  for (const [key, size] of [["placements", 257], ["links", 1025]]) {
+    const layout = leadLine();
+    layout[key] = Array(size).fill(layout[key][0]);
+    await assert.rejects(client.checkIndustrialPlacements(snapshot, layout));
+  }
+  assert.equal(calls.length, 1);
+});
+
 test("同一采样可离线 JSON 重放，正常推进一 tick 仍须原生逐项预检，禁止覆盖上下文", async () => {
   const { request, result } = facts();
   const { calls, client } = fake((method) => receipt(method.endsWith("_snapshot") ? result : admission(result)));
@@ -367,5 +380,23 @@ if (process.argv.includes("--native")) {
     assert.equal(complete.queuedCount, 0);
     assert.deepEqual(complete.checkedLayout, data.siliconLayout);
     assert.equal(replies.length, 0);
+    // 相同硅线用一份 V2 冻结提供 CMP 所需煤耗、原生配方和额定功率，不能另查知识缓存。
+    const mining = data.mining;
+    const batch = fake((method) => {
+      if (method === "l2_planning.freeze_mining_snapshot") return mining.frozen;
+      if (method === "l2_planning.get_mining_snapshot_page") return mining.pages[0];
+      assert.equal(method, "l2_planning.check_mining_placements");
+      return mining.checked;
+    });
+    const frozen = await batch.client.getMiningSnapshot(mining.request);
+    assert.notEqual(frozen.snapshotRef.snapshotId, silicon.snapshotRef.snapshotId);
+    assert.deepEqual(demand(frozen).facilities, demand(silicon).facilities.map((f) => ({
+      ...f, evidenceRef: frozen.snapshotRef.snapshotId + "#recipe/" + f.blockId,
+    })));
+    const proof = await batch.client.checkMiningPlacements(frozen, data.siliconLayout);
+    assert.deepEqual(proof.preflight.totalCost, complete.preflight.totalCost);
+    assert.deepEqual(proof.outlets.filter((o) => o.sourceId.startsWith("fuel")).map((o) => o.terminalId),
+      ["generator0", "generator1"]);
+    assert.equal(batch.calls.length, 3);
   });
 }
