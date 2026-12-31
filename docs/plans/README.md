@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 1 · READY: 0 · DONE: 59
+ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 59
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 1 · READY: 0
 | ACT | ACT-01-03 | mcp-server 注册与前台 BuildPlan 端到端测试 | DONE |  |
 | ACT | ACT-02-01 | 修复 batch 停发原因文案与 place_line 失败计数 | DONE |  |
 | ACT | ACT-02-02 | 为 EXECUTION_PARTIAL 补齐施工失败格根因明细 | DONE |  |
-| ACT | ACT-03-01 | 批次父子状态与逐项完工核验 | BLOCKED_BY_WRI | 等待桥阵 F 释放 ActionHandlers.java |
+| ACT | ACT-03-01 | 批次父子状态与逐项完工核验 | READY |  |
 | ACT | ACT-03-02 | 确认方案、分段施工与重试对账 | BLOCKED_DEP |  |
 | BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | DONE |  |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | DONE |  |

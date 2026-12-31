@@ -357,11 +357,7 @@
           "owner": null,
           "startedAt": null,
           "evidence": null,
-          "blocker": {
-            "title": "等待桥阵 F 释放 ActionHandlers.java",
-            "reason": "与桥阵 F 共用整文件，禁止并行写入。",
-            "retryWhen": "桥阵 F 合入或经项目所有者明确协调后，主控重验基线及文件占用。"
-          }
+          "blocker": null
         },
         {
           "cardId": "ACT-03-02",
