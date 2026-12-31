@@ -13,10 +13,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 /** 线程安全的有界操作记录与生命周期状态机。 */
 public final class OperationTracker {
     public static final int DEFAULT_CAPACITY = 500;
+    // 从受理起计时，反复查询不续期。暂停或快照缺少 tick 时仍有单调时钟兜底。
+    private static final long BATCH_TIMEOUT_SECONDS = 10 * 60L;
+    static final long BATCH_TIMEOUT_TICKS = BATCH_TIMEOUT_SECONDS * 60;
+    static final long BATCH_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(BATCH_TIMEOUT_SECONDS);
 
     /** 操作唯一允许使用的状态。 */
     public enum Status {
@@ -132,6 +138,17 @@ public final class OperationTracker {
         }
     }
 
+    /** 只保存提交时的值，不跨帧持有世界、队列、建筑或可变请求对象。 */
+    record BatchTarget(int x, int y, String block, int teamId, int rotation, Integer builderId, String config) {}
+
+    record BatchItem(String operationId, String type, Status submitted, int acceptedCount, boolean executed, boolean partial,
+                     String errorCode, String errorMessage, BatchTarget target) {}
+
+    record Batch(String operationId, String worldSessionId, List<BatchItem> items, long startedNanos) {}
+
+    /** 现场观测和操作终态分开：正在施工的计划仍在队列中，等待读回时则可能已经出队。 */
+    enum BatchEvidence { QUEUED, BUILDING, WAITING, VERIFIED, UNAVAILABLE }
+
     private static final class MutableOperation {
         final String operationId;
         final String actionType;
@@ -139,7 +156,7 @@ public final class OperationTracker {
         final Long createdTick;
         final Instant createdAt;
         final Target target;
-        final int acceptedCount;
+        int acceptedCount;
         Instant updatedAt;
         Status status;
         String errorCode;
@@ -148,6 +165,9 @@ public final class OperationTracker {
         int queuedCount;
         int completedCount;
         int failedCount;
+        String parentId;
+        Batch batch;
+        boolean pending;
 
         MutableOperation(
             String operationId,
@@ -191,6 +211,7 @@ public final class OperationTracker {
     }
 
     private final int capacity;
+    private final LongSupplier nanoClock;
     private final Map<String, MutableOperation> operations = new LinkedHashMap<>();
 
     public OperationTracker() {
@@ -198,10 +219,15 @@ public final class OperationTracker {
     }
 
     public OperationTracker(int capacity) {
+        this(capacity, System::nanoTime);
+    }
+
+    OperationTracker(int capacity, LongSupplier nanoClock) {
         if (capacity < 1) {
             throw new IllegalArgumentException("操作记录容量必须至少为 1");
         }
         this.capacity = capacity;
+        this.nanoClock = Objects.requireNonNull(nanoClock);
     }
 
     public int capacity() {
@@ -243,7 +269,11 @@ public final class OperationTracker {
         if (acceptedCount < 1) {
             throw new IllegalArgumentException("acceptedCount 必须至少为 1");
         }
+        return createOperation(actionType, worldSessionId, createdTick, target, acceptedCount).operationId;
+    }
 
+    private MutableOperation createOperation(String actionType, String worldSessionId, Long createdTick,
+                                             Target target, int acceptedCount) {
         String operationId;
         do {
             operationId = UUID.randomUUID().toString();
@@ -251,16 +281,161 @@ public final class OperationTracker {
 
         evictOldestIfFull();
         Instant now = Instant.now();
-        operations.put(operationId, new MutableOperation(
-            operationId,
-            actionType,
-            worldSessionId,
-            createdTick,
-            now,
-            target,
-            acceptedCount
-        ));
-        return operationId;
+        MutableOperation operation = new MutableOperation(operationId, actionType, worldSessionId, createdTick,
+            now, target, acceptedCount);
+        operations.put(operationId, operation);
+        return operation;
+    }
+
+    /** 子项全部登记后再建父记录，失败和停发项也占一个位置，实际受理数可以为零。 */
+    synchronized Batch recordBatch(String worldSessionId, Long tick, List<BatchItem> items) {
+        List<BatchItem> ordered = List.copyOf(items);
+        if (ordered.isEmpty()) throw new IllegalArgumentException("批次不能为空");
+        int accepted = ordered.stream().mapToInt(BatchItem::acceptedCount).sum();
+        MutableOperation parent = createOperation("batch_actions", worldSessionId, tick,
+            new Target(null, null, null, "actions=" + ordered.size()), accepted);
+        parent.batch = new Batch(parent.operationId, worldSessionId, ordered, nanoClock.getAsLong());
+        parent.pending = true;
+        for (BatchItem item : ordered) {
+            MutableOperation child = operations.get(item.operationId());
+            if (child != null && child.parentId == null && child.batch == null
+                && worldSessionId.equals(child.worldSessionId)) {
+                child.parentId = parent.operationId;
+                child.acceptedCount = item.acceptedCount();
+            } else if (!isTerminal(parent.status)) {
+                applyTransition(parent, Status.UNKNOWN, "BATCH_CHILD_MISSING", "子操作缺失、重复或不属于本会话。", false);
+            }
+        }
+        return parent.batch;
+    }
+
+    /** 查询父项、任一子项或整个列表时均核对完整批次，不能先按旧状态截断。 */
+    synchronized List<Batch> pendingBatches(String operationId) {
+        if (operationId == null) {
+            return operations.values().stream().filter(op -> op.pending).map(op -> op.batch).toList();
+        }
+        MutableOperation op = operations.get(operationId);
+        if (op != null && op.parentId != null) op = operations.get(op.parentId);
+        return op != null && op.pending ? List.of(op.batch) : List.of();
+    }
+
+    /** 主线程先在锁外读取同一帧的证据，再在锁内核对子记录并一次发布父子状态。 */
+    synchronized void reconcile(Batch batch, List<BatchEvidence> evidence, Long tick) {
+        MutableOperation parent = operations.get(batch.operationId());
+        if (parent == null || parent.batch != batch || !parent.pending) return;
+        boolean expired = (tick != null && parent.createdTick != null && tick - parent.createdTick >= BATCH_TIMEOUT_TICKS)
+            || nanoClock.getAsLong() - batch.startedNanos() >= BATCH_TIMEOUT_NANOS;
+        int queued = 0;
+        int completed = 0;
+        int failed = 0;
+        boolean pending = false;
+        boolean running = parent.status == Status.RUNNING;
+        String unknown = null;
+        for (int i = 0; i < batch.items().size(); i++) {
+            BatchItem item = batch.items().get(i);
+            MutableOperation child = operations.get(item.operationId());
+            if (child == null || !parent.operationId.equals(child.parentId)) {
+                if (item.submitted() == Status.FAILED) failed++;
+                else unknown = "BATCH_CHILD_MISSING";
+                continue;
+            }
+            if (child.status == Status.FAILED) {
+                failed++;
+                continue;
+            }
+            if (child.status == Status.UNKNOWN) {
+                if (unknown == null) unknown = "BATCH_CHILD_UNKNOWN";
+                continue;
+            }
+
+            BatchEvidence observed = evidence.size() == batch.items().size()
+                ? evidence.get(i) : BatchEvidence.UNAVAILABLE;
+            if (child.status == Status.COMPLETED && !child.verified) observed = BatchEvidence.UNAVAILABLE;
+            boolean inQueue = observed == BatchEvidence.QUEUED || observed == BatchEvidence.BUILDING;
+            if (inQueue) queued++;
+            if (!isTerminal(child.status)) child.queuedCount = inQueue ? 1 : 0;
+            // 先核实，再判断超时。不能只相信之前某一帧子项的 COMPLETED。
+            if (observed == BatchEvidence.VERIFIED) {
+                if (child.status != Status.COMPLETED) {
+                    applyTransition(child, Status.COMPLETED, null, null, true);
+                }
+                completed++;
+            } else if (expired || observed == BatchEvidence.UNAVAILABLE) {
+                String reason = expired ? "BATCH_VERIFICATION_TIMEOUT" : "BATCH_VERIFICATION_UNAVAILABLE";
+                if (!isTerminal(child.status)) {
+                    applyTransition(child, Status.UNKNOWN, reason, "无法确认该项已完成。", false);
+                }
+                if (unknown == null) unknown = reason;
+            } else {
+                pending = true;
+                boolean started = observed != BatchEvidence.QUEUED;
+                if (started && isAllowed(child.status, Status.RUNNING)) {
+                    applyTransition(child, Status.RUNNING, null, null, false);
+                }
+                running |= started || child.status == Status.RUNNING;
+            }
+        }
+
+        // 已知失败绝不被后续成功覆盖，但继续核对停发前已受理的在途项。
+        if (!isTerminal(parent.status)) {
+            if (failed > 0) {
+                applyTransition(parent, Status.FAILED, "BATCH_PARTIAL_FAILURE", "批次中至少一个 action 失败或未执行。", false);
+            } else if (unknown != null) {
+                applyTransition(parent, Status.UNKNOWN, unknown, "批次子项或完工证据不完整，禁止自动重放。", false);
+            } else if (completed == batch.items().size()) {
+                applyTransition(parent, Status.COMPLETED, null, null, true);
+            } else {
+                Status next = running || completed > 0 ? Status.RUNNING : Status.QUEUED;
+                if (isAllowed(parent.status, next)) applyTransition(parent, next, null, null, false);
+            }
+        }
+        if (parent.queuedCount != queued || parent.completedCount != completed || parent.failedCount != failed) {
+            parent.updatedAt = Instant.now();
+        }
+        parent.pending = pending;
+        parent.queuedCount = queued;
+        parent.completedCount = completed;
+        parent.failedCount = failed;
+    }
+
+    /** 保留首包中的顺序、受理与停发原因，查询时只从当前子记录更新状态。 */
+    synchronized Jval batchActions(String operationId) {
+        MutableOperation parent = operations.get(operationId);
+        if (parent == null || parent.batch == null) return null;
+        Jval actions = Jval.newArray();
+        for (BatchItem item : parent.batch.items()) {
+            MutableOperation child = operations.get(item.operationId());
+            Status status = item.submitted();
+            String code = item.errorCode();
+            String message = item.errorMessage();
+            if (child != null && operationId.equals(child.parentId)) {
+                status = child.status;
+                if (code == null) {
+                    code = child.errorCode;
+                    message = child.errorMessage;
+                }
+            } else if (parent.status == Status.COMPLETED) {
+                // 已终结的整批核验证据是历史事实，不因随后淘汰子项而改写。
+                status = Status.COMPLETED;
+            } else if (status != Status.FAILED && status != Status.UNKNOWN) {
+                status = Status.UNKNOWN;
+                code = "BATCH_CHILD_MISSING";
+                message = "子操作记录已遗失。";
+            }
+            Jval row = Jval.newObject();
+            row.put("index", actions.asArray().size);
+            row.put("type", item.type());
+            row.put("status", status.name());
+            row.put("ok", status == Status.COMPLETED || status == Status.QUEUED || status == Status.RUNNING);
+            row.put("executed", item.executed());
+            row.put("acceptedCount", item.acceptedCount());
+            row.put("partial", item.partial());
+            row.put("errorCode", nullableString(code));
+            row.put("errorMessage", nullableString(message));
+            row.put("operationId", nullableString(item.operationId()));
+            actions.add(row);
+        }
+        return actions;
     }
 
     /** 将已接收操作标为排队；返回值表示状态是否实际改变。 */
@@ -338,8 +513,22 @@ public final class OperationTracker {
         }
         int changed = 0;
         for (MutableOperation operation : operations.values()) {
-            if (!oldSessionId.equals(operation.worldSessionId) || isTerminal(operation.status)) continue;
-            if (operation.status == Status.RUNNING) {
+            if (!oldSessionId.equals(operation.worldSessionId)) continue;
+            if (operation.pending) {
+                // LinkedHashMap 中子项先于父项登记，此时其旧队列已全部失效。
+                operation.pending = false;
+                operation.queuedCount = 0;
+                operation.failedCount = 0;
+                for (BatchItem item : operation.batch.items()) {
+                    MutableOperation child = operations.get(item.operationId());
+                    if (item.submitted() == Status.FAILED || (child != null && child.status == Status.FAILED)) {
+                        operation.failedCount++;
+                    }
+                }
+            }
+            if (isTerminal(operation.status)) continue;
+            if (operation.parentId != null) operation.queuedCount = 0;
+            if (operation.status == Status.RUNNING || operation.batch != null) {
                 applyTransition(operation, Status.UNKNOWN, "WORLD_SESSION_CHANGED", "运行中的旧世界操作结果无法确认", false);
             } else {
                 applyTransition(operation, Status.FAILED, "WORLD_SESSION_CHANGED", "操作尚未完成时世界会话已切换", false);
@@ -357,7 +546,8 @@ public final class OperationTracker {
         boolean verified
     ) {
         MutableOperation operation = operationId == null ? null : operations.get(operationId);
-        if (operation == null || !isAllowed(operation.status, nextStatus)) {
+        // 批次父项只能由完整汇总或会话失效更新，禁止按单项接口直接签发完成。
+        if (operation == null || operation.batch != null || !isAllowed(operation.status, nextStatus)) {
             return false;
         }
         applyTransition(operation, nextStatus, errorCode, errorMessage, verified);

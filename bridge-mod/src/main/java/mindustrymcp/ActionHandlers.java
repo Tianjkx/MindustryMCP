@@ -2,11 +2,13 @@ package mindustrymcp;
 
 import arc.Core;
 import arc.Events;
+import arc.math.geom.Rect;
 import arc.struct.IntSet;
 import arc.struct.Seq;
 import arc.util.Strings;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
+import mindustry.content.Blocks;
 import mindustry.entities.units.BuildPlan;
 import mindustry.game.EventType;
 import mindustry.game.Team;
@@ -27,6 +29,11 @@ import mindustry.world.blocks.distribution.ItemBridge;
 import mindustry.world.blocks.logic.LogicBlock;
 import mindustry.world.blocks.production.Drill;
 import mindustry.world.blocks.storage.CoreBlock;
+import mindustrymcp.OperationTracker.Batch;
+import mindustrymcp.OperationTracker.BatchEvidence;
+import mindustrymcp.OperationTracker.BatchItem;
+import mindustrymcp.OperationTracker.BatchTarget;
+import mindustrymcp.OperationTracker.Status;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -134,7 +141,7 @@ public final class ActionHandlers {
         dispatcher.register("deconstruct_area", params -> deconstructArea(dispatcher, params));
         dispatcher.register("configure_block", params -> configureBlock(dispatcher, params));
         dispatcher.register("get_operation", params -> getOperation(dispatcher, params));
-        dispatcher.registerAsync("list_operations", ActionHandlers::listOperations);
+        dispatcher.register("list_operations", params -> listOperations(dispatcher, params));
         dispatcher.register("batch_actions", params -> batchActions(dispatcher, params));
         dispatcher.register("write_logic", ActionHandlers::writeLogic);
         dispatcher.register("read_logic", ActionHandlers::readLogic);
@@ -166,12 +173,18 @@ public final class ActionHandlers {
         if (operationId.isEmpty()) {
             throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "缺少 operationId 参数。");
         }
+        List<Batch> batches = OPERATION_TRACKER.pendingBatches(operationId);
+        for (Batch batch : batches) reconcileBatch(dispatcher, batch);
         Optional<OperationTracker.Operation> found = OPERATION_TRACKER.getOperation(operationId);
         if (found.isPresent()) {
-            OperationTracker.Operation operation = verifyQueuedSingleBuildPlan(dispatcher, found.get());
+            OperationTracker.Operation operation = batches.isEmpty()
+                ? verifyQueuedSingleBuildPlan(dispatcher, found.get()) : found.get();
+            Jval snapshot = operation.toJson();
+            Jval actions = OPERATION_TRACKER.batchActions(operationId);
+            if (actions != null) snapshot.put("actions", actions);
             Jval result = JsonUtil.obj();
             result.put("found", true);
-            result.put("operation", operation.toJson());
+            result.put("operation", snapshot);
             return result;
         }
         Jval result = JsonUtil.obj();
@@ -180,7 +193,7 @@ public final class ActionHandlers {
         return result;
     }
 
-    private static Jval listOperations(Jval params) {
+    private static Jval listOperations(BridgeDispatcher dispatcher, Jval params) {
         int limit = params.has("limit") ? JsonUtil.getInt(params, "limit", DEFAULT_OPERATION_LIMIT) : DEFAULT_OPERATION_LIMIT;
         if (limit < 0) {
             throw new BridgeDispatcher.BridgeException("INVALID_PARAMS", "limit 不能小于 0。");
@@ -198,6 +211,13 @@ public final class ActionHandlers {
             }
         }
 
+        if (limit > 0) {
+            for (Batch batch : OPERATION_TRACKER.pendingBatches(null)) {
+                if (worldSessionId == null || worldSessionId.equals(batch.worldSessionId())) {
+                    reconcileBatch(dispatcher, batch);
+                }
+            }
+        }
         List<OperationTracker.Operation> operations = OPERATION_TRACKER.listOperations(limit, worldSessionId, status);
         Jval entries = JsonUtil.arr();
         for (OperationTracker.Operation operation : operations) entries.add(operation.toJson());
@@ -296,39 +316,28 @@ public final class ActionHandlers {
         }
 
         boolean stopOnError = JsonUtil.getBool(params, "stopOnError", true);
-        String batchOperationId = recordOperation(
-            dispatcher,
-            "batch_actions",
-            new OperationTracker.Target(null, null, null, "actions=" + actionCount),
-            1
-        );
-        OPERATION_TRACKER.markRunning(batchOperationId);
-
+        BridgeDispatcher.SessionContext context = dispatcher.captureSessionContext();
+        BridgeDispatcher.SessionSnapshot session = dispatcher.getSessionSnapshot();
         ResourceBudget budget = new ResourceBudget();
-        Jval results = JsonUtil.arr();
-        int acceptedCount = 0;
-        int queuedCount = 0;
-        int completedCount = 0;
-        int failedCount = 0;
+        List<BatchItem> items = new ArrayList<>(actionCount);
         int placedCount = 0;
         int removedCount = 0;
         BatchStopReason stopReason = BatchStopReason.NONE;
-        boolean allVerified = true;
-        boolean hasRunning = false;
         String throttleErrorCode = null;
         long throttleRetryAfterMs = 0;
 
-        int index = 0;
         for (Jval action : actions.asArray()) {
             String type = actionType(action);
             Jval actionResult;
-            if (!shouldExecuteBatchAction(stopReason)) {
+            // 配置回调可能在本次主线程调用内触发重载，后续指令不能转入新局。
+            boolean stale = !dispatcher.isSessionCurrent(context);
+            if (stale || !shouldExecuteBatchAction(stopReason)) {
                 actionResult = failedOperationResult(
-                    dispatcher,
-                    type.isEmpty() ? "batch_action" : type,
+                    session,
+                    type,
                     action,
                     "BATCH_STOPPED",
-                    batchStoppedMessage(stopReason)
+                    stale ? "世界会话已切换，本项未执行。" : batchStoppedMessage(stopReason)
                 );
                 actionResult.put("executed", false);
                 actionResult.put("acceptedCount", 0);
@@ -337,11 +346,11 @@ public final class ActionHandlers {
                 try {
                     actionResult = executeBatchAction(dispatcher, action, type, budget);
                 } catch (BridgeDispatcher.BridgeException e) {
-                    actionResult = failedOperationResult(dispatcher, type.isEmpty() ? "batch_action" : type, action, e.code, e.getMessage());
+                    actionResult = failedOperationResult(session, type, action, e.code, e.getMessage());
                 } catch (RuntimeException e) {
                     actionResult = failedOperationResult(
-                        dispatcher,
-                        type.isEmpty() ? "batch_action" : type,
+                        session,
+                        type,
                         action,
                         "ACTION_EXECUTION_ERROR",
                         e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()
@@ -349,74 +358,132 @@ public final class ActionHandlers {
                 }
             }
 
-            String itemStatus = JsonUtil.getString(actionResult, "status", OperationTracker.Status.FAILED.name());
-            boolean ok = JsonUtil.getBool(actionResult, "ok", !OperationTracker.Status.FAILED.name().equals(itemStatus));
+            Status itemStatus = Status.valueOf(JsonUtil.getString(actionResult, "status", Status.FAILED.name()));
+            boolean ok = JsonUtil.getBool(actionResult, "ok", itemStatus != Status.FAILED && itemStatus != Status.UNKNOWN);
             String itemErrorCode = JsonUtil.getString(actionResult, "errorCode", "");
             if (isThrottleErrorCode(itemErrorCode)) {
                 throttleErrorCode = itemErrorCode;
                 throttleRetryAfterMs = JsonUtil.getInt(actionResult, "retryAfterMs", 0);
             }
             stopReason = nextBatchStopReason(stopReason, ok, stopOnError, itemErrorCode);
-            acceptedCount += JsonUtil.getInt(actionResult, "acceptedCount", 0);
-            queuedCount += JsonUtil.getInt(actionResult, "queuedCount", 0);
-            completedCount += JsonUtil.getInt(actionResult, "completedCount", 0);
-            failedCount += JsonUtil.getInt(actionResult, "failedCount", ok ? 0 : 1);
             placedCount += JsonUtil.getInt(actionResult, "placedCount", JsonUtil.getBool(actionResult, "placed", false) ? 1 : 0);
             removedCount += JsonUtil.getInt(actionResult, "removedCount", 0);
-            if (OperationTracker.Status.RUNNING.name().equals(itemStatus)) hasRunning = true;
-            if (!ok || !JsonUtil.getBool(actionResult, "verified", false)) allVerified = false;
-
-            Jval item = JsonUtil.obj();
-            item.put("index", index);
-            item.put("type", type);
-            item.put("status", itemStatus);
-            item.put("ok", ok);
-            item.put("executed", JsonUtil.getBool(actionResult, "executed",
-                JsonUtil.getInt(actionResult, "acceptedCount", 0) > 0));
-            item.put("acceptedCount", JsonUtil.getInt(actionResult, "acceptedCount", 0));
-            item.put("partial", JsonUtil.getBool(actionResult, "partial", false));
-            item.put("errorCode", actionResult.has("errorCode") ? actionResult.get("errorCode") : Jval.NULL);
-            item.put("errorMessage", actionResult.has("errorMessage") ? actionResult.get("errorMessage") : Jval.NULL);
-            item.put("operationId", actionResult.has("operationId") ? actionResult.get("operationId") : Jval.NULL);
-            results.add(item);
-            index++;
+            int accepted = JsonUtil.getInt(actionResult, "acceptedCount", 0);
+            items.add(new BatchItem(JsonUtil.getString(actionResult, "operationId", null), type, itemStatus, accepted,
+                JsonUtil.getBool(actionResult, "executed", accepted > 0), JsonUtil.getBool(actionResult, "partial", false),
+                JsonUtil.getString(actionResult, "errorCode", null), JsonUtil.getString(actionResult, "errorMessage", null),
+                ok && accepted > 0 && dispatcher.isSessionCurrent(context) ? batchTarget(type, actionResult) : null));
         }
 
-        OperationTracker.Status batchStatus;
-        if (failedCount > 0) {
-            batchStatus = OperationTracker.Status.FAILED;
-            OPERATION_TRACKER.markFailed(batchOperationId, "BATCH_PARTIAL_FAILURE", "批次中至少一个 action 失败或未执行。");
-        } else if (queuedCount > 0) {
-            batchStatus = OperationTracker.Status.QUEUED;
-            OPERATION_TRACKER.markQueued(batchOperationId);
-            allVerified = false;
-        } else if (hasRunning) {
-            batchStatus = OperationTracker.Status.RUNNING;
-            allVerified = false;
-        } else {
-            batchStatus = OperationTracker.Status.COMPLETED;
-            OPERATION_TRACKER.markCompleted(batchOperationId, allVerified);
-        }
-
+        Batch batch = OPERATION_TRACKER.recordBatch(session.worldSessionId(), session.tick(), items);
+        reconcileBatch(dispatcher, batch);
+        OperationTracker.Operation parent = OPERATION_TRACKER.getOperation(batch.operationId()).orElseThrow();
         Jval result = JsonUtil.obj();
-        result.put("actions", results);
-        result.put("acceptedCount", acceptedCount);
-        result.put("queuedCount", queuedCount);
-        result.put("completedCount", completedCount);
-        result.put("failedCount", failedCount);
+        result.put("actions", OPERATION_TRACKER.batchActions(batch.operationId()));
+        result.put("acceptedCount", parent.acceptedCount());
+        result.put("queuedCount", parent.queuedCount());
+        result.put("completedCount", parent.completedCount());
+        result.put("failedCount", parent.failedCount());
         result.put("placedCount", placedCount);
         result.put("removedCount", removedCount);
-        result.put("operationId", batchOperationId);
-        result.put("status", batchStatus.name());
-        result.put("verified", allVerified && batchStatus == OperationTracker.Status.COMPLETED);
+        result.put("operationId", parent.operationId());
+        result.put("status", parent.status().name());
+        result.put("verified", parent.verified());
         if (throttleErrorCode != null) {
             result.put("errorCode", throttleErrorCode);
             result.put("errorMessage", "操作节流已停止本批次；后续 action 均未执行。");
             if ("THROTTLED".equals(throttleErrorCode)) result.put("retryAfterMs", throttleRetryAfterMs);
-            result.put("executed", acceptedCount > 0);
-            result.put("partial", acceptedCount > 0);
+            result.put("executed", parent.acceptedCount() > 0);
+            result.put("partial", parent.acceptedCount() > 0);
+        } else if (parent.status() == Status.UNKNOWN) {
+            result.put("errorCode", parent.errorCode());
+            result.put("errorMessage", parent.errorMessage());
         }
         return result;
+    }
+
+    /** 以实际提交的阵营、原生计划方向和多格建筑中心为准，不保留调用方可变的参数。 */
+    private static BatchTarget batchTarget(String type, Jval result) {
+        boolean queued = result.getInt("queuedCount", 0) > 0;
+        Unit unit = Vars.headless || Vars.player == null ? null : Vars.player.unit();
+        if (queued && unit == null) return null;
+        Integer builderId = unit == null ? null : unit.id;
+        if ("deconstruct".equals(type)) {
+            Jval row = result.get(queued ? "queued" : "removed").asArray().first();
+            return new BatchTarget(row.getInt("x", -1), row.getInt("y", -1), row.getString("block", ""),
+                -1, 0, builderId, null);
+        }
+        int x = result.getInt("x", -1);
+        int y = result.getInt("y", -1);
+        String block = result.getString("block", "");
+        if ("configure_block".equals(type)) {
+            Building b = Vars.world.build(x, y);
+            if (b == null) return null;
+            // 联机配置只有本地预测，不能由同一预测给自身签发完成凭据。
+            String config = result.getBool("verified", false) ? result.getString("valueApplied", "") : null;
+            return new BatchTarget(x, y, block, b.team.id, b.rotation, builderId, config);
+        }
+        int rotation = result.getInt("rotation", 0);
+        if (queued) rotation = Vars.content.block(block).planRotation(rotation);
+        Team team = queued ? unit.team : resolveTeam(result.getString("team", ""));
+        return new BatchTarget(x, y, block, team.id, rotation, builderId, null);
+    }
+
+    private static void reconcileBatch(BridgeDispatcher dispatcher, Batch batch) {
+        BridgeDispatcher.SessionSnapshot session = dispatcher.getSessionSnapshot();
+        if (!batch.worldSessionId().equals(session.worldSessionId())) {
+            OPERATION_TRACKER.onWorldSessionInvalidated(batch.worldSessionId());
+            return;
+        }
+        List<BatchEvidence> evidence = new ArrayList<>(batch.items().size());
+        for (BatchItem item : batch.items()) {
+            try {
+                evidence.add(observeBatchItem(item));
+            } catch (RuntimeException unavailable) {
+                // 模组的配置读取也可能抛错；不能让某一格的异常中断整批和其他批次的状态查询。
+                evidence.add(BatchEvidence.UNAVAILABLE);
+            }
+        }
+        OPERATION_TRACKER.reconcile(batch, evidence, session.tick());
+    }
+
+    /** 只读核验。施工队列与全部实物必须在同次主线程查询中同时成立。 */
+    private static BatchEvidence observeBatchItem(BatchItem item) {
+        BatchTarget target = item.target();
+        if (target == null || Vars.world == null || Vars.state.isMenu()) return BatchEvidence.UNAVAILABLE;
+        Block expected = Vars.content.block(target.block());
+        if (expected == null) return BatchEvidence.UNAVAILABLE;
+        if (target.builderId() != null) {
+            Unit unit = Vars.player == null ? null : Vars.player.unit();
+            if (unit == null || unit.dead() || unit.id != target.builderId() || unit.plans == null) {
+                return BatchEvidence.UNAVAILABLE;
+            }
+            Rect area = expected.bounds(target.x(), target.y(), new Rect());
+            Rect other = new Rect();
+            for (BuildPlan plan : unit.plans) {
+                // 同一位置的改向、替换、拆除和跨格覆盖都会改变验收对象。
+                if ((plan.x == target.x() && plan.y == target.y())
+                    || (plan.block != null && area.overlaps(plan.block.bounds(plan.x, plan.y, other)))) {
+                    return plan.initialized || plan.progress > 0 ? BatchEvidence.BUILDING : BatchEvidence.QUEUED;
+                }
+            }
+        }
+        Tile tile = Vars.world.tile(target.x(), target.y());
+        if (tile == null || tile.x != target.x() || tile.y != target.y()) return BatchEvidence.UNAVAILABLE;
+        if ("deconstruct".equals(item.type())) {
+            return tile.build == null && tile.block() == Blocks.air ? BatchEvidence.VERIFIED : BatchEvidence.WAITING;
+        }
+        Building b = tile.build;
+        if (b == null || b.tile != tile || tile.block() != expected || b.block != expected
+            || b.team == null || b.team.id != target.teamId() || b.rotation != target.rotation()) {
+            return BatchEvidence.WAITING;
+        }
+        if ("configure_block".equals(item.type())) {
+            if (target.config() == null) return BatchEvidence.WAITING;
+            Object config = parseConfigValue(target.config());
+            if (configurationFailure(b, config, readBlockConfig(b)) != null) return BatchEvidence.WAITING;
+        }
+        return BatchEvidence.VERIFIED;
     }
 
     private static Jval throttleFailure(String operationId, ActionThrottle.Reservation reservation) {
@@ -458,6 +525,9 @@ public final class ActionHandlers {
                 if (tile.build == null) {
                     throw new BridgeDispatcher.BridgeException("NO_BUILDING", "坐标 (" + x + ", " + y + ") 处没有建筑可拆除。");
                 }
+                if (ClientPlayerHandlers.shouldUsePlayerBuildQueue(dispatcher.isGodMode())) {
+                    requireBatchBuilder(Vars.player.unit());
+                }
                 yield deconstructArea(dispatcher, deconstruct);
             }
             case "configure_block" -> configureBlock(dispatcher, action);
@@ -466,6 +536,16 @@ public final class ActionHandlers {
     }
 
     private record BatchPlacement(Block block, Team team, boolean usesResources, int x, int y) {}
+
+    private static void requireBatchBuilder(Unit unit) {
+        if (unit == null || unit.dead()) {
+            throw new BridgeDispatcher.BridgeException("NO_PLAYER_UNIT", "当前玩家尚未附着存活机体。");
+        }
+        // 原生 addBuild 在 canBuild() 为假时会直接返回，不能据此登记 QUEUED。
+        if (unit.plans == null || !unit.canBuild()) {
+            throw new BridgeDispatcher.BridgeException("BUILD_QUEUE_UNAVAILABLE", "当前机体无法受理建造或拆除计划。");
+        }
+    }
 
     private static BatchPlacement validateBatchPlacement(BridgeDispatcher dispatcher, Jval params, ResourceBudget budget) {
         ensureInGame();
@@ -481,19 +561,15 @@ public final class ActionHandlers {
         Block block = requireBlock(blockName);
         boolean remoteClient = ClientPlayerHandlers.shouldUsePlayerBuildQueue(godMode);
         Unit playerUnit = remoteClient && Vars.player != null ? Vars.player.unit() : null;
-        if (remoteClient && (playerUnit == null || playerUnit.dead())) {
-            throw new BridgeDispatcher.BridgeException("NO_PLAYER_UNIT", "当前玩家尚未附着存活机体。");
-        }
+        if (remoteClient) requireBatchBuilder(playerUnit);
         Team team = remoteClient ? playerUnit.team() : resolveTeam(JsonUtil.getString(params, "team", ""));
         if (remoteClient) {
             if (budget.hasPlannedPlacement(x, y)) {
                 throw new BridgeDispatcher.BridgeException("ALREADY_PLANNED", "本批次已有方块计划占用该坐标。");
             }
-            if (playerUnit.plans != null) {
-                for (BuildPlan plan : playerUnit.plans) {
-                    if (plan.x == x && plan.y == y && plan.block != null) {
-                        throw new BridgeDispatcher.BridgeException("ALREADY_PLANNED", "前台建造队列已有计划占用该坐标。");
-                    }
+            for (BuildPlan plan : playerUnit.plans) {
+                if (plan.x == x && plan.y == y && plan.block != null) {
+                    throw new BridgeDispatcher.BridgeException("ALREADY_PLANNED", "前台建造队列已有计划占用该坐标。");
                 }
             }
         }
@@ -532,7 +608,7 @@ public final class ActionHandlers {
     }
 
     private static Jval failedOperationResult(
-        BridgeDispatcher dispatcher,
+        BridgeDispatcher.SessionSnapshot session,
         String actionType,
         Jval params,
         String errorCode,
@@ -546,12 +622,8 @@ public final class ActionHandlers {
             y = null;
         }
         String block = optionalString(params, "block");
-        String operationId = recordOperation(
-            dispatcher,
-            type,
-            new OperationTracker.Target(x, y, block == null || block.isBlank() ? null : block, null),
-            1
-        );
+        String operationId = OPERATION_TRACKER.recordAccepted(type, session.worldSessionId(), session.tick(),
+            new OperationTracker.Target(x, y, block == null || block.isBlank() ? null : block, null));
         OPERATION_TRACKER.markFailed(operationId, errorCode, errorMessage);
         Jval result = JsonUtil.obj();
         result.put("ok", false);
@@ -1204,6 +1276,19 @@ public final class ActionHandlers {
         return building.config();
     }
 
+    private static String configurationFailure(Building b, Object cfg, Object currentConfig) {
+        if (b instanceof ItemBridge.ItemBridgeBuild bridge && cfg instanceof Integer expected) {
+            // int 配置写入绝对坐标，config() 返回相对偏移。-1 只核验解绑，不声明链路可用。
+            if (bridge.link == expected) {
+                return expected != -1 && LogisticsInspector.validBridgeTarget(bridge) == null
+                    ? "桥接坐标已写入，但未形成有效的同阵营单向链接。" : null;
+            }
+        } else if (java.util.Objects.equals(currentConfig, cfg)) {
+            return null;
+        }
+        return "配置调用返回后，建筑未读回目标配置值。";
+    }
+
     private static Jval configureBlock(BridgeDispatcher dispatcher, Jval params) {
         ensureInGame();
         int x = JsonUtil.getInt(params, "x", -1);
@@ -1266,18 +1351,8 @@ public final class ActionHandlers {
         }
 
         Object currentConfig = readBlockConfig(b);
-        String failureMessage = "配置调用返回后，建筑未读回目标配置值。";
-        boolean verified;
-        if (b instanceof ItemBridge.ItemBridgeBuild bridge && cfg instanceof Integer expected) {
-            // int 配置写入绝对坐标，config() 返回相对偏移。-1 只核验解绑，不声明链路可用。
-            verified = bridge.link == expected;
-            if (verified && expected != -1 && LogisticsInspector.validBridgeTarget(bridge) == null) {
-                verified = false;
-                failureMessage = "桥接坐标已写入，但未形成有效的同阵营单向链接。";
-            }
-        } else {
-            verified = java.util.Objects.equals(currentConfig, cfg);
-        }
+        String failureMessage = configurationFailure(b, cfg, currentConfig);
+        boolean verified = failureMessage == null;
         if (verified) {
             OPERATION_TRACKER.markCompleted(operationId, true);
         } else {
