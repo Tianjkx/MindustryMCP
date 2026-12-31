@@ -2,6 +2,14 @@ package mindustrymcp;
 
 import arc.math.geom.Point2;
 import arc.util.serialization.Jval;
+import mindustry.Vars;
+import mindustry.core.GameState;
+import mindustry.game.Team;
+import mindustry.net.Net;
+import mindustry.world.Tile;
+import mindustry.world.blocks.distribution.BufferedItemBridge;
+import mindustry.world.blocks.distribution.ItemBridge;
+import mindustry.world.blocks.distribution.ItemBridge.ItemBridgeBuild;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 覆盖采矿路由的纯逻辑合同，不启动游戏或读取用户存档。 */
+/** 覆盖采矿路由与桥接诊断合同，不启动游戏或读取用户存档。 */
 public final class SmartPlannerHandlersSelfCheck {
     private int checks;
 
@@ -410,6 +418,7 @@ public final class SmartPlannerHandlersSelfCheck {
             "桥配置回读目标错误时不能报告链接完成");
         check(!SmartPlannerHandlers.bridgeLinkVerified(11, 11, false),
             "linkValid=false 时不能报告链接完成");
+        checkBridgeDirection();
         check("INSUFFICIENT_BUDGET".equals(SmartPlannerHandlers.bridgePreflightReason(
             11, 0, 21, 0, 12, true, true, false, true
         )), "多跳桥链的任一桥对资源不足时必须拒绝整条链");
@@ -436,6 +445,154 @@ public final class SmartPlannerHandlersSelfCheck {
 
         if (checks == 0) throw new IllegalStateException("自检没有执行任何断言");
         System.out.println("MINE_ROUTING_SELF_CHECK_OK cases=" + checks);
+    }
+
+    /** 使用引擎的配置处理器和真实分发入口，内存世界不推进帧，也不连接服务器。 */
+    private void checkBridgeDirection() {
+        var app = arc.Core.app;
+        var content = Vars.content;
+        var state = Vars.state;
+        var world = Vars.world;
+        var net = Vars.net;
+        boolean headless = Vars.headless;
+        try {
+            arc.Core.app = new arc.mock.MockApplication();
+            Vars.content = new mindustry.core.ContentLoader();
+            Vars.state = new GameState();
+            Vars.state.set(GameState.State.playing);
+            Vars.world = new mindustry.core.World();
+            Vars.world.tiles = new mindustry.world.Tiles(20, 20);
+            Vars.net = new Net(null);
+            Vars.headless = false;
+            BridgeDispatcher dispatcher = new BridgeDispatcher(false, 1000);
+            ActionHandlers.registerAll(dispatcher);
+            SmartPlannerHandlers.registerAll(dispatcher);
+            ItemBridge block = new BufferedItemBridge("selfcheck-bridge");
+            block.range = 4;
+            ItemBridgeBuild sender = bridgeAt(block, 9, 7, Team.sharded);
+            ItemBridgeBuild receiver = bridgeAt(block, 6, 7, Team.sharded);
+            Set<Integer> both = Set.of(sender.pos(), receiver.pos());
+            receiver.incoming.add(sender.pos());
+            check(invalidBridges(dispatcher).equals(both), "相邻候选与陈旧 incoming 不能消除孤桥告警");
+            receiver.incoming.clear();
+            Jval linked = configureBridge(dispatcher, sender, receiver.pos());
+            check(sender.link == receiver.pos() && sender.config().equals(new Point2(-3, 0)),
+                "引擎应保存绝对坐标并返回相对偏移");
+            check(invalidBridges(dispatcher).isEmpty(), "尚未更新 incoming 时也应认出有效单向桥的接收端");
+            check(linked.getBool("configured", false) && linked.getBool("verified", false)
+                    && sender.config().toString().equals(linked.getString("currentConfig", ""))
+                    && "COMPLETED".equals(linked.getString("status", "")) && linked.getInt("completedCount", 0) == 1,
+                "单向桥写入正确却未核验，读回 " + linked.getString("currentConfig", "") + "，状态 " + linked.getString("status", ""));
+            Jval reverse = configureBridge(dispatcher, receiver, sender.pos());
+            check(receiver.link == sender.pos() && !reverse.getBool("verified", true)
+                    && "CONFIGURE_NOT_VERIFIED".equals(reverse.getString("errorCode", ""))
+                    && reverse.getInt("failedCount", 0) == 1 && invalidBridges(dispatcher).equals(both),
+                "两端互指时即使坐标写入也不能核验成功，两端均须告警");
+            Jval unlinked = configureBridge(dispatcher, receiver, -1);
+            check(unlinked.getBool("verified", false) && "-1".equals(unlinked.getString("currentConfig", ""))
+                    && receiver.link == -1 && invalidBridges(dispatcher).isEmpty(),
+                "显式解绑接收端应恢复单向桥，不能把 -1 解包成伪坐标 " + unlinked.getString("currentConfig", ""));
+            for (int invalid : new int[]{Point2.pack(6, 8), receiver.pos(), -2}) {
+                check(!configureBridge(dispatcher, receiver, invalid).getBool("verified", true)
+                        && invalidBridges(dispatcher).equals(Set.of(receiver.pos())),
+                    "有效入链不能掩盖空目标、自环或非法负数出链 " + invalid);
+            }
+            receiver.link = -1;
+            check(configureBridge(dispatcher, sender, -1).getBool("verified", false)
+                    && invalidBridges(dispatcher).equals(both), "解绑成功不代表孤桥可用");
+
+            ItemBridgeBuild other = bridgeAt(block, 9, 10, Team.sharded);
+            sender.link = other.pos();
+            // 模拟配置被忽略，原有链接仍合法时也必须比对本次请求的绝对坐标。
+            var handler = block.configurations.remove(Integer.class);
+            Jval ignored = configureBridge(dispatcher, sender, receiver.pos());
+            Jval ignoredUnlink = configureBridge(dispatcher, sender, -1);
+            block.configurations.put(Integer.class, handler);
+            check(sender.link == other.pos() && !ignored.getBool("verified", true)
+                    && !ignoredUnlink.getBool("verified", true) && "FAILED".equals(ignored.getString("status", ""))
+                    && !reverse.getString("errorMessage", "").equals(ignored.getString("errorMessage", "")),
+                "写入未生效须与已写入但互指的失败区分，不能按旧链核验成功");
+            receiver.link = sender.pos();
+            check(invalidBridges(dispatcher).isEmpty(), "合法的多跳单向桥应同时识别中继与末端");
+            receiver.link = -1;
+            receiver.incoming.add(sender.pos());
+            check(invalidBridges(dispatcher).equals(Set.of(receiver.pos())), "发送端改指他处后不能沿用旧入链");
+            other.link = receiver.pos();
+            check(invalidBridges(dispatcher).equals(Set.of(other.pos(), receiver.pos())), "斜向入链无效");
+            ItemBridgeBuild far = bridgeAt(block, 1, 7, Team.sharded);
+            far.link = receiver.pos();
+            ItemBridgeBuild enemy = bridgeAt(block, 7, 7, Team.crux);
+            enemy.link = receiver.pos();
+            Jval wrongTeam = configureBridge(dispatcher, sender, enemy.pos());
+            check(!wrongTeam.getBool("verified", true) && "FAILED".equals(wrongTeam.getString("status", ""))
+                    && invalidBridges(dispatcher).equals(Set.of(sender.pos(), receiver.pos(), other.pos(), far.pos())),
+                "敌方、越距与斜向均不得构成有效入链或出链");
+
+            Vars.net = new Net(null) {
+                @Override public boolean client() { return true; }
+                @Override public void send(Object packet, boolean reliable) {}
+            };
+            Jval pending = configureBridge(dispatcher, sender, receiver.pos());
+            check(sender.link == receiver.pos() && pending.getBool("accepted", false)
+                    && !pending.getBool("configured", true) && !pending.getBool("verified", true)
+                    && "RUNNING".equals(pending.getString("status", "")), "远端本地预测不能冒充权威确认");
+            Jval pendingUnlink = configureBridge(dispatcher, sender, -1);
+            check("-1".equals(pendingUnlink.getString("currentConfig", ""))
+                    && "RUNNING".equals(pendingUnlink.getString("status", ""))
+                    && !pendingUnlink.getBool("verified", true), "远端解绑也须保留待确认状态和未链接标记");
+        } finally {
+            arc.Core.app = app;
+            Vars.content = content;
+            Vars.state = state;
+            Vars.world = world;
+            Vars.net = net;
+            Vars.headless = headless;
+        }
+    }
+
+    private static ItemBridgeBuild bridgeAt(ItemBridge block, int x, int y, Team team) {
+        Tile tile = new Tile(x, y);
+        tile.updateBlockReference(block);
+        ItemBridgeBuild bridge = (ItemBridgeBuild)block.newBuilding();
+        bridge.block = block;
+        bridge.tile = tile;
+        bridge.team = team;
+        tile.build = bridge;
+        Vars.world.tiles.set(x, y, tile);
+        Vars.state.teams.get(team).buildings.add(bridge);
+        return bridge;
+    }
+
+    private Jval configureBridge(BridgeDispatcher dispatcher, ItemBridgeBuild source, int link) {
+        Jval params = JsonUtil.obj();
+        params.put("x", source.tileX());
+        params.put("y", source.tileY());
+        params.put("value", "int:" + link);
+        Jval result = dispatch(dispatcher, "configure_block", params);
+        Jval query = JsonUtil.obj();
+        query.put("operationId", result.getString("operationId", ""));
+        Jval operation = dispatch(dispatcher, "get_operation", query).get("operation");
+        check(operation.getString("status", "").equals(result.getString("status", ""))
+                && operation.getBool("verified", false) == result.getBool("verified", true),
+            "操作记录应与配置回执一致");
+        return result;
+    }
+
+    private static Set<Integer> invalidBridges(BridgeDispatcher dispatcher) {
+        Set<Integer> invalid = new HashSet<>();
+        Jval scan = dispatch(dispatcher, "inspect_logistics", JsonUtil.obj());
+        for (Jval row : scan.get("diagnostics").asArray()) {
+            if ("BRIDGE_LINK_INVALID".equals(row.getString("code", ""))) {
+                invalid.add(Point2.pack(row.getInt("x", -1), row.getInt("y", -1)));
+            }
+        }
+        return invalid;
+    }
+
+    private static Jval dispatch(BridgeDispatcher dispatcher, String method, Jval params) {
+        Jval response = dispatcher.dispatch(Jval.valueOf(1), method, params);
+        if (!response.getBool("ok", false)) throw new IllegalStateException(method + " 调用失败 " + response.get("error"));
+        return response.get("result");
     }
 
     private Map<Integer, List<Integer>> lineGraph(int size) {
