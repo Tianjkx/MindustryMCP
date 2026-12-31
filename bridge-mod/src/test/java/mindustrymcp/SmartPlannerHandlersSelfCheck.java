@@ -1,6 +1,8 @@
 package mindustrymcp;
 
+import arc.Core;
 import arc.math.geom.Point2;
+import arc.mock.MockApplication;
 import arc.util.serialization.Jval;
 import mindustry.Vars;
 import mindustry.core.GameState;
@@ -10,6 +12,16 @@ import mindustry.world.Tile;
 import mindustry.world.blocks.distribution.BufferedItemBridge;
 import mindustry.world.blocks.distribution.ItemBridge;
 import mindustry.world.blocks.distribution.ItemBridge.ItemBridgeBuild;
+import mindustry.content.Blocks;
+import mindustry.core.ContentLoader;
+import mindustry.core.World;
+import mindustry.world.Block;
+import mindustry.world.Tiles;
+import mindustry.world.blocks.distribution.Conveyor;
+import mindustry.world.blocks.environment.AirBlock;
+import mindustry.world.blocks.environment.Floor;
+import mindustry.world.blocks.environment.StaticWall;
+import mindustry.world.meta.BuildVisibility;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,6 +58,7 @@ public final class SmartPlannerHandlersSelfCheck {
             "预算到顶且仍有节点时应为 BUDGET_EXHAUSTED");
         checkThrows(() -> SmartPlannerHandlers.classifySearchExit(false, 17_999, 18_000),
             "仍有待处理节点且未达到预算时不能误报 UNREACHABLE");
+        checkRouteSearchFailureReceipts();
 
         check(SmartPlannerHandlers.legacySuccessStatus("PREVIEW"), "PREVIEW 应兼容返回 true");
         check(SmartPlannerHandlers.legacySuccessStatus("QUEUED"), "QUEUED 应兼容返回 true");
@@ -593,6 +606,108 @@ public final class SmartPlannerHandlersSelfCheck {
         Jval response = dispatcher.dispatch(Jval.valueOf(1), method, params);
         if (!response.getBool("ok", false)) throw new IllegalStateException(method + " 调用失败 " + response.get("error"));
         return response.get("result");
+    }
+
+    private void checkRouteSearchFailureReceipts() {
+        var previousApp = Core.app;
+        var previousContent = Vars.content;
+        var previousState = Vars.state;
+        var previousWorld = Vars.world;
+        boolean previousHeadless = Vars.headless;
+        var previousAir = Blocks.air;
+        try {
+            Core.app = new MockApplication() {
+                @Override
+                public void post(Runnable task) {
+                    task.run();
+                }
+            };
+            Vars.content = new ContentLoader();
+            Vars.state = new GameState();
+            Vars.state.rules.borderDarkness = false;
+            Vars.state.set(GameState.State.playing);
+            Vars.world = new World();
+            Vars.headless = true;
+            Blocks.air = new AirBlock("air");
+            Floor ground = new Floor("selfcheck-ground");
+            Block wall = new StaticWall("selfcheck-wall");
+            Conveyor belt = new Conveyor("conveyor");
+            belt.buildVisibility = BuildVisibility.shown;
+            BridgeDispatcher dispatcher = new BridgeDispatcher(false, 1_000);
+            SmartPlannerHandlers.registerAll(dispatcher);
+
+            int goalX = populateRouteSearchCorridor(6, ground, wall);
+            checkRouteSearchFailure(dispatcher, 1, goalX, "UNREACHABLE", 12, true);
+            checkRouteSearchFailure(dispatcher, -1, goalX, "INVALID_ENDPOINT", 0, false);
+
+            goalX = populateRouteSearchCorridor(9_000, ground, wall);
+            checkRouteSearchFailure(dispatcher, 1, goalX, "UNREACHABLE", 18_000, true);
+
+            goalX = populateRouteSearchCorridor(9_001, ground, wall);
+            checkRouteSearchFailure(dispatcher, 1, goalX, "BUDGET_EXHAUSTED", 18_000, false);
+        } finally {
+            Blocks.air = previousAir;
+            Vars.headless = previousHeadless;
+            Vars.world = previousWorld;
+            Vars.state = previousState;
+            Vars.content = previousContent;
+            Core.app = previousApp;
+        }
+    }
+
+    private static int populateRouteSearchCorridor(int reachableTiles, Floor ground, Block wall) {
+        // 单格宽走廊逐排折返，相邻排只在末端相接。起点在走廊内部，N 个可达格产生 2N 个搜索节点。
+        int rowLength = 120;
+        int stepsPerRow = rowLength + 1;
+        int rows = (reachableTiles + stepsPerRow - 1) / stepsPerRow;
+        int goalX = rowLength + 1;
+        Tiles tiles = Vars.world.resize(goalX + 1, 2 * rows);
+        for (int y = 0; y < tiles.height; y++) {
+            for (int x = 0; x < tiles.width; x++) {
+                tiles.set(x, y, new Tile(x, y, ground, Blocks.air, wall));
+            }
+        }
+        for (int step = 0; step < reachableTiles; step++) {
+            int row = step / stepsPerRow;
+            int offset = step % stepsPerRow;
+            int column = Math.min(offset, rowLength - 1);
+            int x = row % 2 == 0 ? column : rowLength - 1 - column;
+            int y = 2 * row + (offset == rowLength ? 1 : 0);
+            tiles.set(x, y, new Tile(x, y, ground, Blocks.air, Blocks.air));
+        }
+        // 目标留在隔墙另一侧，坐标有效。
+        tiles.set(goalX, 0, new Tile(goalX, 0, ground, Blocks.air, Blocks.air));
+        return goalX;
+    }
+
+    private void checkRouteSearchFailure(
+        BridgeDispatcher dispatcher, int startX, int goalX, String reason, int expanded, boolean exhausted
+    ) {
+        Jval params = JsonUtil.obj();
+        params.put("x1", startX);
+        params.put("y1", 0);
+        params.put("x2", goalX);
+        params.put("y2", 0);
+        params.put("allowJunction", false);
+        params.put("dryRun", true);
+
+        Jval response = dispatcher.dispatch(Jval.valueOf(1), "route_conveyor", params);
+        Jval envelope = JsonUtil.parse(JsonUtil.stringifyCompact(response));
+        check(envelope.getBool("ok", false), "route_conveyor 调用失败：" + envelope);
+        Jval result = envelope.get("result");
+        String scenario = reason + " / expandedNodes=" + expanded;
+        check("FAILED".equals(result.getString("status")) && reason.equals(result.getString("reason"))
+                && !result.getBool("routed", true) && !result.getBool("ok", true),
+            scenario + " 必须保留原有失败状态和兼容字段：" + result);
+        check(result.has("expandedNodes") && result.get("expandedNodes").isNumber()
+                && result.get("expandedNodes").asDouble() == expanded,
+            scenario + " 必须返回实际扩展节点数：" + result);
+        check(result.has("maxExpandedNodes") && result.get("maxExpandedNodes").isNumber()
+                && result.get("maxExpandedNodes").asDouble() == 18_000,
+            scenario + " 必须返回数值 maxExpandedNodes=18000：" + result);
+        check(result.has("searchSpaceExhausted") && result.get("searchSpaceExhausted").isBoolean()
+                && result.get("searchSpaceExhausted").asBool() == exhausted,
+            scenario + " 必须返回布尔 searchSpaceExhausted=" + exhausted + "：" + result);
     }
 
     private Map<Integer, List<Integer>> lineGraph(int size) {
