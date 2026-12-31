@@ -40,7 +40,7 @@ public final class FactoryStatusReader {
             // 使用 TeamData.buildings 而非 Groups.build：避免空闲休眠建筑从 Groups.build 移除导致漏计。
             IntSet seenIds = new IntSet();
             for (Team team : Team.all) {
-                Teams.TeamData teamData = Vars.state.teams.get(team);
+                Teams.TeamData teamData = Vars.state.teams.getOrNull(team);
                 if (teamData == null || teamData.buildings == null) continue;
                 for (Building building : teamData.buildings) {
                     if (building == null || !seenIds.add(building.id)) continue;
@@ -118,7 +118,7 @@ public final class FactoryStatusReader {
         result.put("y", building.tileY());
         result.put("factoryKind", factoryKind(building));
 
-        StateResult state = classify(building);
+        StateResult state = classify(building, null, null);
         result.put("state", state.state);
         result.put("stateReason", state.reason);
         result.put("enabled", building.enabled);
@@ -155,7 +155,34 @@ public final class FactoryStatusReader {
         return result;
     }
 
-    private static StateResult classify(Building building) {
+    /** 产线要求运行判定和必需消费证据同时成立。全图状态仍沿用原有分类顺序。 */
+    record Operation(String state, boolean inputsKnown, boolean inputsSatisfied,
+                     boolean powerRequired, boolean powerKnown, boolean powerSatisfied) {}
+
+    static Operation operation(Building building) {
+        InputResult input = checkRequiredInputs(building);
+        PowerResult power = checkRequiredPower(building);
+        StateResult state = classify(building, input, power);
+        Consume[] consumers = building.block.consumers;
+        Consume[] required = building.block.nonOptionalConsumers;
+        boolean known = consumers != null && required != null;
+        if (known) {
+            for (Consume consumer : consumers) if (consumer == null) known = false;
+            for (Consume need : required) {
+                boolean found = false;
+                for (Consume consumer : consumers) if (consumer == need) found = true;
+                if (!found || need == null || need.optional) known = false;
+            }
+        }
+        boolean needsPower = building.block.consPower != null || power != PowerResult.NONE
+            || building.block.hasPower && building.block.consumesPower;
+        boolean inputsKnown = known && input.known;
+        boolean powerKnown = known && power != PowerResult.UNKNOWN && (!needsPower || power != PowerResult.NONE);
+        return new Operation(state.state, inputsKnown, inputsKnown && !input.missing, needsPower, powerKnown,
+            powerKnown && power != PowerResult.STARVED);
+    }
+
+    private static StateResult classify(Building building, InputResult input, PowerResult power) {
         if (!building.enabled) return new StateResult("DISABLED", "建筑已禁用");
 
         boolean crafter = building instanceof GenericCrafter.GenericCrafterBuild
@@ -175,10 +202,10 @@ public final class FactoryStatusReader {
             if (drillBuild.dominantItem == null) return new StateResult("IDLE", "钻头当前没有可开采矿物");
         }
 
-        InputResult input = checkRequiredInputs(building);
+        if (input == null) input = checkRequiredInputs(building);
         if (input.missing) return new StateResult("MISSING_INPUT", "至少一种必需输入消费当前未满足");
 
-        PowerResult power = checkRequiredPower(building);
+        if (power == null) power = checkRequiredPower(building);
         if (power == PowerResult.STARVED) return new StateResult("POWER_STARVED", "必需电力消费的满足率低于 1");
 
         if (Float.isFinite(building.efficiency) && building.efficiency > EPSILON) {
@@ -286,20 +313,114 @@ public final class FactoryStatusReader {
                 "item 使用 per-craft：每次产出量×60/craftTimeTicks；liquid 使用 per-tick：每 tick 产出量×60；效率估计再乘当前引擎 efficiency，不代表实测产出。");
         }
 
-        if (building instanceof Drill.DrillBuild drill && building.block instanceof Drill) {
+        if (building instanceof Drill.DrillBuild drill && building.block instanceof Drill block) {
             Jval rates = JsonUtil.arr();
             if (drill.dominantItem != null) {
+                ItemRate rate = drillRate(drill);
                 Jval row = JsonUtil.obj();
                 row.put("resourceType", "item");
                 row.put("resource", drill.dominantItem.name);
-                row.put("theoreticalPerSecond", Jval.NULL);
-                row.put("efficiencyEstimatedPerSecond", Jval.NULL);
+                row.put("outputRateBasis", "dominant_ore");
+                row.put("dominantItems", drill.dominantItems);
+                putNullableFloat(row, "drillTimeTicks", block.getDrillTime(drill.dominantItem));
+                putNullableFloat(row, "timeScale", drill.timeScale());
+                row.put("theoreticalPerSecond", rate == null ? Jval.NULL : Jval.valueOf(rate.theoretical()));
+                row.put("efficiencyEstimatedPerSecond", rate == null ? Jval.NULL : Jval.valueOf(rate.estimated()));
                 rates.add(row);
             }
-            return new RateResult(rates, "钻头速率依赖矿区分布与运行修正，本读取器无法从单个建筑字段精确推导，故保留 null。");
+            return new RateResult(rates, "普通钻头干采额定值为主导矿格数×60/getDrillTime；估算再乘实际效率、液体倍率、预热与时间倍率。非标准钻头或缺失依据时不可用。");
         }
 
         return new RateResult(null, null);
+    }
+
+    /** 每 60 个模拟 tick 的速率。缺矿、非标准更新逻辑或无效字段均不能用零补齐。 */
+    record ItemRate(double theoretical, double estimated) {}
+
+    record Coverage(int factories, int resolved, int drills, int resolvedDrills, int firstUnresolvedId) {
+        boolean complete() { return factories == resolved; }
+
+        void writeTo(Jval value) {
+            value.put("worldFactoryCount", factories);
+            value.put("resolvedFactoryCount", resolved);
+            value.put("worldDrillCount", drills);
+            value.put("resolvedDrillCount", resolvedDrills);
+            value.put("completeCoverage", complete());
+            if (!complete()) value.put("firstUnresolvedId", firstUnresolvedId);
+        }
+    }
+
+    /** 逐帧检查硅线所需的全图覆盖，不构建整张地图的工厂明细 JSON；超限即拒绝截断。 */
+    static Coverage coverage(int limit) {
+        int remaining = limit, factories = 0, resolved = 0, drills = 0, resolvedDrills = 0;
+        int firstUnresolved = -1;
+        for (Team team : Team.all) {
+            Teams.TeamData data = Vars.state.teams.getOrNull(team);
+            if (data == null) continue;
+            remaining -= data.buildings.size;
+            if (remaining < 0) return null;
+            for (Building building : data.buildings) {
+                if (building == null || building.block == null || building.team != team) return null;
+                if (!isFactory(building)) continue;
+                factories++;
+                boolean known;
+                if (building instanceof Drill.DrillBuild drill) {
+                    drills++;
+                    known = drillRate(drill) != null;
+                    if (known) resolvedDrills++;
+                } else if (building instanceof GenericCrafter.GenericCrafterBuild build
+                    && building.block instanceof GenericCrafter block && block.outputItems != null
+                    && block.outputItems.length == 1 && block.outputLiquids == null) {
+                    known = crafterRate(build, block.outputItems[0]) != null;
+                } else known = hasKnownRates(building);
+                if (known) resolved++;
+                else if (firstUnresolved == -1) firstUnresolved = building.id;
+            }
+        }
+        return new Coverage(factories, resolved, drills, resolvedDrills, firstUnresolved);
+    }
+
+    private static boolean hasKnownRates(Building building) {
+        Jval rates = readOutputRates(building).rates;
+        if (rates == null || !rates.isArray() || rates.asArray().size == 0) return false;
+        for (Jval rate : rates.asArray()) {
+            if (!rate.get("theoreticalPerSecond").isNumber() || !rate.get("efficiencyEstimatedPerSecond").isNumber()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static ItemRate drillRate(Drill.DrillBuild drill) {
+        if (drill.getClass() != Drill.DrillBuild.class || !(drill.block instanceof Drill block)
+            || drill.dominantItem == null || drill.dominantItems <= 0
+            || drill.dominantItems > block.size * block.size || drill.items == null
+            || !validFactor(drill.efficiency) || !validFactor(drill.optionalEfficiency)
+            || !validFactor(drill.warmup) || !validFactor(drill.timeScale())
+            || !validFactor(block.liquidBoostIntensity)) return null;
+        float ticks = block.getDrillTime(drill.dominantItem);
+        if (!Float.isFinite(ticks) || ticks <= 0f) return null;
+        double theoretical = 60d * drill.dominantItems / ticks;
+        // v160.9 的 lastDrillSpeed 使用更新前的 warmup；进度增量使用本帧更新后的值。
+        double boost = 1d + (block.liquidBoostIntensity - 1d) * drill.optionalEfficiency;
+        double estimated = drill.shouldConsume()
+            ? theoretical * drill.efficiency * boost * drill.warmup * drill.timeScale() : 0d;
+        return Double.isFinite(estimated) && estimated >= 0d ? new ItemRate(theoretical, estimated) : null;
+    }
+
+    static ItemRate crafterRate(GenericCrafter.GenericCrafterBuild build, ItemStack output) {
+        if (!(build.block instanceof GenericCrafter block) || output == null || output.item == null
+            || output.amount <= 0 || !Float.isFinite(block.craftTime) || block.craftTime <= 0f
+            || !validFactor(build.efficiency) || !validFactor(build.timeScale())) return null;
+        float amount = build.scaleOutput(output.amount);
+        if (!Float.isFinite(amount) || amount <= 0f) return null;
+        double theoretical = 60d * amount / block.craftTime;
+        double estimated = build.enabled ? theoretical * build.efficiency * build.timeScale() : 0d;
+        return new ItemRate(theoretical, estimated);
+    }
+
+    private static boolean validFactor(float value) {
+        return Float.isFinite(value) && value >= 0f;
     }
 
     private static void addOutputRate(
@@ -316,7 +437,7 @@ public final class FactoryStatusReader {
         row.put("resource", resource);
         row.put("outputRateBasis", basis.label);
         putNullableFloat(row, basis == RateBasis.PER_CRAFT ? "amountPerCraft" : "amountPerTick", outputAmount);
-        boolean validAmount = Float.isFinite(outputAmount);
+        boolean validAmount = Float.isFinite(outputAmount) && outputAmount > 0f;
         boolean validCraftTime = basis == RateBasis.PER_TICK || (Float.isFinite(craftTime) && craftTime > 0f);
         if (!validCraftTime || !validAmount) {
             row.put("theoreticalPerSecond", Jval.NULL);
