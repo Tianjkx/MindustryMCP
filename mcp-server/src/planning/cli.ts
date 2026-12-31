@@ -12,6 +12,7 @@ import {
   STRATEGY_REGISTRATION_ORDER,
 } from "./solver.js";
 import type { BenchmarkLayerId, PlannerStrategy, SchedulingMode } from "./solver.js";
+import type { IndustrialAction, IndustrialOptions } from "./industrialExecution.js";
 
 export interface PlannerCliSuccess {
   ok: true;
@@ -115,9 +116,59 @@ function validateJsonRoundTrip(value: unknown): unknown {
   return roundTripped;
 }
 
-/** 读取本地固定 fixture，执行一次求解或三层公平基准，并返回可往返 JSON。 */
-export async function runPlannerCli(argv: readonly string[], cwd = process.cwd()): Promise<PlannerCliResult> {
+// 工业模式独立解析。fixture 里即使有 live/confirm 字段，也绝不能替代命令行显式授权。
+const industrialFlags: Record<IndustrialAction, string[]> = {
+  thresholds: [], preview: ["--live"], confirm: ["--live", "--confirm"],
+  execute: ["--live", "--confirm", "--segment"], status: ["--live"],
+  "start-meter": ["--live", "--window-mode"], "get-meter": ["--live", "--window-mode", "--meter-id"],
+  "stop-meter": ["--live", "--window-mode", "--meter-id"], "verify-meter": ["--window-mode", "--meter-id"],
+};
+
+async function industrial(argv: readonly string[], cwd: string) {
+  const flags = new Map<string, string>();
+  const invalid = (): never => { throw new PlannerInputError("INVALID_ARGUMENT", "工业子命令参数无效或重复。", "--industrial"); };
+  for (let i = 0; i < argv.length; i++) {
+    const key = argv[i];
+    if (flags.has(key)) invalid();
+    const value = key === "--live" ? "true" : argv[++i];
+    if (!value || value.startsWith("--")) invalid();
+    flags.set(key, value);
+  }
+  const action = flags.get("--industrial") as IndustrialAction;
+  const file = flags.get("--fixture");
+  if (!file || !Object.hasOwn(industrialFlags, action)) return invalid();
+  const allowed = ["--industrial", "--fixture", ...industrialFlags[action]];
+  for (const key of flags.keys()) if (!allowed.includes(key)) invalid();
+  const segment = flags.get("--segment"), windowMode = flags.get("--window-mode");
+  if (segment !== undefined && !/^(0|[1-9]\d{0,2})$/.test(segment)) invalid();
+  if (windowMode !== undefined && windowMode !== "exact" && windowMode !== "frame") return invalid();
+  const options: IndustrialOptions = {
+    live: flags.has("--live"), confirmationDigest: flags.get("--confirm"),
+    segment: segment === undefined ? undefined : Number(segment), windowMode, meterId: flags.get("--meter-id"),
+  };
+  let input: unknown;
   try {
+    let raw = "";
+    if (file === "-") {
+      process.stdin.setEncoding("utf8");
+      for await (const chunk of process.stdin) raw += chunk;
+    } else raw = await readFile(resolve(cwd, file), "utf8");
+    input = JSON.parse(raw.replace(/^\uFEFF/, ""));
+  } catch {
+    throw new PlannerInputError("INVALID_JSON", "无法读取工业任务 JSON。", "--fixture");
+  }
+  const { runIndustrialAction } = await import("./industrialExecution.js");
+  return runIndustrialAction(action, input, options);
+}
+
+/** 读取本地固定 fixture，执行一次求解、三层公平基准或独立工业子命令。 */
+export async function runPlannerCli(argv: readonly string[], cwd = process.cwd()): Promise<PlannerCliResult> {
+  const industrialMode = argv.includes("--industrial");
+  try {
+    if (industrialMode) {
+      const result = JSON.parse(JSON.stringify(await industrial(argv, cwd)));
+      return { exitCode: 0, output: { ok: true, result } };
+    }
     const args = parseArgs(argv);
     const fixtureFile = resolve(cwd, args.fixturePath);
     const raw = await readFile(fixtureFile, "utf8");
@@ -147,6 +198,7 @@ export async function runPlannerCli(argv: readonly string[], cwd = process.cwd()
   } catch (error) {
     const failure = error instanceof PlannerInputError
       ? { code: error.code, message: error.message, path: error.path }
+      : industrialMode ? { code: "INVALID_INDUSTRIAL_INPUT", message: "工业请求失败，请核查输入与会话证据。", path: "--industrial" }
       : { code: "INVALID_INPUT", message: error instanceof Error ? error.message : String(error), path: "$" };
     return { exitCode: 2, output: { ok: false, error: failure } };
   }
