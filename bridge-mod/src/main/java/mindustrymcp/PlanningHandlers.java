@@ -46,6 +46,10 @@ public final class PlanningHandlers {
         dispatcher.register("l2_planning.evaluate_drill_grid", params -> evaluateDrillGrid(dispatcher, params));
         dispatcher.register("l2_planning.analyze_route_grid", params -> analyzeRouteGrid(dispatcher, params));
         dispatcher.register("l2_planning.check_placements", params -> checkPlacements(dispatcher, params));
+        // 工业快照与预检共用同一套只读探针。不得在主线程嵌套 dispatch 等待自身。
+        IndustrialPlanningSnapshot industrial = new IndustrialPlanningSnapshot();
+        dispatcher.register("l2_planning.get_industrial_snapshot", params -> industrial.capture(dispatcher, params));
+        dispatcher.register("l2_planning.check_industrial_placements", params -> industrial.check(dispatcher, params));
     }
 
     record TilePos(int x, int y) implements Comparable<TilePos> {
@@ -143,7 +147,7 @@ public final class PlanningHandlers {
         }
     }
 
-    private static Jval getSnapshot(BridgeDispatcher dispatcher, Jval params) {
+    static Jval getSnapshot(BridgeDispatcher dispatcher, Jval params) {
         BridgeDispatcher.SessionSnapshot session = currentSession(dispatcher);
         if (!hasWorld(session)) return noWorldResponse(session);
         Capture capture = capture(params, session);
@@ -856,7 +860,7 @@ public final class PlanningHandlers {
         return result;
     }
 
-    private static Jval coordinate(int x, int y) {
+    static Jval coordinate(int x, int y) {
         Jval result = JsonUtil.obj();
         result.put("x", x);
         result.put("y", y);
@@ -954,7 +958,7 @@ public final class PlanningHandlers {
         }
     }
 
-    private static Jval stringArray(List<String> values) {
+    static Jval stringArray(List<String> values) {
         Jval array = JsonUtil.arr();
         for (String value : values) array.add(value);
         return array;
