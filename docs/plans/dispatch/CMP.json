@@ -1004,7 +1004,7 @@
         {
           "cardId": "CMP-06-01",
           "title": "原料整矿目标、矿簇归属与独立排名",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-mining-expansion-plan.md",
           "dependsOn": [
             "CMP-05-02"
@@ -1036,8 +1036,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-06-01 原料整矿目标、矿簇归属与独立排名",
+            "worktree": "t3-cmp-06-01-mining-obj-8d8be88405476dd2",
+            "branch": "t3/cmp-06-01-mining-objectives"
+          },
+          "startedAt": "2026-12-31T11:15:48.729470Z",
           "evidence": null,
           "blocker": null
         },
