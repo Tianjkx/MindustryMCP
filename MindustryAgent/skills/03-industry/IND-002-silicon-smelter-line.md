@@ -42,12 +42,22 @@ updated_at: "2026-12-30"
 6. **电网验收**：通过 `power-node` 接通实际电源；`inspect_power_network` 确认硅炉与电源同一连通组件且产电充足；`get_factories` 的 `powerStatus >= 0.9`。
 7. **运行态验收**：`BuildPlan` 清空后联合检查 `inspect_logistics`、`get_factories`、`get_buildings(includeItems=true)`、`get_production_stats`；理论产率不得写成 `measuredOutput`。
 
+## 隔离实测门禁
+
+1. **隔离启动静音**：启动前将隔离 `settings.bin` 的 `musicvol`、`sfxvol`、`ambientvol` 写为整数 `0`，从最终落盘文件读回并核对整数类型和值；`0.0` 不合格，且 `backgroundpause=false`。
+2. **自定义地图准入**：自定义 `survival` 地图以 `can_place.canPlace`、`hasResources` 和真实库存判断准入；`get_tech_tree` 的战役解锁状态仅供参考，不能单独判定不可建。`CANNOT_PLACE_ON_TERRAIN` 等地形拒绝单独记录。
+3. **建前供需**：放置硅炉或批量蓝图前，按每台钻机实际覆盖矿格分别汇总有效 `coal/s` 与 `sand/s`，并逐料对照每台硅炉 `coal 1.4925/s`、`sand 2.9851/s` 的理论需求；任何一料供给不足都阻断目标产能，先增矿、减产或换点。
+4. **钻机出口证伪**：`reservedOutput` 只是规划通道提示，不代表引擎真实出料口；逐台核实真实出口侧/朝向、相邻带格的 `can_place` 与实体预检、到接收端的路径，未证实者不计入可交付供给。
+5. **异步施工验收**：`batch_actions` 返回 `QUEUED` 或操作表仍为 `RUNNING` 时，不得判成功或开始采样。逐坐标读回目标方块、阵营和朝向，并确认机甲 `BuildPlan` 数量为 `0`。
+6. **物流基线与战损分离**：开测前保存 `inspect_logistics` 全图基线、测试线坐标和建筑 ID；按 `code + 坐标/建筑 ID` 对照，只将测试线范围内新增问题记为本线问题，并与地图既有问题、敌波战损分开记录；另记波次、核心 HP 和建筑变化。
+7. **采样窗口连续性**：每窗记录真实整数 `startGameTick`、`endGameTick`；只有 `startGameTick === previousEndTick` 才称连续窗口，有间隔则逐段标注，不得拼作连续。若做桥容量标定，窗口链必须严格无缝且每窗恰为 `600` 整数 tick。
+
 ## 验收标准
 
 - `silicon-smelter` 建成且处于 `RUNNING`，`powerStatus >= 0.9`。
 - `coal` / `sand` 输入带各自只出现指定物料；`mixedItemFlowCount == 0`、`missingInputCount == 0`。
 - `BELT_DEAD_END`、`BELT_HEAD_ON`、`DRILL_NO_OUTPUT` 与输出满仓均为 `0`。
-- 预热 `1200 tick` 后，连续 3 段各 `1800 tick` 窗口中效率估算率 `>=` 理论硅产率 `90%`，每段核心 `silicon` 净增 `>= 36` 件（期间不建造、取用或转移 `silicon`）。
+- 预热 `1200 tick` 后记录 3 个各 `1800 tick` 的窗口及真实整数 `startGameTick/endGameTick`；各窗按效率估算率 `>=` 理论硅产率 `90%`、核心 `silicon` 净增 `>= 36` 件逐窗核对（期间不建造、取用或转移 `silicon`）。仅当每窗首尾严格相接时才称连续 3 段，有间隔须逐段报告、不得拼称连续。
 - 记录地图、版本、矿格覆盖、坐标、实物流向、电网与生产统计；任何字段 `unavailable` 不得判通过。
 
 ## 常见错误

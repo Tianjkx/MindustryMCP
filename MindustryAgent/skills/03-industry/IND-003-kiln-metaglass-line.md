@@ -41,11 +41,21 @@ updated_at: "2026-12-30"
 5. **产品出口单向**：从 `kiln` 不同侧用 `conveyor` 将 `metaglass` 送入核心入口；严禁 `router` 直贴产品出口。使用 `inspect_logistics` 与建筑物料快照排除断头、对顶与阻塞。
 6. **窗口验收**：`BuildPlan` 清空后检查 `kiln` 状态、`efficiency`、`powerStatus`、输入物料、输出缓冲和核心净增；严格区分理论率、效率估算率与实际库存变化。
 
+## 隔离实测门禁
+
+1. **隔离启动静音**：启动前将隔离 `settings.bin` 的 `musicvol`、`sfxvol`、`ambientvol` 写为整数 `0`，从最终落盘文件读回并核对整数类型和值；`0.0` 不合格，且 `backgroundpause=false`。
+2. **自定义地图准入**：自定义 `survival` 地图以 `can_place.canPlace`、`hasResources` 和真实库存判断准入；`get_tech_tree` 的战役解锁状态仅供参考，不能单独判定不可建。`CANNOT_PLACE_ON_TERRAIN` 等地形拒绝单独记录。
+3. **建前供需**：放置窑炉或批量蓝图前，按每台钻机实际覆盖矿格分别汇总有效 `lead/s` 与 `sand/s`，逐料对照每台窑炉 `lead 2/s`、`sand 2/s` 的理论需求；任何一料供给不足都阻断目标产能，先增矿、减产或换点。
+4. **钻机出口证伪**：`reservedOutput` 只是规划通道提示，不代表引擎真实出料口；逐台核实真实出口侧/朝向、相邻带格的 `can_place` 与实体预检、到接收端的路径，未证实者不计入可交付供给。
+5. **异步施工验收**：`batch_actions` 返回 `QUEUED` 或操作表仍为 `RUNNING` 时，不得判成功或开始采样。逐坐标读回目标方块、阵营和朝向，并确认机甲 `BuildPlan` 数量为 `0`。
+6. **物流基线与战损分离**：开测前保存 `inspect_logistics` 全图基线、测试线坐标和建筑 ID；按 `code + 坐标/建筑 ID` 对照，只将测试线范围内新增问题记为本线问题，并与地图既有问题、敌波战损分开记录；另记波次、核心 HP 和建筑变化。
+7. **采样窗口连续性**：每窗记录真实整数 `startGameTick`、`endGameTick`；只有 `startGameTick === previousEndTick` 才称连续窗口，有间隔则逐段标注，不得拼作连续。若做桥容量标定，窗口链必须严格无缝且每窗恰为 `600` 整数 tick。
+
 ## 验收标准
 
 - `kiln` 为 `RUNNING`、`powerStatus >= 0.9`，`lead` 与 `sand` 均有持续供给。
 - `inspect_logistics.scanComplete=true`、`truncated=false`；`mixedItemFlowCount`、`missingInputCount`、`blockedOutputCount`、`deadEndBeltCount` 均为 `0`。
-- 预热 `1200 tick` 后，连续 3 段各 `1800 tick` 窗口中效率估算率 `>= 1.8 metaglass/s`，每段核心 `metaglass` 净增 `>= 48` 件（期间不建造、不消耗、不转移 `metaglass`）。
+- 预热 `1200 tick` 后记录 3 个各 `1800 tick` 的窗口及真实整数 `startGameTick/endGameTick`；各窗按效率估算率 `>= 1.8 metaglass/s`、核心 `metaglass` 净增 `>= 48` 件逐窗核对（期间不建造、不消耗、不转移 `metaglass`）。仅当每窗首尾严格相接时才称连续 3 段，有间隔须逐段报告、不得拼称连续。
 - 记录版本、坐标、带向、矿格覆盖、生产窗口与电力数据；状态 `UNKNOWN`、输出率 `unavailable` 或覆盖不全时不得判通过。
 
 ## 常见错误
