@@ -513,7 +513,7 @@
         {
           "cardId": "BRG-05-01",
           "title": "远矿冻结采样与整组原生预检",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-mining-expansion-plan.md",
           "dependsOn": [
             "CMP-05-02",
@@ -586,8 +586,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BRG-05-01 远矿冻结采样与整组原生预检",
+            "worktree": "t3-brg-05-01-mining-sna-ddf9c9154fb082c0",
+            "branch": "t3/brg-05-01-mining-snapshot"
+          },
+          "startedAt": "2026-12-31T11:15:55.351718Z",
           "evidence": null,
           "blocker": null
         }

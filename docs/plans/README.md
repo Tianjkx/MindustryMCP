@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 64
+ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 64
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 4 · BLOCKED_BY_WRI: 0 · READY: 1
 | BRG | BRG-02-01 | L2 一致快照与格网求值内部桥接（只读） | DONE |  |
 | BRG | BRG-03-01 | L2 候选原生预检、B2 节流与 BuildPlan 入队桥接 | DONE |  |
 | BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | DONE |  |
-| BRG | BRG-05-01 | 远矿冻结采样与整组原生预检 | READY |  |
+| BRG | BRG-05-01 | 远矿冻结采样与整组原生预检 | ACTIVE | t3/brg-05-01-mining-snapshot |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |
