@@ -496,10 +496,19 @@
       "pkgId": "BRG-05",
       "subsetId": "BRG-SESSION",
       "planDoc": "docs/plans/draft/l2-mining-expansion-plan.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/l2-mining-expansion-gate2.md",
       "goal": "采矿扩展 · 远矿冻结采样与整组原生预检",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "e1c836aeeecfcb4512bebb3c6fee92055f4067bf:docs/plans/l2-mining-expansion-gate2.md#brg-05",
+        "approvedPlanBlob": "012f93c37ec244ae0cc69af86bc470f07e75bc45",
+        "approvals": [
+          {
+            "cardId": "BRG-05-01",
+            "writeSetDigest": "ee0b0aee4a020893d29aef09b21c7e5a72aaf3f62ed93f0021e48279451b6457"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BRG-05-01",

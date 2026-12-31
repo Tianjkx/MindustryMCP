@@ -334,10 +334,19 @@
       "pkgId": "OBS-03",
       "subsetId": "OBS-RUNTIME",
       "planDoc": "docs/plans/draft/l2-mining-expansion-plan.md",
-      "reviewDoc": null,
+      "reviewDoc": "docs/plans/l2-mining-expansion-gate2.md",
       "goal": "采矿扩展 · 出矿终点逐实体核验与满仓边界",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "e1c836aeeecfcb4512bebb3c6fee92055f4067bf:docs/plans/l2-mining-expansion-gate2.md#obs-03",
+        "approvedPlanBlob": "012f93c37ec244ae0cc69af86bc470f07e75bc45",
+        "approvals": [
+          {
+            "cardId": "OBS-03-01",
+            "writeSetDigest": "1e3955c56732bf32db4cd066326335e01f18e0c3690b0aa75a28fccff8368a45"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "OBS-03-01",
