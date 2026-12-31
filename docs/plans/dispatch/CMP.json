@@ -864,7 +864,7 @@
         {
           "cardId": "CMP-05-02",
           "title": "多策略采矿与工厂真实入料口寻路",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "BRG-04-01"
@@ -901,13 +901,45 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-CMP-05-02 多策略采矿与工厂真实入料口寻路",
-            "worktree": "t3-cmp-05-02-industrial-342a877a429e709a",
-            "branch": "t3/cmp-05-02-industrial-routes"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "ebbd96ace7887c8e6d3842b4672ccd49d24438fa",
+            "commits": [
+              "0c86319885517816907ee03c1269f45d0f5f4cf0"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run typecheck",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server test (188/188)",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test mcp-server/test/industrialRoutes.test.mjs (28/28)",
+                "ref": "integration-tree"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test planning-core/test/rateSpec.test.mjs (4/4)",
+                "ref": "integration-tree"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-four-pilots-plan.md",
+              "docs/plans/l2-four-pilots-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T10:01:10.937080Z",
-          "evidence": null,
           "blocker": null
         },
         {
