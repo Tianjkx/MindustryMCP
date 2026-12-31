@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "copper",
+  "version": "1.0",
+  "source": "mcp-server/test/industrialRoutes.test.mjs · 双钻共用主干，合成地图将第二台钻北移一格，留出独立回核支线",
+  "product": "item:copper",
+  "instructions": "手改副本默认 shared，两钻各供 3，主干容量 4。将 parameters.targetRate.numerator 从 4 改为 5，或将 parameters.preset 改为 independent。单位为件/游戏秒。",
+  "manual": { "preset": "shared", "targetRate": { "numerator": 4, "denominator": 1, "unit": "item/s" } },
+  "sites": [
+    { "id": "west", "block": "mechanical-drill", "item": "item:copper", "x": 9, "y": 6, "outlet": [11, 6], "baseTicks": 35, "nativeDrillTicks": 40 },
+    { "id": "north", "block": "pneumatic-drill", "item": "item:copper", "x": 12, "y": 10, "outlet": [12, 9], "baseTicks": 35, "nativeDrillTicks": 40 }
+  ],
+  "profiles": [
+    { "block": "conveyor", "basis": "conveyor-displayedSpeed", "itemsPerSec": 4, "evidenceRef": "synthetic/conveyor/4" }
+  ],
+  "recipes": [],
+  "routes": [
+    { "demandId": "copper-core", "lanes": [
+      { "drill": "west", "belts": [[11,6,0], [12,6,0], [13,6,0], [14,6,0]] }
+    ] }
+  ],
+  "presets": {
+    "independent": { "extraLane": { "drill": "north", "belts": [[12,9,3], [12,8,0], [13,8,0], [14,8,0]] } },
+    "shared": { "extraLane": { "drill": "north", "belts": [[12,9,3], [12,8,3], [12,7,3]], "join": "belt-12-6" } }
+  },
+  "cases": {
+    "copper-positive": { "preset": "independent", "targetRate": { "numerator": 5, "denominator": 1, "unit": "item/s" } },
+    "copper-negative": { "preset": "shared", "targetRate": { "numerator": 5, "denominator": 1, "unit": "item/s" } }
+  }
+}

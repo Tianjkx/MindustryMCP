@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke",
+  "version": "1.0",
+  "config": { "seed": 0, "budget": 0, "mode": "fixed_candidate", "toolProfile": "computed", "unit": "item/s", "evaluation": "meet_target_balanced_v2" },
+  "cases": [
+    {
+      "id": "copper-positive", "template": "copper", "version": "1.0",
+      "expected": {
+        "product": "item:copper", "target": 5, "inputs": "met", "power": "not_applicable",
+        "delivery": "met", "powerIssues": [], "missing": [],
+        "routes": {
+          "copper-core": { "receiver": "core", "item": "item:copper", "required": 5, "supply": 6, "delivered": 6, "gap": 0, "status": "met", "copper": 14, "tiles": 16, "assigned": [3,3] }
+        }
+      }
+    },
+    {
+      "id": "copper-negative", "template": "copper", "version": "1.0",
+      "expected": {
+        "product": "item:copper", "target": 5, "inputs": "unmet", "power": "not_applicable",
+        "delivery": "unmet", "powerIssues": [], "missing": [],
+        "routes": {
+          "copper-core": { "receiver": "core", "item": "item:copper", "required": 5, "supply": 6, "delivered": 4, "gap": 1, "status": "unmet", "copper": 13, "tiles": 15, "assigned": [2,2] }
+        },
+        "limit": { "code": "SHARED_SEGMENT_CAPACITY_EXCEEDED", "x": 12, "y": 6, "intent": 6, "capacity": 4, "assigned": 4 }
+      }
+    },
+    {
+      "id": "silicon-positive", "template": "silicon", "version": "1.0",
+      "expected": {
+        "product": "item:silicon", "target": 1.2, "inputs": "met", "power": "met",
+        "delivery": "unknown", "powerIssues": [], "missing": [], "upstream": [0.5, 0.5],
+        "routes": {
+          "smelter-coal": { "receiver": "smelter", "item": "item:coal", "required": 1.5, "supply": 1.5, "delivered": 1.5, "gap": 0, "status": "met", "copper": 12, "tiles": 16, "assigned": [1.5] },
+          "smelter-sand": { "receiver": "smelter", "item": "item:sand", "required": 3, "supply": 3, "delivered": 3, "gap": 0, "status": "met", "copper": 12, "tiles": 12, "assigned": [3] },
+          "generator-1-coal": { "receiver": "generator-1", "item": "item:coal", "required": 0.5, "supply": 0.5, "delivered": 0.5, "gap": 0, "status": "met", "copper": 8, "tiles": 9, "assigned": [0.5] },
+          "generator-2-coal": { "receiver": "generator-2", "item": "item:coal", "required": 0.5, "supply": 0.5, "delivered": 0.5, "gap": 0, "status": "met", "copper": 8, "tiles": 9, "assigned": [0.5] }
+        },
+        "generators": {
+          "generator-1": { "requiredCoalPerSec": 0.5, "availableCoalPerSec": 0.5, "gap": 0, "stablePowerPerSec": 60 },
+          "generator-2": { "requiredCoalPerSec": 0.5, "availableCoalPerSec": 0.5, "gap": 0, "stablePowerPerSec": 60 }
+        }
+      }
+    },
+    {
+      "id": "silicon-negative", "template": "silicon", "version": "1.0",
+      "expected": {
+        "product": "item:silicon", "target": 1.2, "inputs": "unmet", "power": "unmet", "delivery": "unknown",
+        "powerIssues": [{ "code": "INSUFFICIENT_COAL", "subject": "generator-2-coal", "status": "unmet" }],
+        "missing": [], "upstream": [0.7, 0.3],
+        "routes": {
+          "smelter-coal": { "receiver": "smelter", "item": "item:coal", "required": 1.5, "supply": 1.5, "delivered": 1.5, "gap": 0, "status": "met", "copper": 12, "tiles": 16, "assigned": [1.5] },
+          "smelter-sand": { "receiver": "smelter", "item": "item:sand", "required": 3, "supply": 3, "delivered": 3, "gap": 0, "status": "met", "copper": 12, "tiles": 12, "assigned": [3] },
+          "generator-1-coal": { "receiver": "generator-1", "item": "item:coal", "required": 0.5, "supply": 0.7, "delivered": 0.5, "gap": 0, "status": "met", "copper": 8, "tiles": 9, "assigned": [0.5] },
+          "generator-2-coal": { "receiver": "generator-2", "item": "item:coal", "required": 0.5, "supply": 0.3, "delivered": 0.3, "gap": 0.2, "status": "unmet", "copper": 8, "tiles": 9, "assigned": [0.3] }
+        },
+        "generators": {
+          "generator-1": { "requiredCoalPerSec": 0.5, "availableCoalPerSec": 0.5, "gap": 0, "stablePowerPerSec": 60 },
+          "generator-2": { "requiredCoalPerSec": 0.5, "availableCoalPerSec": 0.3, "gap": 0.2, "stablePowerPerSec": 0 }
+        }
+      }
+    }
+  ]
+}

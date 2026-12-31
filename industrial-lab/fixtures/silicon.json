@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "id": "silicon",
+  "version": "1.0",
+  "source": "mcp-server/test/industrialRoutes.test.mjs 与 industrialPower.test.mjs · 煤沙分带、逐机供煤和独立电网的合成回包",
+  "product": "item:silicon",
+  "instructions": "将 parameters.preset 从 balanced 改为 uneven，即切换到另一套钻位事实。只填写 parameters.assumedUpstream 两个数字（件/游戏秒）仅作假设，不能替代钻位或线路。",
+  "sites": [
+    { "id": "furnace-coal", "block": "mechanical-drill", "item": "item:coal", "x": 1, "y": 11, "outlet": [3,11], "baseTicks": 75, "nativeDrillTicks": 80 },
+    { "id": "furnace-sand", "block": "pneumatic-drill", "item": "item:sand", "x": 12, "y": 5, "outlet": [12,7], "baseTicks": 35, "nativeDrillTicks": 40 },
+    { "id": "fuel-1", "block": "mechanical-drill", "item": "item:coal", "x": 1, "y": 3, "outlet": [3,3] },
+    { "id": "fuel-2", "block": "mechanical-drill", "item": "item:coal", "x": 1, "y": 7, "outlet": [3,7] }
+  ],
+  "presets": {
+    "balanced": {
+      "upstream": [0.5, 0.5],
+      "siteFacts": {
+        "fuel-1": { "baseTicks": 235, "nativeDrillTicks": 240 },
+        "fuel-2": { "baseTicks": 235, "nativeDrillTicks": 240 }
+      }
+    },
+    "uneven": {
+      "upstream": [0.7, 0.3],
+      "siteFacts": {
+        "fuel-1": { "baseTicks": 166.42857142857144, "nativeDrillTicks": 171.42857142857144 },
+        "fuel-2": { "baseTicks": 395, "nativeDrillTicks": 400 }
+      }
+    }
+  },
+  "profiles": [
+    { "block": "conveyor", "basis": "conveyor-displayedSpeed", "itemsPerSec": 4, "evidenceRef": "synthetic/conveyor/4" }
+  ],
+  "recipes": [
+    {
+      "id": "block:silicon-smelter/craft", "producer": "silicon-smelter", "producerClass": "GenericCrafter",
+      "conditions": [], "status": "verified",
+      "metadata": { "block": "silicon-smelter", "planetScope": "serpulo", "source": "recipe", "craftTimeTicks": "40" },
+      "craftTime": { "value": 40, "unit": "ticks", "basis": "perCraft" }, "craftTimeSeconds": 0.6666666666666666,
+      "inputs": [
+        { "resourceId": "item:coal", "type": "item", "value": 1, "unit": "item", "basis": "perCraft", "role": "recipe_input", "optional": false },
+        { "resourceId": "item:sand", "type": "item", "value": 2, "unit": "item", "basis": "perCraft", "role": "recipe_input", "optional": false },
+        { "resourceId": "power:electricity", "type": "power", "value": 30, "unit": "power/s", "basis": "perSecond", "role": "recipe_input", "optional": false }
+      ],
+      "outputs": [
+        { "resourceId": "item:silicon", "type": "item", "value": 1, "unit": "item", "basis": "perCraft", "role": null, "outputMode": "co_product", "optional": false }
+      ],
+      "buildCost": [
+        { "resourceId": "item:copper", "type": "item", "value": 3, "unit": "item", "basis": "perStructure", "role": "build_cost", "optional": false }
+      ]
+    },
+    {
+      "id": "block:combustion-generator/generate-power", "producer": "combustion-generator", "producerClass": "ConsumeGenerator",
+      "conditions": ["需煤"], "status": "conditional",
+      "metadata": { "block": "combustion-generator", "planetScope": "serpulo", "source": "consumeGenerator", "itemDurationTicks": "120" },
+      "craftTime": null, "craftTimeSeconds": null,
+      "inputs": [
+        { "resourceId": null, "type": "item", "value": null, "unit": "item", "basis": "perFuelCycle", "role": "fuel_or_ammo", "optional": false }
+      ],
+      "outputs": [
+        { "resourceId": "power:electricity", "type": "power", "value": 30, "unit": "power/s", "basis": "perSecond", "role": null, "outputMode": "co_product", "optional": false }
+      ],
+      "buildCost": [
+        { "resourceId": "item:copper", "type": "item", "value": 3, "unit": "item", "basis": "perStructure", "role": "build_cost", "optional": false }
+      ]
+    }
+  ],
+  "fuelEvidence": {
+    "consumed": 1, "itemDurationTicks": 120, "durationMultiplier": 1, "efficiencyMultiplier": 1,
+    "checks": [{ "consumer": "ConsumeItemFlammable", "filterItem": true, "matchesCoal": true, "consumed": 1 }]
+  },
+  "generatorRating": { "powerPerTick": 1, "coalPerCycle": 1 },
+  "power": {
+    "mode": "planned", "team": "sharded",
+    "grid": {
+      "team": "sharded", "sampledTick": 80, "scanComplete": true, "graphCount": 0,
+      "powerBlocks": [
+        { "block": "combustion-generator", "size": 1, "connectedPower": true, "insulated": false, "conductivePower": false, "consumesPower": false, "outputsPower": true, "coalEfficiency": 1, "node": null },
+        { "block": "silicon-smelter", "size": 2, "connectedPower": true, "insulated": false, "conductivePower": false, "consumesPower": true, "outputsPower": false, "powerUsagePerTick": 0.5, "node": null },
+        { "block": "power-node", "size": 1, "connectedPower": true, "insulated": false, "conductivePower": false, "consumesPower": false, "outputsPower": false,
+          "node": { "laserRange": 6, "maxNodes": 10, "sameBlockConnection": false, "autolink": true, "linksUsed": 0 } }
+      ],
+      "powerNetworks": [], "unconnectedPowerBuildings": [], "suspectedSplits": []
+    },
+    "placements": [
+      { "id": "generator-1", "block": "combustion-generator", "x": 7, "y": 3 },
+      { "id": "generator-2", "block": "combustion-generator", "x": 7, "y": 7 },
+      { "id": "smelter", "block": "silicon-smelter", "x": 11, "y": 11 },
+      { "id": "node", "block": "power-node", "x": 9, "y": 7 }
+    ],
+    "links": [{ "from": "node", "to": "generator-1" }, { "from": "node", "to": "generator-2" }, { "from": "node", "to": "smelter" }],
+    "insulation": { "complete": true, "tiles": [] }
+  },
+  "routes": [
+    { "demandId": "smelter-coal", "receiver": ["smelter", "silicon-smelter", 11, 11],
+      "lanes": [{ "drill": "furnace-coal", "belts": [[3,11,0], [4,11,0], [5,11,0], [6,11,0], [7,11,0], [8,11,0], [9,11,0], [10,11,0]] }] },
+    { "demandId": "smelter-sand", "receiver": ["smelter", "silicon-smelter", 11, 11],
+      "lanes": [{ "drill": "furnace-sand", "belts": [[12,7,1], [12,8,1], [12,9,1], [12,10,1]] }] },
+    { "demandId": "generator-1-coal", "receiver": ["generator-1", "combustion-generator", 7, 3],
+      "lanes": [{ "drill": "fuel-1", "belts": [[3,3,0], [4,3,0], [5,3,0], [6,3,0]] }] },
+    { "demandId": "generator-2-coal", "receiver": ["generator-2", "combustion-generator", 7, 7],
+      "lanes": [{ "drill": "fuel-2", "belts": [[3,7,0], [4,7,0], [5,7,0], [6,7,0]] }] }
+  ],
+  "cases": {
+    "silicon-positive": { "preset": "balanced", "targetRate": { "numerator": 36, "denominator": 30, "unit": "item/s" } },
+    "silicon-negative": { "preset": "uneven", "targetRate": { "numerator": 36, "denominator": 30, "unit": "item/s" } }
+  }
+}
