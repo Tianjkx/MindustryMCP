@@ -219,6 +219,31 @@ interface PreparedInput {
 }
 
 /**
+ * 为同一配方生成指定速度下的求解输入。每次用量不变，周期缩短；已按秒给出的量只缩放一次。
+ * 原生时间与配方来源仍保留在调用方的知识投影，旧求解入口不隐式套用任何倍率。
+ */
+export function productionRecipeAtTimeScale(recipe: ProductionRecipe, timeScale: number): ProductionRecipe {
+  if (!Number.isFinite(timeScale) || timeScale <= 0) throw new RangeError("timeScale 必须是有限正数");
+  const seconds = recipeDurationSeconds(recipe);
+  const duration = seconds === null ? null : seconds / timeScale;
+  if (duration !== null && (!Number.isFinite(duration) || duration <= 0)) {
+    throw new RangeError(`${recipe.id} 缩放后的周期超出范围`);
+  }
+  const scale = (quantity: ProductionQuantity): ProductionQuantity => {
+    if (quantity.basis !== "perSecond" || quantity.value === null) return { ...quantity };
+    const value = finiteProduct(quantity.value, timeScale);
+    if (value === null || (quantity.value > 0 && value === 0)) {
+      throw new RangeError(`${recipe.id} 缩放后的速率超出范围`);
+    }
+    return { ...quantity, value };
+  };
+  return {
+    ...recipe, craftTime: null, craftTimeSeconds: duration, normalizedCraftTimeSeconds: duration,
+    inputs: recipe.inputs.map(scale), outputs: recipe.outputs.map(scale),
+  };
+}
+
+/**
  * 根据 KNW 配方图计算稳定、只读的生产需求分支。
  * 同一资源的每个直接配方都会展开；perCraft 需 craftTimeSeconds，perSecond 可直接使用。
  */
