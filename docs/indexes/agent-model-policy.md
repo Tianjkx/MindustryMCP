@@ -1,9 +1,9 @@
-# 项目 Agent 会话与子代理模型通告
+# Agent 会话与子代理模型号池通告
 
 > 类别：索引
 > 阶段：现行
 > 最后更新：2026-12-28
-> 维护说明：本页为自动生成的只读视图，严禁手改。公开仓库仅存放脱敏示例；个人真实账号池请写入被 `.gitignore` 忽略的 `.local/agent-model-policy.json`，再运行 `python -B tools/data/gen_agent_model_policy.py --policy .local/agent-model-policy.json --output .local/agent-model-policy.md --write`。
+> 维护说明：本页由 `devkit model-policy --write` 自动生成，严禁手改；真实账号池请写入本机共享配置或项目 `.local/agent-model-policy.json`。
 
 <!-- GENERATED: schemas/docs/agent-model-policy.example.json -->
 
@@ -46,5 +46,5 @@
 ## 五、通告与回传配置
 
 - **权威通告路径**：`.local/agent-model-policy.md`
-- **主控回传配置**：`.local/dispatch-controller.json`（真实 UUID 仅存本机忽略文件，不进公开仓库）
+- **主控回传配置**：`.local/dispatch-controller.json`（真实 UUID 仅存本机忽略文件，不进仓库）
 - **同步要求**：变更本地私人策略真源并通过 --check 后，新建子代理与新会话直接读取 .local/agent-model-policy.md；如项目有在途协作会话，主控须通过消息工具同步通告最新变更。真实账号与会话 ID 严禁提交入公开仓库。

@@ -19,7 +19,7 @@
 ## 三、任务派发看板（真源派生）
 
 <!-- BEGIN GENERATED: task-dispatch -->
-> 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
+> 由 `devkit dispatch` 从 `docs/plans/dispatch/` 自动生成（项目 `MindustryMCP`），严禁手改。
 
 ACTIVE: 8 · WAITING_GATE2: 330 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 80
 
