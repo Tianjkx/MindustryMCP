@@ -810,7 +810,7 @@
         {
           "cardId": "BRG-07-01",
           "title": "同料五片联合冻结、矿格归属与预检",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "BRG-06-01"
@@ -857,8 +857,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BRG-07-01 同料五片联合冻结、矿格归属与预检",
+            "worktree": "t3-brg-07-01-multi-clus-79f420acde29c10f",
+            "branch": "t3/brg-07-01-multi-cluster"
+          },
+          "startedAt": "2027-01-01T11:13:10.890668Z",
           "evidence": null,
           "blocker": null
         }

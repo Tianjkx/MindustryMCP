@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 4 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 77
+ACTIVE: 5 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 77
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ ACTIVE: 4 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 
 | BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | DONE |  |
 | BRG | BRG-05-01 | 远矿冻结采样与整组原生预检 | DONE |  |
 | BRG | BRG-06-01 | 铜铅同帧冻结、桥与物理边预检 | DONE |  |
-| BRG | BRG-07-01 | 同料五片联合冻结、矿格归属与预检 | READY |  |
+| BRG | BRG-07-01 | 同料五片联合冻结、矿格归属与预检 | ACTIVE | t3/brg-07-01-multi-cluster |
 | BRG | BRG-08-01 | 单一 Bridge 采集仲裁、日常摘要与正式事实发布 | BLOCKED_DEP |  |
 | BRG | BRG-08-02 | 有界深度记录与正式结果包导出 | BLOCKED_DEP |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
