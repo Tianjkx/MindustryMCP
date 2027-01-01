@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 72
+ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 72
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ ACTIVE: 2 · WAITING_GATE2: 0 · BLOCKED_DEP: 1 · BLOCKED_BY_WRI: 0 · READY: 2
 | BEN | BEN-05-01 | 工业规划实验室 · 铜与硅四题、隔离构建及离线复跑 | DONE |  |
 | BEN | BEN-05-02 | 工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复 | READY |  |
 | BEN | BEN-06-01 | 工业规划实验室 · 浏览器只读双图与瓶颈定位 | DONE |  |
-| BEN | BEN-07-01 | 工业规划实验室 · 铜线编辑与真实矿场离线复评 | READY |  |
+| BEN | BEN-07-01 | 工业规划实验室 · 铜线编辑与真实矿场离线复评 | ACTIVE | t3/ben-07-01-industrial-copper-editor |
 | BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | DONE |  |
 | BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |

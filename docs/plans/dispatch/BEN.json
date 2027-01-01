@@ -1209,7 +1209,7 @@
         {
           "cardId": "BEN-07-01",
           "title": "工业规划实验室 · 铜线编辑与真实矿场离线复评",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/industrial-lab-copper-editor.md",
           "dependsOn": [
             "BEN-06-01"
@@ -1296,8 +1296,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BEN-07-01 工业规划实验室铜线编辑器",
+            "worktree": "t3-ben-07-01-industrial-3a23db21b62c27ee",
+            "branch": "t3/ben-07-01-industrial-copper-editor"
+          },
+          "startedAt": "2027-01-01T06:06:42.913147Z",
           "evidence": null,
           "blocker": null
         }
