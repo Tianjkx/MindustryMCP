@@ -3742,6 +3742,92 @@
           "from": "docs/plans/draft/industrial-lab-joint.md"
         }
       ]
+    },
+    {
+      "pkgId": "BEN-26",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/industrial-lab-visual-analysis.md",
+      "reviewDoc": null,
+      "goal": "只读分析四线候选、同条件前沿与物流负载，独立验证 A 段面板。",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "a3165a3f03b62f5e7fa7b3835b748b00c6868b46:docs/plans/industrial-lab-visual-analysis-gate2.md#ben-26",
+        "approvedPlanBlob": "56ffc13c3692399b88fa8667f96cd9acb3102660",
+        "approvals": [
+          {
+            "cardId": "BEN-26-01",
+            "writeSetDigest": "96ca56efa07d0d68c22e05653e83b507e9e1d28eaad051d71691ca3206300f55"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-26-01",
+          "title": "四线候选分析与物流诊断面板 A",
+          "state": "OPEN",
+          "from": "docs/plans/draft/industrial-lab-visual-analysis.md",
+          "dependsOn": [
+            "BEN-05-02",
+            "BEN-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/server/analysis-records.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/server/analysis-model.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/analysis/frontier.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/analysis/flow.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/analysis/plot.jsx",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/analysis/panel.jsx",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/analysis/analysis.css",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/analysis-records.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/analysis.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/analysis-panel.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
