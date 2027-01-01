@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 7 · BLOCKED_BY_WRI: 0 · READY: 5 · DONE: 72
+ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 7 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 72
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -49,8 +49,8 @@ ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 7 · BLOCKED_BY_WRI: 0 · READY: 5
 | BEN | BEN-05-02 | 工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复 | READY |  |
 | BEN | BEN-06-01 | 工业规划实验室 · 浏览器只读双图与瓶颈定位 | DONE |  |
 | BEN | BEN-07-01 | 工业规划实验室 · 铜线编辑与真实矿场离线复评 | ACTIVE | t3/ben-07-01-industrial-copper-editor |
-| BEN | BEN-08-01 | 方向、单对与阵列分层校准及批准证据验证 | READY |  |
-| BEN | BEN-08-02 | 同案三次对照、独立精确复算 | READY |  |
+| BEN | BEN-08-01 | 方向、单对与阵列分层校准及批准证据验证 | ACTIVE | t3/ben-08-01-bridge-evidence |
+| BEN | BEN-08-02 | 同案三次对照、独立精确复算 | ACTIVE | t3/ben-08-02-mining-comparison |
 | BEN | BEN-08-03 | 桥专用逐帧采样器、内部采样入口 | BLOCKED_DEP |  |
 | BEN | BEN-08-04 | 独占聚合自检与公开端到端验收 | BLOCKED_DEP |  |
 | BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | DONE |  |
@@ -60,7 +60,7 @@ ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 7 · BLOCKED_BY_WRI: 0 · READY: 5
 | BRG | BRG-03-01 | L2 候选原生预检、B2 节流与 BuildPlan 入队桥接 | DONE |  |
 | BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | DONE |  |
 | BRG | BRG-05-01 | 远矿冻结采样与整组原生预检 | DONE |  |
-| BRG | BRG-06-01 | 铜铅同帧冻结、桥与物理边预检 | READY |  |
+| BRG | BRG-06-01 | 铜铅同帧冻结、桥与物理边预检 | ACTIVE | t3/brg-06-01-joint-snapshot |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |
@@ -107,7 +107,7 @@ ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 7 · BLOCKED_BY_WRI: 0 · READY: 5
 | OBS | OBS-01-04 | 只读聚合防御状态接口 get_defense_status | DONE |  |
 | OBS | OBS-02-01 | 产线实测、精确窗口与库存对账 | DONE |  |
 | OBS | OBS-03-01 | 出矿终点逐实体核验与满仓边界 | DONE |  |
-| OBS | OBS-04-01 | 桥内在途只读探针 | READY |  |
+| OBS | OBS-04-01 | 桥内在途只读探针 | ACTIVE | t3/obs-04-01-bridge-transit |
 | OBS | OBS-04-02 | 有桥线路闭合守恒计量 | BLOCKED_DEP |  |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | DONE |  |

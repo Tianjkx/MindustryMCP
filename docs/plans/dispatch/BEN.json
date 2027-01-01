@@ -1340,7 +1340,7 @@
         {
           "cardId": "BEN-08-01",
           "title": "方向、单对与阵列分层校准及批准证据验证",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -1375,15 +1375,19 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BEN-08-01 单桥与桥阵运量证据校验",
+            "worktree": "t3-ben-08-01-bridge-evi-387ff004e28f28fd",
+            "branch": "t3/ben-08-01-bridge-evidence"
+          },
+          "startedAt": "2027-01-01T06:34:06.499623Z",
           "evidence": null,
           "blocker": null
         },
         {
           "cardId": "BEN-08-02",
           "title": "同案三次对照、独立精确复算",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -1408,8 +1412,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BEN-08-02 铜铅联产与单线对照复算",
+            "worktree": "t3-ben-08-02-mining-com-76849679dcffaa2c",
+            "branch": "t3/ben-08-02-mining-comparison"
+          },
+          "startedAt": "2027-01-01T06:34:11.606731Z",
           "evidence": null,
           "blocker": null
         },

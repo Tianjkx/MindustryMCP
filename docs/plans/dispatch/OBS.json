@@ -442,7 +442,7 @@
         {
           "cardId": "OBS-04-01",
           "title": "桥内在途只读探针",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -457,8 +457,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-OBS-04-01 桥内在途货物只读核验",
+            "worktree": "t3-obs-04-01-bridge-tra-f04c441885e0bb0c",
+            "branch": "t3/obs-04-01-bridge-transit"
+          },
+          "startedAt": "2027-01-01T06:34:03.606104Z",
           "evidence": null,
           "blocker": null
         },
