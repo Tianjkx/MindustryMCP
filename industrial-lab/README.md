@@ -2,7 +2,7 @@
 
 本包用正式 L2 模块复评固定候选。`smoke` 是四道合成机制题，采用 `computed` 口径。每题独立直调一次、经适配器调用一次，共八次调用，分母仍是四。**预期命中**表示正确识别了该题，工程是否达标另计。反例命中也保留未达标结论。
 
-没有连接游戏或启动 MCP 的步骤。试题来自仓库的 [布线测试](../mcp-server/test/industrialRoutes.test.mjs) 和 [逐机供煤测试](../mcp-server/test/industrialPower.test.mjs)。它们没有覆盖 BEN-04-01 正式基准、整厂联合选址与评分、成品实测回核、四线资源竞争、施工或连续三窗。`full`、旧 M1 回归和 `resume` 尚未开放。所有者本人实测放行另行登记。
+没有连接游戏或启动 MCP 的步骤。试题来自仓库的 [布线测试](../mcp-server/test/industrialRoutes.test.mjs) 和 [逐机供煤测试](../mcp-server/test/industrialPower.test.mjs)。它们没有覆盖 BEN-04-01 正式基准、整厂联合选址与评分、成品实测回核、四线资源竞争、施工或连续三窗。所有者本人实测放行另行登记。
 
 ## 准备一次，运行四题
 
@@ -105,6 +105,26 @@ Get-FileHash -LiteralPath $summary.report,$rebuilt -Algorithm SHA256
 | 2 | 参数、版本、构建、清单或整批运行条件无效。 |
 | 3 | 执行中的批次已取消。 |
 
+## 全量验收、回归和续跑
+
+沿用上文准备的第二批构建。Agent 可逐行读取 JSON 事件，用 `started.batch` 跟踪进度，按 `case.replay` 单题复跑，最后检查 `finished.exitCode`、`mechanisms` 和 `m1`。
+
+```powershell
+$events = node $cli verify --suite full --build $A | ForEach-Object { $_ | ConvertFrom-Json }
+if ($LASTEXITCODE -ne 0) { throw '全量验收失败，查看逐题事件和报告' }
+$result = $events[-1]
+$result | Format-List
+Get-Content -LiteralPath $result.report
+node $cli replay --batch $result.batch --case graphite-negative
+node $cli replay --batch $result.batch --case m1-02-graphite-press
+node $cli verify --suite full --build $A --baseline $result.batch --thresholds '{"m1-01-copper-mine-to-core":{"tiles":0}}'
+```
+
+- 新机制题共八题。铅线误选主产铜的合法钻位时，须定位 `north`、`(12,10)` 和 `ORE_MISMATCH`。石墨固定压机及供煤，离线合成读数从 16/30 降至 15/30 件/秒，正式交付评价应报告缺口 1/30。没有真实断点证据，回核路径定位待接入。
+- 旧 M1 四题单列。首次全跑从仓库 [原样本](../mcp-server/test/fixtures/l2-m1) 读取，按清单摘要锁定并保存完整输入。验收对象是指定矿物入核。两路各调用一次 `solveFixture`，预算 36、确定性、六策略、端到端、公平模式、时限 10000 ms。搜索耗尽预算与候选合法、达标、已评分可同时出现。参考 J 来自版本 `4f0d2c7`。三层消融在测试中独立计时。
+- `--baseline` 接受同套件已通过的第二批批次。变题单列。材料、占地、J、同环境调用耗时变化默认告警。阈值为按题、按指标允许的最大增量，键名见尝试 JSON 的 `metrics.metrics`。示例禁止指定题增加占地。环境不同仅展示耗时，原达标退化或缺必测证据始终失败。
+- 在另一终端取消全量批次后，或协调器异常退出后，用 `node industrial-lab/src/cli.mjs resume --batch <原批次ID>`。复核原构建与清单，等待旧进程退出，独占续跑中断及未运行项。已完成、明确失败和预期不符项原样保留。每次尝试独立编号，续跑摘要为 `report-N.md`。重复续跑返回既有退出码。原始首批构建仍可运行 smoke、复跑及再生摘要，无法追加第二批功能。
+
 ## 存储、复核和验证
 
 Windows 默认数据根为 `%LOCALAPPDATA%\MindustryMCP\industrial-lab`，也可预先设置 `INDUSTRIAL_LAB_HOME` 到工作区外的独立目录。测试仅使用各自的临时目录。切换数据根后要同时保留原批次和它引用的构建。实验室不自动清除引用。
@@ -114,7 +134,7 @@ Windows 默认数据根为 `%LOCALAPPDATA%\MindustryMCP\industrial-lab`，也可
 - 工作区外的构建和数据根属于本机受信存储。只从已知可信安装准备构建。导入件不提供程序、依赖目录或执行参数。需保留本地数据时，请勿将原始记录直接用作可公开传播的脱敏包。当前未提供迁移打包、跨机性能验收或真实基准映射。
 
 ```powershell
-node --test industrial-lab/test/build.test.mjs industrial-lab/test/pilots.test.mjs industrial-lab/test/replay.test.mjs
+node --test industrial-lab/test/build.test.mjs industrial-lab/test/pilots.test.mjs industrial-lab/test/replay.test.mjs industrial-lab/test/batch.test.mjs industrial-lab/test/regression.test.mjs industrial-lab/test/m1.test.mjs
 ```
 
-验收要求三份测试全部通过且无跳过，再用显式构建运行四题。负控涵盖联接与上级解析、版本切换、供料证据、独立预期、报告缺件、定向复跑和取消。所有额外合同检查均不改变四题分母。
+验收要求六份测试全部通过且无跳过，再用显式构建运行 smoke 四题和 full 十二题。负控涵盖联接与上级解析、版本切换、供料证据、独立预期、报告缺件、定向复跑和取消。所有额外合同检查均不改变对应套件的固定分母。

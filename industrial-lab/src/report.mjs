@@ -11,7 +11,7 @@ export function batchDir(home, id) {
   return regular(join(regular(join(home, "batches"), true), id), true);
 }
 
-export const attemptName = (dir, index) => join(dir, `task-${index + 1}-attempt-1.json`);
+export const attemptName = (dir, index, attempt = 1) => join(dir, `task-${index + 1}-attempt-${attempt}.json`);
 
 export function loadBatch(home, id) {
   const dir = batchDir(home, id);
@@ -26,7 +26,7 @@ export function loadBatch(home, id) {
 
 export function loadAttempt(dir, row, index) {
   if (!row.attempts) return null;
-  const record = readJson(regular(attemptName(dir, index)));
+  const record = readJson(regular(attemptName(dir, index, row.attempts)));
   requireFact(record.schemaVersion === 1 && row.id === record.id && row.status === record.status
     && row.recordDigest === digest(record), "原始证据摘要或任务状态不符");
   return record;
@@ -125,21 +125,39 @@ export function markdown(dir, manifest, state) {
     `样本 ${code(build.fixtures)}，清单 ${code(manifest.suiteDigest)}。`,
     ...environmentLines(manifest.environment, manifest.parent),
   ];
+  if (manifest.baseline) lines.push("回归基线批次 " + code(manifest.baseline));
+  if (suite === "full") {
+    for (const [name, old] of [["新机制题", false], ["旧 M1 采矿回归", true]]) {
+      const group = summarize(state.tasks.filter(t => t.id.startsWith("m1-") === old));
+      lines.push("", name + "　命中 " + group.hits + "/" + group.total + "，异常 " + group.exceptions
+        + "，未运行 " + group.unrun + "，入核达标 " + group.deliveriesMet + "。");
+    }
+    lines.push("石墨仅核验有来源的离线缺口。成品路径及真实断带定位待接入。");
+  }
   if (state.fatal) lines.push("整批前提失效　" + code(JSON.stringify(state.fatal)));
   for (const [index, row] of state.tasks.entries()) {
     lines.push("", `## ${index + 1}. ${row.id}`, "");
-    if (!row.attempts) { lines.push("本题未运行，无已提交尝试。"); continue; }
+    const attempt = row.attempts;
+    for (const old of row.history ?? []) lines.push("历史尝试 " + old.attempt + " " + code(old.status));
+    if (row.status === "not_run" || !row.attempts) { lines.push("本题未运行，无已提交尝试。"); continue; }
     lines.push("", code(replayCommand(batch, row.id)), "");
     let record;
     try { record = loadAttempt(dir, row, index); }
     catch { lines.push("**证据缺失或摘要不匹配，无法复核本题。**"); continue; }
     lines.push(`任务 ${code(record.status)}，${custom ? "只列工程结论" : record.hit === true ? "预期命中" : record.hit === false ? "未命中预期" : "未取得测试结论"}。`);
-    lines.push(`证据 ${code(`task-${index + 1}-attempt-1.json`)}，摘要 ${code(row.recordDigest)}。`);
+    lines.push(`证据 ${code(`task-${index + 1}-attempt-${attempt}.json`)}，摘要 ${code(row.recordDigest)}。`);
     if (record.scenario) {
       const { inputDigest, source } = record.scenario;
       lines.push(`输入 ${code(inputDigest)}，来源 ${code(source.kind)} / ${code(source.origin)}，差异 ${source.patch.length} 项。`);
     }
-    if (record.expected) {
+    if (record.scenario?.input.deliveries?.length) {
+      lines.push("离线读数来源 " + code(JSON.stringify(record.scenario.input.deliveries.map(d => d.evidence))));
+    }
+    if (record.regression) lines.push("基线比较 " + code(JSON.stringify(record.regression))
+      + "，阻断阈值 " + code(JSON.stringify(record.thresholds)));
+    if (record.expected?.fixtureId || ["item:lead", "item:graphite"].includes(record.expected?.product)) {
+      lines.push("独立预期 " + code(JSON.stringify(record.expected)));
+    } else if (record.expected) {
       const e = record.expected;
       lines.push(`预期原料和供电 ${code(e.inputs)}，电力 ${code(e.power)}，交付 ${code(e.delivery)}，问题 ${code(e.powerIssues.map(i => i.code + "/" + i.subject).join("、") || e.limit?.code || "无")}。`);
     }
@@ -149,7 +167,15 @@ export function markdown(dir, manifest, state) {
       lines.push(`- ${key === "direct" ? "独立直调" : "适配器"}　退出 ${code(call.code ?? call.signal)}，调用耗时 ${display(call.elapsedMs)} ms，模块路径 ${call.graph?.length ?? 0} 条。`);
     }
     if (record.verificationMs != null) lines.push(`- 双路与预期核验开销 ${display(record.verificationMs)} ms。`);
-    if (record.calls.adapter?.result) {
+    const solution = record.calls.adapter?.result?.solution;
+    if (solution) {
+      const best = solution.bestOf.bestCandidate;
+      lines.push("旧 M1 指定矿物入核，预算 36，六策略 fair_benchmark / end_to_end，确定性，时限 10000 ms。",
+        "采矿目标 " + code(JSON.stringify(solution.request.target)) + "，搜索 " + code(solution.bestOf.status)
+        + "，截断 " + code(JSON.stringify(solution.bestOf.truncatedBy)) + "。",
+        "合法性 " + code(best?.evaluation.feasibility.status) + "，达标 " + code(best?.evaluation.target.status)
+        + "，评分 " + code(best?.ranking.status) + "，J " + display(best?.ranking.score) + "，参考版本 4f0d2c7。");
+    } else if (record.calls.adapter?.result) {
       try { details(lines, record.calls.adapter.result, record.scenario.source); }
       catch (error) {
         if (record.status !== "mismatch" && record.status !== "failed") throw error;

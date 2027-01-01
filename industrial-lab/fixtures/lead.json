@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0",
+  "profiles": [
+    {
+      "block": "conveyor",
+      "basis": "conveyor-displayedSpeed",
+      "itemsPerSec": 4,
+      "evidenceRef": "synthetic/conveyor/4"
+    }
+  ],
+  "id": "lead",
+  "product": "item:lead",
+  "source": "industrialRoutes.test.mjs · 合成混矿区，固定两处原生钻位事实，仅切换候选",
+  "sites": [
+    {
+      "id": "west",
+      "block": "mechanical-drill",
+      "item": "item:lead",
+      "x": 9,
+      "y": 6,
+      "outlet": [
+        11,
+        6
+      ],
+      "baseTicks": 35,
+      "nativeDrillTicks": 40
+    },
+    {
+      "id": "north",
+      "block": "pneumatic-drill",
+      "item": "item:copper",
+      "x": 12,
+      "y": 10,
+      "outlet": [
+        12,
+        9
+      ],
+      "baseTicks": 35,
+      "nativeDrillTicks": 40
+    }
+  ],
+  "recipes": [],
+  "routes": [
+    {
+      "demandId": "lead-core",
+      "lanes": []
+    }
+  ],
+  "presets": {
+    "lead": {
+      "extraLane": {
+        "drill": "west",
+        "belts": [
+          [
+            11,
+            6,
+            0
+          ],
+          [
+            12,
+            6,
+            0
+          ],
+          [
+            13,
+            6,
+            0
+          ],
+          [
+            14,
+            6,
+            0
+          ]
+        ]
+      }
+    },
+    "copper": {
+      "extraLane": {
+        "drill": "north",
+        "belts": [
+          [
+            12,
+            9,
+            3
+          ],
+          [
+            12,
+            8,
+            0
+          ],
+          [
+            13,
+            8,
+            0
+          ],
+          [
+            14,
+            8,
+            0
+          ]
+        ],
+        "resourceId": "item:lead"
+      }
+    }
+  },
+  "cases": {
+    "lead-positive": {
+      "preset": "lead",
+      "targetRate": {
+        "numerator": 2,
+        "denominator": 1,
+        "unit": "item/s"
+      }
+    },
+    "lead-negative": {
+      "preset": "copper",
+      "targetRate": {
+        "numerator": 2,
+        "denominator": 1,
+        "unit": "item/s"
+      }
+    }
+  }
+}
