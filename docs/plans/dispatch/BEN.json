@@ -1007,7 +1007,7 @@
         {
           "cardId": "BEN-06-01",
           "title": "工业规划实验室 · 浏览器只读双图与瓶颈定位",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/industrial-lab-v02-web.md",
           "dependsOn": [
             "BEN-05-01"
@@ -1144,8 +1144,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BEN-06-01 工业规划实验室浏览器只读双图",
+            "worktree": "t3-ben-06-01-industrial-0e98af8c9f6c69ee",
+            "branch": "t3/ben-06-01-industrial-lab-web"
+          },
+          "startedAt": "2027-01-01T05:04:43.345570Z",
           "evidence": null,
           "blocker": null
         }
