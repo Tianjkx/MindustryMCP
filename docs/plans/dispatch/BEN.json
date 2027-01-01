@@ -985,6 +985,171 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BEN-06",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/industrial-lab-v02-web.md",
+      "reviewDoc": "docs/plans/industrial-lab-v02-web-gate2.md",
+      "goal": "浏览器只读双图、物流追踪、框选与证据核对",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "3c1019eaf8ffe6d90de4b76f82096ba064bd32a2:docs/plans/industrial-lab-v02-web-gate2.md#ben-06",
+        "approvedPlanBlob": "529f0cf85a1a4978d07129f9606d31da1ee0b253",
+        "approvals": [
+          {
+            "cardId": "BEN-06-01",
+            "writeSetDigest": "f9c0eda5eb91a48b074e7cdfb5b29dd49f485edb65dbd2f583e59dcf6b8bb28f"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-06-01",
+          "title": "工业规划实验室 · 浏览器只读双图与瓶颈定位",
+          "state": "OPEN",
+          "from": "docs/plans/draft/industrial-lab-v02-web.md",
+          "dependsOn": [
+            "BEN-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/.gitignore",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/README.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/package.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/package-lock.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/index.html",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/server/main.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/server/records.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/server/view-model.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/main.jsx",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/workbench.css",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/compare.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/selection.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/map/coordinates.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/map/layers.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/map/viewport.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/panels/experiments.jsx",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/panels/inspector.jsx",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/panels/differences.jsx",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/fixtures.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/records.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/view-model.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/compare.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/selection.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/server.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/browser.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/performance.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
