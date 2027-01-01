@@ -1466,8 +1466,17 @@
       "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
       "reviewDoc": null,
       "goal": "完整版五片四榜实建与铜铅联产回归",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#ben-08b",
+        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "approvals": [
+          {
+            "cardId": "BEN-08-04",
+            "writeSetDigest": "e775001dffe096a92c41c85580a017e8c9c70f5ca74a8c437816c8bc70a02281"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BEN-08-04",

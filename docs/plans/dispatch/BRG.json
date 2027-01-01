@@ -727,8 +727,17 @@
       "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
       "reviewDoc": null,
       "goal": "同料五片联合冻结、矿格归属与预检",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#brg-07",
+        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "approvals": [
+          {
+            "cardId": "BRG-07-01",
+            "writeSetDigest": "bd44507005dd7aa5958271235d71e58bce0b94100b20119fe3bab41c23a8e012"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BRG-07-01",

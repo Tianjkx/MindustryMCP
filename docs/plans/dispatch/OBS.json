@@ -470,8 +470,17 @@
       "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
       "reviewDoc": null,
       "goal": "多片矿源、桥内守恒和实际入核计量",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#obs-04b",
+        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "approvals": [
+          {
+            "cardId": "OBS-04-02",
+            "writeSetDigest": "90a8d94fb83539aeca92a7d907ef590c769f9d4233cac3101013e23256fcb16b"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "OBS-04-02",

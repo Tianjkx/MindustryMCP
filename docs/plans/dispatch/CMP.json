@@ -1381,8 +1381,17 @@
       "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
       "reviewDoc": null,
       "goal": "五片联合排布、六法同池与四榜比较",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#cmp-09",
+        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "approvals": [
+          {
+            "cardId": "CMP-09-01",
+            "writeSetDigest": "4394e91c2fa89f18dee7cd338a7908d35de10f66246f3c4f69e5a188b0862423"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "CMP-09-01",
@@ -1451,8 +1460,17 @@
       "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
       "reviewDoc": null,
       "goal": "四倾向统一评分与跨片有效覆盖",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#cmp-07",
+        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "approvals": [
+          {
+            "cardId": "CMP-07-01",
+            "writeSetDigest": "84ff13c5bfcc8b04228254ba30cfeeffbe08b75c4349709ba41abe6eefb3e741"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "CMP-07-01",

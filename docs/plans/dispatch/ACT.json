@@ -444,8 +444,21 @@
       "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
       "reviewDoc": null,
       "goal": "五片矿规划、确认施工及公开查验",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#act-04",
+        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "approvals": [
+          {
+            "cardId": "ACT-04-01",
+            "writeSetDigest": "fec7c41b07341cc7d0afaec383234086477c1a6c38cb97f864cfa63c486aec48"
+          },
+          {
+            "cardId": "ACT-04-02",
+            "writeSetDigest": "1515c673f62329313aa000aa4b49e89d9f2ba38ad46c063c4665a1e158e772bf"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "ACT-04-01",
