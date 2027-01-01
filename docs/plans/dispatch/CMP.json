@@ -5173,6 +5173,48 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-32",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/l2-silicon-supply-plan.md",
+      "reviewDoc": null,
+      "goal": "在原预算内为硅炉与独立机组保留供料通路，核对同案缺口并减少重复评价。",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-32-01",
+          "title": "保留硅炉供料替代路线并核对同案煤沙缺口",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-silicon-supply-plan.md",
+          "dependsOn": [
+            "CMP-05-03",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialEvaluator.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/industrialSolver.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
