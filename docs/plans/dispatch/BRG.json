@@ -665,7 +665,7 @@
         {
           "cardId": "BRG-06-01",
           "title": "铜铅同帧冻结、桥与物理边预检",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -710,13 +710,81 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "任务-BRG-06-01 铜铅同帧地图与整组预检",
-            "worktree": "t3-brg-06-01-joint-snap-bccfa0aa64f3f5ab",
-            "branch": "t3/brg-06-01-joint-snapshot"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "d909736bfedca2e06eacba38e5fe062ab7ffb021",
+            "commits": [
+              "8a49cd558ab029687b6bc9d2843e8b34d971936d",
+              "6e2125a0dff590b6cc750226ad3dec77c1fd7998"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "ref": "本地合入树 8dad659 的独立副本，复用既有依赖",
+                "command": "npm --prefix mcp-server run typecheck"
+              },
+              {
+                "exitCode": 0,
+                "ref": "合入树 8dad659",
+                "command": "npm --prefix mcp-server run build"
+              },
+              {
+                "exitCode": 0,
+                "ref": "332/332，零跳过",
+                "command": "npm --prefix mcp-server test"
+              },
+              {
+                "exitCode": 0,
+                "ref": "4/4，零跳过",
+                "command": "node --test planning-core/test/rateSpec.test.mjs"
+              },
+              {
+                "exitCode": 0,
+                "ref": "合入后复验",
+                "command": "python -B tools/data/doc_sync_common.py --selftest"
+              },
+              {
+                "exitCode": 0,
+                "ref": "另跑 --check 通过",
+                "command": "python -B tools/data/gen_agent_model_policy.py --selftest --check"
+              },
+              {
+                "exitCode": 0,
+                "ref": "合入后复验",
+                "command": "python -B tools/data/task_dispatch.py --selftest"
+              },
+              {
+                "exitCode": 0,
+                "ref": "合入后无 ACTIVE 写集冲突",
+                "command": "python -B tools/data/task_dispatch.py --check --ready --conflicts"
+              },
+              {
+                "exitCode": 0,
+                "ref": "官方 160.9 服务端，Java 17",
+                "command": "gradle -p bridge-mod check jar --offline --rerun-tasks"
+              },
+              {
+                "exitCode": 0,
+                "ref": "分别 167、480、159 条断言",
+                "command": "java -cp <main+test+server> mindustrymcp.IndustrialMiningSnapshotSelfCheck / IndustrialOutletSelfCheck / IndustrialSnapshotSelfCheck"
+              },
+              {
+                "exitCode": 0,
+                "ref": "Java --joint-wire 和 --joint-mixed-wire 实际响应，11/11，零跳过",
+                "command": "node --test mcp-server/test/jointMiningSnapshot.test.mjs"
+              },
+              {
+                "exitCode": 0,
+                "ref": "同票选铅，错矿、漏报、反向拒收，预检零入队。另以近核两钻十一带实建入库，复核铜铅同案预检与联跑。仅验地图与整组预检，不批准桥运量、多矿簇或自动施工。",
+                "command": "Steam Mud Flats 实机判矿与预检，项目所有者本人门 3 放行"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+              "docs/plans/l2-copper-lead-mcp-gate2.md"
+            ]
           },
-          "startedAt": "2027-01-01T06:34:09.186935Z",
-          "evidence": null,
           "blocker": null
         }
       ]
