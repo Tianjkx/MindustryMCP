@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { digest, lab, loadOfficial, readJson, requireFact } from "./build.mjs";
 import { auditCoverage, documentFor, gridFits, offlineReadings, summarizeChecks, templateFor, usable } from "./scenario.mjs";
@@ -43,6 +44,10 @@ export function smokeSuite() {
 // 单独的工作进程直接调用冻结模块。无需导入适配器，也不消费适配器的结果或缓存。
 export async function direct(root, scenario) {
   const api = await loadOfficial(root);
+  if (scenario.kind === "m1") {
+    const solution = api.solveFixture(scenario.input.fixture, scenario.input.options);
+    return legacy.legacyResult(root, solution);
+  }
   const { replayIndustrialSnapshot, computeIndustrialDemand, checkIndustrialRouteSet,
     assessIndustrialPower, assessIndustrialSupply, assessIndustrialDeliveries } = api;
   const { input } = scenario;
@@ -221,8 +226,100 @@ function observed(result, expected) {
 
 export function verifyPair(directResult, adapterResult, expected) {
   const differences = [];
+  if (expected.fixtureId) {
+    const { referenceJ, ...target } = expected;
+    compare("$.expected", legacy.legacyFacts(directResult), legacy.legacyFacts(adapterResult),
+      { ...target, valid: true }, true, differences);
+    compare("$", align(directResult), align(adapterResult), undefined, false, differences);
+    return { hit: !differences.length, differences };
+  }
+  if (expected.product === "item:lead" || expected.product === "item:graphite") {
+    compare("$", align(directResult), align(adapterResult), undefined, false, differences);
+    compare("$.expected", additionalFacts(directResult), additionalFacts(adapterResult), expected, true, differences);
+    return { hit: !differences.length, differences };
+  }
   compare("$", align(directResult), align(adapterResult), undefined, false, differences);
   compare("$.expected", observed(directResult, expected), observed(adapterResult, expected),
     { ...expected, evidence: [] }, true, differences);
   return { hit: differences.length === 0, differences };
+}
+
+// 旧单测使用首批最小构建。完整构建在发布探测时一并加载新增模块。
+const legacy = existsSync(join(lab, "fixtures/full.json")) ? await import("./m1.mjs") : null;
+if (legacy) {
+  await import("./batch.mjs");
+  await import("./regression.mjs");
+}
+
+export function fullSuite(root) {
+  const suite = readJson(join(lab, "fixtures/full.json"));
+  const smoke = smokeSuite();
+  const ids = ["lead-positive", "lead-negative", "graphite-positive", "graphite-negative"];
+  requireFact(suite.id === "full" && suite.schemaVersion === 1 && suite.version === "1.0"
+    && suite.smoke === smoke.version && suite.cases.length === 4 && suite.m1.length === 4
+    && suite.reference === "4f0d2c7", "full 版本或分母不符");
+  const tasks = [...smoke.tasks];
+  for (const [i, { id, version, expected }] of suite.cases.entries()) {
+    requireFact(id === ids[i], "机制题顺序不符");
+    const t = templateFor(id.split("-")[0]);
+    requireFact(t.version === version && expected.inputs && expected.delivery, "机制题版本或预期不符");
+    const document = documentFor(t, id);
+    if (t.id === "graphite") document.reading = t.readings[id];
+    tasks.push({ id, document, expected: { ...expected, product: t.product, target: i < 2 ? 2 : 16 / 30,
+      supply: i === 1 ? null : i === 0 ? 3 : 1.5, routeRate: i === 1 ? null : i === 0 ? 3 : 4 / 3,
+      complete: i !== 1, power: "not_applicable", evidence: true } });
+  }
+  for (const [i, { id, digest: checksum, expected }] of suite.m1.entries()) {
+    requireFact(id === "m1-" + expected.fixtureId && /^m1-0[1-4]-[a-z-]+$/.test(id)
+      && Number(id[4]) === i + 1 && Number.isFinite(expected.referenceJ), "旧 M1 清单不匹配");
+    const file = expected.fixtureId + ".json";
+    const document = { origin: "mcp-server/test/fixtures/l2-m1/" + file, checksum };
+    try { if (root) document.fixture = readJson(join(root, file)); }
+    catch (error) { document.inputError = error.message; }
+    tasks.push({ id, document, expected });
+  }
+  return { suite: "full", version: suite.version, digest: digest([suite, smoke.digest]), tasks,
+    config: { ...smoke.config, m1: legacy.options, reference: suite.reference } };
+}
+
+export async function expandTask(api, task, normalize) {
+  if (task.expected?.fixtureId) return legacy.legacyScenario(task);
+  if (task.expected?.product !== "item:graphite") return normalize(api, task.document);
+  const { reading, ...doc } = task.document;
+  requireFact(Number.isFinite(reading), "缺少离线石墨读数");
+  const base = await normalize(api, doc);
+  const input = base.input;
+  input.deliveries.push({
+    evidence: { id: task.id, version: doc.template.version, source: doc.template.source, unit: "item/s",
+      snapshotId: input.snapshot.snapshotRef.snapshotId },
+    reading: { targetId: "item:graphite", resourceId: "item:graphite", coreFacilityId: "core",
+      achievedCoreInputRate: { state: "known", value: reading / 30, unit: "item/s", reasonCodes: [] } },
+  });
+  return normalize(api, { schemaVersion: 1, kind: "full", caseId: task.id, template: doc.template,
+    origin: doc.origin, input });
+}
+
+function additionalFacts(r) {
+  const d = r.deliveries[0], c = r.routes.candidates[0], invalid = r.routes.status === "invalid";
+  const reading = r.deliveryEvidence[0];
+  return {
+    inputs: r.checks.inputs, delivery: d.status, product: d.id, target: d.targetRate.value,
+    supply: r.supply[0].achievedRate.value, routeRate: c ? c.deliveredRate.value : null,
+    complete: r.coverage.complete, power: r.power.status,
+    ...(invalid ? { issue: r.routes.issues[0] } : { delivered: d.achievedRate.value, gap: d.gapRate.value }),
+    evidence: r.demand.targets.length === 1 && r.demand.targets[0].coreFacilityId === "core"
+      && r.demand.targets[0].id === d.id && r.checks.legality === r.routes.status
+      && r.demand.status === "ok" && r.deliveries.length === 1 && r.supply.length === 1
+      && r.checks.delivery === d.status && d.targetRate.unit === "item/s" && d.gapRate.unit === "item/s"
+      && d.achievedRate.unit === "item/s" && (invalid
+        ? r.routes.issues.length === 1 && !c && !reading && d.gapRate.value === null && d.achievedRate.value === null
+        : r.routes.status === "valid" && !r.routes.issues.length && r.routes.candidates.length === 1
+          && c.paths.length === 1 && c.drills.length === 1 && c.paths[0].drillId === c.drills[0].drillId
+          && c.paths[0].receiverId === (d.id === "item:lead" ? "core" : "press")
+          && c.paths[0].receiveTile && c.paths[0].outlet && c.paths[0].transportIds.length > 0
+          && c.targetStatus === "met" && c.ranking.status === "scored" && Number.isFinite(c.ranking.score)
+          && c.newConstruction.length > 0 && c.additionalFootprintTiles > 0 && r.supply[0].status === "met"
+          && r.deliveryEvidence.length === 1 && reading.coreFacilityId === "core" && reading.targetId === d.id
+          && reading.resourceId === d.id && reading.achievedCoreInputRate.value === d.achievedRate.value),
+  };
 }

@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "full",
+  "version": "1.0",
+  "smoke": "1.0",
+  "reference": "4f0d2c7",
+  "cases": [
+    {
+      "id": "lead-positive",
+      "version": "1.0",
+      "expected": {
+        "inputs": "met",
+        "delivery": "met",
+        "delivered": 3,
+        "gap": 0
+      }
+    },
+    {
+      "id": "lead-negative",
+      "version": "1.0",
+      "expected": {
+        "inputs": "invalid",
+        "delivery": "unknown",
+        "issue": {
+          "code": "ORE_MISMATCH",
+          "subject": "north",
+          "position": {
+            "x": 12,
+            "y": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "graphite-positive",
+      "version": "1.0",
+      "expected": {
+        "inputs": "met",
+        "delivery": "met",
+        "delivered": 0.5333333333333333,
+        "gap": 0
+      }
+    },
+    {
+      "id": "graphite-negative",
+      "version": "1.0",
+      "expected": {
+        "inputs": "met",
+        "delivery": "unmet",
+        "delivered": 0.5,
+        "gap": 0.03333333333333333
+      }
+    }
+  ],
+  "m1": [
+    {
+      "id": "m1-01-copper-mine-to-core",
+      "digest": "92f06f0cd45a5406e30ece8d50edf4ef0f58b0f58ae393d07d90d082609733e6",
+      "expected": {
+        "fixtureId": "01-copper-mine-to-core",
+        "snapshotId": "l2-m1-01",
+        "ore": "item:copper",
+        "rate": 0.35,
+        "referenceJ": 0.00198
+      }
+    },
+    {
+      "id": "m1-02-graphite-press",
+      "digest": "e1f2ef2c5238c2e354f516c3c317251b154774a4f0acd4ac8a52892da84dc369",
+      "expected": {
+        "fixtureId": "02-graphite-press",
+        "snapshotId": "l2-m1-02",
+        "ore": "item:coal",
+        "rate": 0.5,
+        "referenceJ": 0.00369
+      }
+    },
+    {
+      "id": "m1-03-silicon-smelter",
+      "digest": "ba57ab854b743b5dff07b537d805f5ebb19778f2471c9e58804de430a4728548",
+      "expected": {
+        "fixtureId": "03-silicon-smelter",
+        "snapshotId": "l2-m1-03",
+        "ore": "item:coal",
+        "rate": 0.3,
+        "referenceJ": 0.00123
+      }
+    },
+    {
+      "id": "m1-04-metaglass-shared-upstream",
+      "digest": "dac074242522a2d2176c6cda9148233877d866d3e180345fe2be91c0845b8c63",
+      "expected": {
+        "fixtureId": "04-metaglass-shared-upstream",
+        "snapshotId": "l2-m1-04",
+        "ore": "item:sand",
+        "rate": 1,
+        "referenceJ": 0.00492
+      }
+    }
+  ]
+}

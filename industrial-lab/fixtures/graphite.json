@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0",
+  "profiles": [
+    {
+      "block": "conveyor",
+      "basis": "conveyor-displayedSpeed",
+      "itemsPerSec": 4,
+      "evidenceRef": "synthetic/conveyor/4"
+    }
+  ],
+  "id": "graphite",
+  "product": "item:graphite",
+  "source": "mcp-server/test/industrialContracts.test.mjs · 合成压机每 90 tick 两煤一石墨，离线入核读数",
+  "sites": [
+    {
+      "id": "furnace-coal",
+      "block": "mechanical-drill",
+      "item": "item:coal",
+      "x": 1,
+      "y": 11,
+      "outlet": [
+        3,
+        11
+      ],
+      "baseTicks": 75,
+      "nativeDrillTicks": 80
+    }
+  ],
+  "recipes": [
+    {
+      "id": "block:graphite-press/craft",
+      "producer": "graphite-press",
+      "producerClass": "GenericCrafter",
+      "conditions": [],
+      "status": "verified",
+      "metadata": {
+        "block": "graphite-press",
+        "planetScope": "serpulo",
+        "source": "recipe",
+        "craftTimeTicks": "90"
+      },
+      "craftTime": {
+        "value": 90,
+        "unit": "ticks",
+        "basis": "perCraft"
+      },
+      "craftTimeSeconds": 1.5,
+      "inputs": [
+        {
+          "resourceId": "item:coal",
+          "type": "item",
+          "value": 2,
+          "unit": "item",
+          "basis": "perCraft",
+          "role": "recipe_input",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "resourceId": "item:graphite",
+          "type": "item",
+          "value": 1,
+          "unit": "item",
+          "basis": "perCraft",
+          "role": null,
+          "outputMode": "co_product",
+          "optional": false
+        }
+      ],
+      "buildCost": [
+        {
+          "resourceId": "item:copper",
+          "type": "item",
+          "value": 3,
+          "unit": "item",
+          "basis": "perStructure",
+          "role": "build_cost",
+          "optional": false
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "demandId": "press-coal",
+      "receiver": [
+        "press",
+        "graphite-press",
+        6,
+        11
+      ],
+      "lanes": [
+        {
+          "drill": "furnace-coal",
+          "belts": [
+            [
+              3,
+              11,
+              0
+            ],
+            [
+              4,
+              11,
+              0
+            ],
+            [
+              5,
+              11,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "presets": {
+    "fixed": {}
+  },
+  "cases": {
+    "graphite-positive": {
+      "preset": "fixed",
+      "targetRate": {
+        "numerator": 16,
+        "denominator": 30,
+        "unit": "item/s"
+      }
+    },
+    "graphite-negative": {
+      "preset": "fixed",
+      "targetRate": {
+        "numerator": 16,
+        "denominator": 30,
+        "unit": "item/s"
+      }
+    }
+  },
+  "readings": {
+    "graphite-positive": 16,
+    "graphite-negative": 15
+  }
+}

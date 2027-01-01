@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { atomicJson, childEnv, digest, json, loadOfficial, nonce, openBuild, requireFact, subdir } from "./build.mjs";
 import { normalize } from "./scenario.mjs";
-import { verifyPair } from "./verify.mjs";
+import { expandTask, fullSuite, smokeSuite, verifyPair } from "./verify.mjs";
 import { attemptName, batchDir, loadAttempt, loadBatch, markdown, summarize } from "./report.mjs";
 
 const watchdogMs = 45_000;
@@ -15,7 +15,9 @@ const now = () => new Date().toISOString();
 // 调用编排集中在协调模块。工作进程只接受固定角色，输入数据不能指定可执行入口。
 export async function evaluationEntry(route) {
   if (route === "direct") return (await import("./verify.mjs")).direct;
-  if (route === "adapter") return (await import("./adapter.mjs")).evaluate;
+  if (route === "adapter") return async (root, scenario) => scenario.kind === "m1"
+    ? (await import("./m1.mjs")).solveLegacy(root, scenario)
+    : (await import("./adapter.mjs")).evaluate(root, scenario);
   throw new Error("未知调用路径");
 }
 
@@ -51,8 +53,8 @@ export function replayPlan(home, batch, caseId) {
   } else requireFact(previous.failure?.phase === "input", "原始尝试缺少冻结输入");
   const { suite, version, suiteDigest, config } = manifest;
   return {
-    suite, version, digest: suiteDigest, config, tasks: [{ ...task, frozen: previous.scenario }],
-    parent: { batch, caseId, record: state.tasks[index].recordDigest, environment: manifest.environment },
+    suite, version, digest: suiteDigest, config, baseline: manifest.baseline, tasks: [{ ...task, frozen: previous.scenario }],
+    parent: { batch, caseId, record: state.tasks[index].recordDigest, environment: previous.environment ?? manifest.environment },
   };
 }
 
@@ -118,14 +120,65 @@ function validatePlan(plan) {
   requireFact(plan.tasks.every(t => plan.suite === "custom" ? t.expected === null : !!t.expected), "试题预期缺失");
 }
 
-export async function runBatch(home, build, plan, { emit = () => {}, onReady } = {}) {
+export function attachBaseline(home, plan, batch, thresholds) {
+  const { dir, manifest, state } = loadBatch(home, batch);
+  requireFact(manifest.suite === plan.suite && state.status === "completed" && thresholds
+    && typeof thresholds === "object" && !Array.isArray(thresholds), "基线或阈值无效");
+  plan.baseline = batch;
+  plan.tasks.forEach((task, i) => {
+    const row = state.tasks[i];
+    requireFact(row?.id === task.id, "基线题号不符");
+    task.baseline = loadAttempt(dir, row, i).metrics;
+    requireFact(task.baseline, "缺少基线指标");
+    task.thresholds = thresholds[task.id] ?? {};
+  });
+  requireFact(Object.keys(thresholds).every(id => plan.tasks.some(t => t.id === id)), "阈值题号未知");
+}
+
+export async function resumeBatch(home, build, batch, controls = {}) {
+  const { exclusive, recover } = await import("./batch.mjs");
+  return exclusive(batch, async () => {
+    const data = loadBatch(home, batch);
+    const { manifest, state } = data;
+    validatePlan(manifest);
+    // 仅按原副本重读规则。旧 M1 的实际输入始终取自原清单，不再访问工作区。
+    if (manifest.suite === "full" || manifest.suite === "smoke") {
+      const original = manifest.suite === "full" ? fullSuite() : smokeSuite();
+      const expected = manifest.parent ? original.tasks.filter(t => t.id === manifest.parent.caseId) : original.tasks;
+      requireFact(original.version === manifest.version && original.digest === manifest.suiteDigest
+        && digest(original.config) === digest(manifest.config) && expected.length === manifest.tasks.length
+        && expected.every((t, i) => {
+          const saved = manifest.tasks[i];
+          return t.id === saved.id && digest(t.expected) === saved.expectedDigest
+            && (t.expected.fixtureId ? t.document.checksum === saved.document.checksum
+              : digest(t.document) === saved.documentDigest);
+        }), "冻结版本、规则、输入或任务清单不匹配");
+    }
+    requireFact(digest(manifest.build) === digest(buildEvidence(build)), "构建版本不匹配");
+    if (!await recover(data, build)) {
+      const result = { event: "finished", batch, build: build.id, status: state.status,
+        ...summarize(state.tasks), exitCode: state.exitCode, unchanged: true };
+      controls.emit?.(result);
+      return result;
+    }
+    state.generation = (state.generation ?? 0) + 1;
+    state.coordinator = process.pid;
+    state.status = "running";
+    delete state.finishedAt;
+    delete state.summary;
+    delete state.exitCode;
+    return execute(home, build, manifest, data, controls);
+  });
+}
+
+export async function runBatch(home, build, plan, controls = {}) {
   validatePlan(plan);
   const batch = nonce();
   const dir = join(subdir(home, "batches"), batch);
   mkdirSync(dir);
   const manifest = {
     schemaVersion: 1, batch, startedAt: now(), build: buildEvidence(build), environment: environment(),
-    parent: plan.parent ?? null, suite: plan.suite, version: plan.version, suiteDigest: plan.digest,
+    baseline: plan.baseline ?? null, parent: plan.parent ?? null, suite: plan.suite, version: plan.version, suiteDigest: plan.digest,
     config: plan.config, tasks: plan.tasks.map(({ frozen, ...task }) => ({
       ...task, documentDigest: digest(task.document), expectedDigest: digest(task.expected),
     })),
@@ -135,21 +188,34 @@ export async function runBatch(home, build, plan, { emit = () => {}, onReady } =
     schemaVersion: 1, batch, manifestDigest: digest(manifest), status: "running", coordinator: process.pid,
     tasks: plan.tasks.map(t => ({ id: t.id, status: "pending", attempts: 0 })),
   };
+  const { exclusive } = await import("./batch.mjs");
+  return exclusive(batch, () => execute(home, build, plan, { dir, manifest, state }, controls));
+}
+
+async function execute(home, build, plan, { dir, manifest, state }, { emit = () => {}, onReady }) {
+  const { batch } = manifest;
+  const { baselineCheck, regression } = await import("./regression.mjs");
+  const env = environment();
   const save = () => atomicJson(join(dir, "state.json"), state);
-  const cancelled = () => existsSync(join(dir, "cancel.request"));
+  const cancelled = () => existsSync(join(dir, "cancel-" + (state.generation ?? 0) + ".request"));
   save();
   emit({ event: "started", batch, build: build.id, total: state.tasks.length });
   let fatal = null;
   for (const [index, task] of plan.tasks.entries()) {
     if (cancelled() || fatal) break;
     const row = state.tasks[index];
-    const record = { schemaVersion: 1, batch, id: task.id, build: build.id, expected: task.expected,
+    if (row.status !== "pending") continue;
+    delete row.recordDigest;
+    delete row.hit;
+    const record = { environment: env, schemaVersion: 1, batch, id: task.id, build: build.id,
+      expected: task.expected, thresholds: task.thresholds ?? {},
       config: plan.config, startedAt: now(), calls: {}, hit: null, differences: [], scenario: null };
     row.status = "running";
-    row.attempts = 1;
+    row.attempts++;
     save();
     const ready = (pid, route) => {
       row.worker = { pid, route };
+      row.ownership = { batch, id: row.id, owner: process.pid, attempt: row.attempts, pid, route };
       save();
       const event = { event: "worker", batch, id: task.id, route, pid };
       emit(event);
@@ -158,8 +224,8 @@ export async function runBatch(home, build, plan, { emit = () => {}, onReady } =
     let phase = "input";
     try {
       openBuild(home, build.id);
-      const doc = task.raw === undefined ? task.document : JSON.parse(task.raw);
-      const scenario = record.scenario = task.frozen ?? await normalize(await loadOfficial(build.root), doc);
+      if (task.raw !== undefined) JSON.parse(task.raw);
+      const scenario = record.scenario = task.frozen ?? await expandTask(await loadOfficial(build.root), task, normalize);
       requireFact(scenario.inputDigest === digest({ input: scenario.input, terrainEdits: scenario.source.terrainEdits }),
         "冻结输入或修改记录不匹配");
       for (const route of task.expected ? ["direct", "adapter"] : ["adapter"]) {
@@ -168,6 +234,7 @@ export async function runBatch(home, build, plan, { emit = () => {}, onReady } =
         openBuild(home, build.id);
         const receipt = await invoke(home, build, scenario, route, { cancelled, ready });
         delete row.worker;
+        delete row.ownership;
         record.calls[route] = receipt;
         if (receipt.cancelled) break;
         requireFact(!receipt.error, receipt.error);
@@ -178,6 +245,14 @@ export async function runBatch(home, build, plan, { emit = () => {}, onReady } =
         if (task.expected) {
           const started = performance.now();
           Object.assign(record, verifyPair(record.calls.direct.result, record.calls.adapter.result, task.expected));
+          record.metrics = baselineCheck(record, env);
+          const base = task.baseline ?? (task.expected.fixtureId ? { identity: record.metrics.identity,
+            met: true, metrics: { J: task.expected.referenceJ }, materialScopes: [""] } : null);
+          if (base) {
+            record.regression = regression(base, task.baseline ? record.metrics :
+              { ...record.metrics, metrics: { J: record.metrics.metrics.J } }, task.thresholds);
+            if (record.regression.failed) record.hit = false;
+          }
           record.verificationMs = performance.now() - started;
         } else {
           const checks = record.calls.adapter.result.checks;
@@ -187,6 +262,7 @@ export async function runBatch(home, build, plan, { emit = () => {}, onReady } =
       }
     } catch (error) {
       row.status = "failed";
+      if (task.expected) record.hit = false;
       record.failure = { phase, message: error.message, code: error.code ?? error.name };
       try { openBuild(home, build.id); }
       catch (problem) { fatal = { id: task.id, phase, message: problem.message }; }
@@ -194,7 +270,7 @@ export async function runBatch(home, build, plan, { emit = () => {}, onReady } =
     if (cancelled() && row.status === "running") row.status = "cancelled";
     record.status = row.status;
     record.finishedAt = now();
-    const file = attemptName(dir, index);
+    const file = attemptName(dir, index, row.attempts);
     writeFileSync(file, json(record), { flag: "wx" });
     row.recordDigest = digest(record);
     row.hit = record.hit;
@@ -215,10 +291,12 @@ export async function runBatch(home, build, plan, { emit = () => {}, onReady } =
   state.summary = summarize(state.tasks);
   state.finishedAt = now();
   state.fatal = fatal;
-  const report = join(dir, "report.md");
+  const report = join(dir, state.generation ? "report-" + state.generation + ".md" : "report.md");
   writeFileSync(report, markdown(dir, manifest, state), { flag: "wx" });
   save();
   const result = { event: "finished", batch, build: build.id, report, status: state.status,
+    ...(plan.suite === "full" && { mechanisms: summarize(state.tasks.filter(t => !t.id.startsWith("m1-"))),
+      m1: summarize(state.tasks.filter(t => t.id.startsWith("m1-"))) }),
     ...state.summary, exitCode: state.exitCode, fatal };
   emit(result);
   return result;
@@ -227,8 +305,9 @@ export async function runBatch(home, build, plan, { emit = () => {}, onReady } =
 export async function cancelBatch(home, batch) {
   const dir = batchDir(home, batch);
   const getState = () => loadBatch(home, batch).state;
-  requireFact(getState().status === "running", "批次未在运行");
-  try { writeFileSync(join(dir, "cancel.request"), now(), { flag: "wx" }); }
+  const state = getState();
+  requireFact(state.status === "running", "批次未在运行");
+  try { writeFileSync(join(dir, "cancel-" + (state.generation ?? 0) + ".request"), now(), { flag: "wx" }); }
   catch (error) { if (error.code !== "EEXIST") throw error; }
   const deadline = Date.now() + watchdogMs + cancelTimeoutMs;
   do {

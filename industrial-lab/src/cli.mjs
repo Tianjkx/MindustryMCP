@@ -8,7 +8,8 @@ import {
 
 const commands = {
   prepare: ["deps?", "select?"],
-  verify: ["suite", "build?"],
+  verify: ["suite", "build?", "baseline?", "thresholds?"],
+  resume: ["batch"],
   export: ["suite", "case", "out", "build?", "full?"],
   run: ["input", "build?"],
   replay: ["batch", "case"],
@@ -34,7 +35,7 @@ function parse([action, ...args]) {
   for (const key of commands[action]) {
     if (!key.endsWith("?")) requireFact(opts[key], "缺少 --" + key);
   }
-  if (opts.suite) requireFact(opts.suite === "smoke", "当前版本仅登记 smoke 四题");
+  if (opts.suite) requireFact(opts.suite === "smoke" || (action === "verify" && opts.suite === "full"), "套件不支持");
   return { action, opts };
 }
 
@@ -57,7 +58,7 @@ export async function frozenMain(home, build, action, opts) {
     log({ event: "report", build: build.id, batch: opts.batch, out: opts.out });
     return 0;
   }
-  const { smokeSuite } = await import("./verify.mjs");
+  const { smokeSuite, fullSuite } = await import("./verify.mjs");
   if (action === "export") {
     const { documentFor, fullDocument, templateFor } = await import("./scenario.mjs");
     const item = smokeSuite().tasks.find(t => t.id === opts.case);
@@ -69,10 +70,19 @@ export async function frozenMain(home, build, action, opts) {
     log({ event: "export", build: build.id, id: item.id, out: opts.out, kind: doc.kind, instructions: doc.instructions });
     return 0;
   }
-  const { runBatch, replayPlan } = await import("./runner.mjs");
+  const { runBatch, replayPlan, resumeBatch, attachBaseline } = await import("./runner.mjs");
   const { replayCommand } = await import("./report.mjs");
   let plan;
-  if (action === "verify") plan = smokeSuite();
+  const controls = { emit(event) {
+    if (event.event === "case") event.replay = replayCommand(event.batch, event.id);
+    log(event);
+  } };
+  if (action === "resume") return (await resumeBatch(home, build, opts.batch, controls)).exitCode;
+  if (action === "verify") {
+    plan = opts.suite === "full" ? fullSuite(opts.fixtureRoot) : smokeSuite();
+    if (opts.baseline) attachBaseline(home, plan, opts.baseline, JSON.parse(opts.thresholds ?? "{}"));
+    else requireFact(!opts.thresholds, "阈值需指定基线批次");
+  }
   else if (action === "replay") plan = replayPlan(home, opts.batch, opts.case);
   else {
     const file = resolve(opts.input);
@@ -91,10 +101,7 @@ export async function frozenMain(home, build, action, opts) {
       seed: 0, budget: 0, mode: "fixed_candidate", toolProfile: "computed", unit: "item/s", evaluation: "meet_target_balanced_v2",
     }, tasks: [task] };
   }
-  const result = await runBatch(home, build, plan, { emit(event) {
-    if (event.event === "case") event.replay = replayCommand(event.batch, event.id);
-    log(event);
-  } });
+  const result = await runBatch(home, build, plan, controls);
   return result.exitCode;
 }
 
@@ -103,7 +110,10 @@ async function main() {
   const home = dataHome();
   const selected = join(home, "selected.json");
   if (action === "prepare") {
-    const build = prepare(home, opts.deps);
+    const build = prepare(home, opts.deps, [
+      "src/m1.mjs", "src/batch.mjs", "src/regression.mjs",
+      "fixtures/lead.json", "fixtures/graphite.json", "fixtures/full.json",
+    ]);
     if (opts.select) atomicJson(selected, { id: build.id });
     log({ event: "prepared", build: build.id, selected: !!opts.select, versions: build.manifest.versions });
     return 0;
@@ -125,6 +135,10 @@ async function main() {
     id = manifest.build.id;
   } else if (!id && existsSync(selected)) id = readJson(regular(selected)).id;
   const build = openBuild(home, id);
+  if (opts.suite === "full" || action === "resume" || opts.baseline || opts.thresholds) {
+    requireFact(build.manifest.files["industrial-lab/src/batch.mjs"], "首批构建不支持此操作");
+  }
+  if (opts.suite === "full") opts.fixtureRoot = join(repo, "mcp-server/test/fixtures/l2-m1");
   const guard = guardImports(build.root, build.manifest.files);
   try {
     const entry = pathToFileURL(join(build.root, "industrial-lab", "src", "cli.mjs"));
