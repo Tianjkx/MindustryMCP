@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 72
+ACTIVE: 8 · WAITING_GATE2: 0 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 72
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 2
 | CMP | CMP-05-03 | 四线联合试排、资源分配与成品回核 | DONE |  |
 | CMP | CMP-06-01 | 原料整矿目标、矿簇归属与独立排名 | DONE |  |
 | CMP | CMP-06-02 | 梳状选位、多接触出矿与独立增线 | ACTIVE | t3/cmp-06-02-mining-expansion |
-| CMP | CMP-07-01 | 四倾向统一评分与跨片有效覆盖 | READY |  |
+| CMP | CMP-07-01 | 四倾向统一评分与跨片有效覆盖 | ACTIVE | t3/cmp-07-01-mining-ranking |
 | CMP | CMP-08-01 | MCP 多目标生产需求联算 | DONE |  |
 | CMP | CMP-08-02 | MCP 满载配平与目标用量对照 | DONE |  |
 | CMP | CMP-09-01 | 五片联合排布、六法同池与四榜比较 | BLOCKED_DEP |  |

@@ -1475,7 +1475,7 @@
         {
           "cardId": "CMP-07-01",
           "title": "四倾向统一评分与跨片有效覆盖",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "CMP-06-01"
@@ -1492,8 +1492,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-07-01 四倾向统一评分与跨片有效覆盖",
+            "worktree": "t3-cmp-07-01-mining-ran-93cbdd9c76192a96",
+            "branch": "t3/cmp-07-01-mining-ranking"
+          },
+          "startedAt": "2027-01-01T08:15:26.677665Z",
           "evidence": null,
           "blocker": null
         }
