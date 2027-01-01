@@ -1171,6 +1171,57 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-08",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/mcp-shared-production-demand.md",
+      "reviewDoc": "docs/plans/mcp-shared-production-demand-gate2.md",
+      "goal": "MCP 多目标生产需求联算与单目标兼容",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "71c3c5a3a87af09d870160aabcf1fb5d1e6a3d59:docs/plans/mcp-shared-production-demand-gate2.md#cmp-08",
+        "approvedPlanBlob": "53a315f9447479c0027ce56c117688d6e34d0a42",
+        "approvals": [
+          {
+            "cardId": "CMP-08-01",
+            "writeSetDigest": "a8a5dee69a16e1c820645f6d7791a48a39a9e9cbd26094db2d0d0051956033c6"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "CMP-08-01",
+          "title": "MCP 多目标生产需求联算",
+          "state": "OPEN",
+          "from": "docs/plans/draft/mcp-shared-production-demand.md",
+          "dependsOn": [
+            "CMP-03-01",
+            "CMP-04-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/productionDemandMcp.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "docs/reference/mcp-tools.md",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
