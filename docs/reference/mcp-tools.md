@@ -2,7 +2,7 @@
 
 > 类别：参考
 > 阶段：现行
-> 最后更新：2026-12-28
+> 最后更新：2027-01-01
 > 权威来源：[mcp-server/src/index.ts](../../mcp-server/src/index.ts)、[schemas/tool-profiles.json](../../schemas/tool-profiles.json)、[agent-runner/src/toolProfiles.ts](../../agent-runner/src/toolProfiles.ts)
 > 验证脚本：[agent-runner/tests/toolProfiles.test.mjs](../../agent-runner/tests/toolProfiles.test.mjs)、[scripts/smoke-test.mjs](../../scripts/smoke-test.mjs)
 
@@ -167,11 +167,78 @@
 | `get_production_stats` | 读取当前世界会话的生产速率窗口、核心库存净变化与覆盖情况（不可用时如实标 `unavailable`） | `windowTicks` (`int`, 可选) | 只读 | Bridge | 总是 |
 | `get_production_chain` | 查询原版资源分类、直接配方、用途反查、最低钻头等级与上游二分依赖图（标注 `planetScope`） | `name` (`string`, 必填), `kind` (`"item"\|"liquid"\|"unit"`, 可选), `planet` (`"serpulo"\|"erekir"\|"all"`, 默认 `"all"`), `maxDepth` (`int 0..16`, 默认 `8`), `maxNodes` (`int 1..512`, 默认 `256`) | 只读 | Bridge | 总是 |
 | `can_place` | 单方块建造前合法性预检（地形/禁令/拟真核心库存缺口 `missingItems`） | `block` (`string`, 必填), `x`/`y` (`int`, 必填), `rotation` (`int 0..3`, 默认 `0`), `team` (`string`, 可选) | 只读 | Bridge | 总是 |
-| `compute_production_demand` | 纯 TS 生产需求求解器：基于显式传入的 KNW 配方数组计算目标速率下的工厂数、上游分支与瓶颈 | `targetResourceId` (`string`, 必填, `item:`/`liquid:`), `targetPerSecond` (`number >0`, 必填), `recipes` (`array`, 必填), `maxDepth` (`int 0..64`, 默认 `16`), `maxBranches` (`int 1..512`, 默认 `64`) | 只读（纯计算） | 纯 TS（`mcp-server/src/cmp/productionDemand.ts`） | 无 |
+| `compute_production_demand` | 显式配方单目标求解或多目标共享原料联算，详见 4.4.1 | 必填 `targetResourceId` (`item:`/`liquid:`)、`targetPerSecond` (正数)、`recipes` (数组)。可选 `additionalTargets` (1～7 项)、`maxDepth` (单目标 0..64 默认 16，联算 0..4 默认 4)、`maxBranches` (单目标 1..512 默认 64，联算 1..8 默认 8) | 只读（纯计算） | 纯 TS（`mcp-server/src/cmp/productionDemand.ts`） | 无 |
 | `evaluate_drill_layouts` | 矿簇多方案钻头覆盖率评估器（回溯密铺、桥阵晶格、梳状走廊、贪心），只算不建 | `x`/`y` (`int`, 必填), `drill` (`string`, 必填), `item` (`string`, 可选), `maxRadius` (`int 1..24`, 默认 `8`), `team` (`string`, 可选), `maxCandidates` (`int 1..16`, 默认 `6`), `maxDrills` (`int 1..64`, 默认 `24`), `strategy` (`"all"\|"max-coverage-backtracking"\|"bridge-lattice-2x2"\|"comb-sandwich"\|"comb-single"\|"greedy-dense"`, 可选) | 只读（纯计算） | Bridge（`ComputedHandlers`） | 总是 |
 | `preflight_blueprint` | 建筑与蓝图全项合法性预检（地形/禁令/科技/组内重叠/倍率缩放材料缺口），只算不建 | `team` (`string`, 可选), `ignoreUnits` (`boolean`, 可选), `base64` (`string`, 可选), `anchorX`/`anchorY` (兼容 `x`/`y`), `rotation` (`int 0..3`, 默认 `0`), `placements` (`array`, 可选) | 只读（纯计算） | Bridge（`ComputedHandlers`） | 总是 |
 | `analyze_logistics_route` | 物流 A* 寻路与桥道容量分析器，显式返回 `dryRun=true, modifiesWorld=false` | `x1`/`y1`/`x2`/`y2` (`int`, 必填), `team` (`string`, 可选), `belt` (默认 `"conveyor"`), `junction` (默认 `"junction"`), `bridge` (`string`, 可选), `allowJunctions`/`allowBridges`/`mergeGoal` (`boolean`, 可选), `maxNodes` (`int 1..200000`, 默认 `2000`) | 只读（纯计算） | Bridge（`ComputedHandlers`） | 总是 |
 | `predict_defense_wave` | 敌军流场路径预测与波次预报器，返回来源标签 `vanilla-pathfinder-flowfield` / `straight-line-air` / `rules-spawns-projection` | `waveTeam`/`defenderTeam` (`string`, 可选), `upcomingWaves` (`int 1..10`, 默认 `5`), `maxSteps` (`int 1..2048`, 默认 `512`) | 只读（纯计算） | Bridge（`ComputedHandlers`） | 总是 |
+
+#### 4.4.1 `compute_production_demand` 单目标与联算
+
+此工具仅在 `computed`、`macro` 轨道开放，不连接 Bridge。省略 `additionalTargets` 时沿用单目标返回，读取 `branches[].root`，没有 `mode` 字段。联算前先用 `tools/list` 确认有该参数，再用 `tools/call` 调用。解析返回的 text JSON，必须确认 `mode === "multi"`。旧端可能忽略附加参数。
+
+- 主目标固定为 `primary`，再按顺序追加 1～7 个仅含 `id`、`resourceId`、`targetPerSecond` 的对象。编号为 1～64 个 ASCII 字母、数字、下划线或短横线，区分大小写，全组唯一。所有目标使用 `item:` 或 `liquid:` 加非空无空白名称和有限正速率。可用不同编号为同种原料预留额外消耗，已计入配方的部分不要重复预留。
+- 联算的 `maxDepth` 为上游递归深度，范围 0～4，默认 4。`maxBranches` 同时限制每个目标的候选数和组合数，范围 1～8，默认 8。最多 64 条配方，每条输入、输出各最多 4 项。标识与名称最多 128 个 UTF-16 码元。校验后投影输入的紧凑 UTF-8 JSON 最多 64 KiB，按两空格缩进的 UTF-8 响应最多 2 MiB。超限报错，请缩小请求，工具不会自行裁掉目标或截断 JSON。
+- 配方投影含 `id`、可选 `producer`、`craftTimeSeconds`、可选 `status`、`inputs` 和 `outputs`。数量含 `resourceId`、`type`、`value`、`basis` 和可选 `outputMode`。下例已选定两厂工况并计入全部列出的消耗。公开投影不含 `optional`、`conditions`、`probability`。调用者先决定是否纳入可选消耗，传 `optional: true` 也不会免除或标记它。条件未核实须显式传 `status: "conditional"`，概率或互斥产物保留 `outputMode` 的 `probabilistic` 或 `exclusive`。
+
+以下 JSON 各自可直接作为工具的 `arguments`。删除第一例的整个 `additionalTargets` 字段即可验证旧调用。
+
+**T2 · 石墨和硅两厂**
+
+```json
+{
+  "targetResourceId": "item:graphite",
+  "targetPerSecond": 0.6,
+  "recipes": [
+    {"id":"press","craftTimeSeconds":1.5,"status":"verified","inputs":[{"resourceId":"item:coal","type":"item","value":2,"basis":"perCraft"}],"outputs":[{"resourceId":"item:graphite","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]},
+    {"id":"smelter","craftTimeSeconds":0.6666666666666666,"status":"verified","inputs":[{"resourceId":"item:coal","type":"item","value":1,"basis":"perCraft"},{"resourceId":"item:sand","type":"item","value":2,"basis":"perCraft"},{"resourceId":"power:electricity","type":"power","value":30,"basis":"perSecond"}],"outputs":[{"resourceId":"item:silicon","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]}
+  ],
+  "additionalTargets": [
+    {"id":"silicon","resourceId":"item:silicon","targetPerSecond":1.2}
+  ]
+}
+```
+
+**T2 · 两厂加两笔独立预留**
+
+```json
+{
+  "targetResourceId": "item:graphite",
+  "targetPerSecond": 0.6,
+  "recipes": [
+    {"id":"press","craftTimeSeconds":1.5,"status":"verified","inputs":[{"resourceId":"item:coal","type":"item","value":2,"basis":"perCraft"}],"outputs":[{"resourceId":"item:graphite","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]},
+    {"id":"smelter","craftTimeSeconds":0.6666666666666666,"status":"verified","inputs":[{"resourceId":"item:coal","type":"item","value":1,"basis":"perCraft"},{"resourceId":"item:sand","type":"item","value":2,"basis":"perCraft"},{"resourceId":"power:electricity","type":"power","value":30,"basis":"perSecond"}],"outputs":[{"resourceId":"item:silicon","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]}
+  ],
+  "additionalTargets": [
+    {"id":"silicon","resourceId":"item:silicon","targetPerSecond":1.2},
+    {"id":"gen1","resourceId":"item:coal","targetPerSecond":0.5},
+    {"id":"gen2","resourceId":"item:coal","targetPerSecond":0.5}
+  ]
+}
+```
+
+**T4 · 故意重复 gen1，预期工具报错**
+
+```json
+{
+  "targetResourceId": "item:graphite",
+  "targetPerSecond": 0.6,
+  "recipes": [],
+  "additionalTargets": [
+    {"id":"gen1","resourceId":"item:coal","targetPerSecond":0.5},
+    {"id":"gen1","resourceId":"item:coal","targetPerSecond":0.5}
+  ]
+}
+```
+
+**判读结果**
+
+逐个看 `branches[]`。各厂按整数设备满载计消耗，同一组合先合并共享物料再对上游取整。读取 `resources[]` 的 `targetIds`、`requiredPerSecond`、`factoryCount`（理论台数）、`ceilCount`（整数台数）、`producedPerSecond`、`status` 和 `reasonCodes`。电力和热量另见 `utilities`。`roots` 用于追溯，不能把独立台数相加，也不能跨组合累加。不同资源间不抵扣联产副产物，分资源台数不能当成去重后的实建总数。
+
+两厂各需 1 台。第一例煤需求为 2 ÷ 1.5 + 1 ÷ (40/60) = 17/6 件/秒，来源为 `primary`、`silicon`。第二例再加 `gen1`、`gen2` 各 0.5 件/秒，合计 23/6。两例沙均为 3 件/秒，电力均为 30 单位/秒。缺煤沙生产配方时总状态为 `unknown`，保留已知需求和 `UNKNOWN_PRODUCER`，上游台数为 `null`。工具不推算发电燃料，也不验证地图可建性、实际供电、运输或达产。
+
+- 同时检查 `targets`、各组合与全局的状态，以及组合和全局的 `issues`。合法预算内的展开截断保留 `DEPTH_LIMIT_REACHED` 或 `BRANCH_LIMIT_REACHED`。后者对应 `branchLimitReached: true`，按资源区分单目标裁剪与 `multi-target` 组合裁剪。缺证、条件、共享配方冲突、循环和截断只能用于诊断。
+- 任一组合中若 `UNKNOWN_RATE` 或 `INVALID_RESOURCE_TYPE` 涉及仍有正需求或正台数的物料，或无法识别非零或未知消耗的物品、液体，整次返回 `MULTI_INCOMPLETE_DEMAND`，避免把部分已知量当成总量。按 `resourceId`、`targetIds` 和 `path` 补齐消耗证据或缩小请求后重试。数值溢出、正需求与正产率算出零台等异常优先报 `MULTI_NUMERIC_RANGE`。两类均返回 `isError: true` 和以原因码开头的 JSON `error`，不发布部分组合。第三例为重复编号错误，同一连接可立即重试第一例。
 
 ### 4.5 `macroModelTools`（11 个）
 
