@@ -682,7 +682,7 @@
         {
           "cardId": "BEN-04-01",
           "title": "跨地形复测、四线联产与旧基准回归",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "ACT-03-02"
@@ -739,8 +739,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "worktree": "t3-ben-04-01-four-pilot-5886140300d9e86c",
+            "branch": "t3/ben-04-01-four-pilots",
+            "thread": "任务-BEN-04-01 跨地形复测、四线联产与旧基准回归"
+          },
+          "startedAt": "2027-01-01T13:01:32.135599Z",
           "evidence": null,
           "blocker": null
         }

@@ -537,7 +537,7 @@
         {
           "cardId": "OBS-04-02",
           "title": "多片矿源、桥内守恒和实际入核计量",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "OBS-04-01",
@@ -566,8 +566,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "worktree": "t3-obs-04-02-mining-lin-7e5b22d7cc6a2ba0",
+            "branch": "t3/obs-04-02-mining-line-meter",
+            "thread": "任务-OBS-04-02 多片矿源、桥内守恒和实际入核计量"
+          },
+          "startedAt": "2027-01-01T13:01:36.866915Z",
           "evidence": null,
           "blocker": null
         }

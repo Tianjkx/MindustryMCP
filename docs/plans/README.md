@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 5 · WAITING_GATE2: 0 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 80
+ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 80
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ ACTIVE: 5 · WAITING_GATE2: 0 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY: 
 | BEN | BEN-02-03 | Level 4 塔防评测与冰冻森林跨会话盲测对照 | DONE |  |
 | BEN | BEN-02-04 | 规划科技树长期规划器、跨区运输原语与 Level 5 验收 | DONE |  |
 | BEN | BEN-03-01 | 桌面桥容量采样规范与稳定窗口计算 | DONE |  |
-| BEN | BEN-04-01 | 跨地形复测、四线联产与旧基准回归 | READY |  |
+| BEN | BEN-04-01 | 跨地形复测、四线联产与旧基准回归 | ACTIVE | t3/ben-04-01-four-pilots |
 | BEN | BEN-05-01 | 工业规划实验室 · 铜与硅四题、隔离构建及离线复跑 | DONE |  |
 | BEN | BEN-05-02 | 工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复 | DONE |  |
 | BEN | BEN-06-01 | 工业规划实验室 · 浏览器只读双图与瓶颈定位 | DONE |  |
@@ -117,7 +117,7 @@ ACTIVE: 5 · WAITING_GATE2: 0 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY: 
 | OBS | OBS-02-01 | 产线实测、精确窗口与库存对账 | DONE |  |
 | OBS | OBS-03-01 | 出矿终点逐实体核验与满仓边界 | DONE |  |
 | OBS | OBS-04-01 | 桥内在途只读探针 | DONE |  |
-| OBS | OBS-04-02 | 多片矿源、桥内守恒和实际入核计量 | READY |  |
+| OBS | OBS-04-02 | 多片矿源、桥内守恒和实际入核计量 | ACTIVE | t3/obs-04-02-mining-line-meter |
 | OBS | OBS-05-01 | 观测事实、证据等级与跨端样例 | DONE |  |
 | OBS | OBS-05-02 | 游戏内折叠面板、地图定位与本地录制控制 | BLOCKED_DEP |  |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
