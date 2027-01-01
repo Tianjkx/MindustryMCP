@@ -31,6 +31,13 @@ public final class PlanningExecutionHandlers {
 
     public static void registerAll(BridgeDispatcher dispatcher) {
         dispatcher.register("l2_planning.queue_candidate", params -> queueCandidate(dispatcher, params));
+        // 工业计划有独立的会话账本。所有观测、确认与单次下单都在同一 Arc 主线程入口串行处理。
+        IndustrialExecutionLedger industrial = new IndustrialExecutionLedger(dispatcher);
+        dispatcher.register("l2_planning.get_industrial_execution_snapshot", industrial::snapshot);
+        dispatcher.register("l2_planning.preview_industrial", industrial::preview);
+        dispatcher.register("l2_planning.confirm_industrial", p -> industrial.request(p, "confirm"));
+        dispatcher.register("l2_planning.execute_industrial_segment", p -> industrial.request(p, "execute"));
+        dispatcher.register("l2_planning.get_industrial_status", p -> industrial.request(p, "status"));
     }
 
     record CandidatePlacement(String facilityId, String blockName, int x, int y, int rotation,
@@ -57,6 +64,12 @@ public final class PlanningExecutionHandlers {
     }
 
     private static Jval queueCandidate(BridgeDispatcher dispatcher, Jval params) {
+        // 旧 M1 的手动标定入口不能拿来提交工业预览或 V2 冻结、预留钻位。
+        if (industrialPayload(params) || industrialPayload(params.get("candidate"))
+            || industrialPayload(params.get("evaluation"))) {
+            throw new BridgeDispatcher.BridgeException("INDUSTRIAL_CONFIRMATION_REQUIRED",
+                "工业方案须经过独立预检和明确确认，预览回包不能施工。");
+        }
         Jval freshnessFailure = PlanningHandlers.executionFreshnessFailure(dispatcher, params);
         if (freshnessFailure != null) {
             freshnessFailure.put("readOnly", false);
@@ -135,6 +148,16 @@ public final class PlanningExecutionHandlers {
         addQueueOutcome(result, outcome);
         if (outcome.acceptedCount() > 0) ClientPlayerHandlers.enableBuildAutopilot();
         return result;
+    }
+
+    private static boolean industrialPayload(Jval value) {
+        if (value == null || !value.isObject()) return false;
+        Jval version = value.get("schemaVersion"), id = value.get("candidateId"), ready = value.get("executable");
+        return version != null && version.isNumber() && version.asDouble() == 2
+            || value.has("freezeRef") || value.has("previewOnly") || value.has("reservedDrills") || value.has("conditional")
+            || value.has("reservedDrillSites") || value.has("executionFacts") || value.has("confirmationDigest")
+            || value.has("planJson") || ready != null && (!ready.isBoolean() || !ready.asBool())
+            || id != null && id.isString() && id.asString().strip().startsWith("industrial-");
     }
 
     private static List<CandidatePlacement> readPlacements(Jval candidate) {
