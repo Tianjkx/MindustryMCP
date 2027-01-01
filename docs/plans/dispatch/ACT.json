@@ -581,8 +581,17 @@
       "planDoc": "docs/plans/draft/l2-industrial-observation-plan.md",
       "reviewDoc": null,
       "goal": "本人计划诊断与建议",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "def1fbee1166aaf12d92a06844b6f7a9b360525b:docs/plans/l2-industrial-observation-gate2.md#act-05",
+        "approvedPlanBlob": "6a4845ada3188d8cd9f65df50da968162f739a6b",
+        "approvals": [
+          {
+            "cardId": "ACT-05-01",
+            "writeSetDigest": "533345c390dc2b8892f8e1c97dae8cbee4ca56df182aaac073fa4c489622437d"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "ACT-05-01",

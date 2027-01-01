@@ -1522,8 +1522,21 @@
       "planDoc": "docs/plans/draft/l2-industrial-observation-plan.md",
       "reviewDoc": null,
       "goal": "本地回放与跨端实机验收",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "def1fbee1166aaf12d92a06844b6f7a9b360525b:docs/plans/l2-industrial-observation-gate2.md#ben-09",
+        "approvedPlanBlob": "6a4845ada3188d8cd9f65df50da968162f739a6b",
+        "approvals": [
+          {
+            "cardId": "BEN-09-01",
+            "writeSetDigest": "e7c0499cc4d562a2ca38d7e3c9557c9aca18e949e29332a078dc468f280f7477"
+          },
+          {
+            "cardId": "BEN-09-02",
+            "writeSetDigest": "d65890cffe23e2afbedf7ed33bd826087c1e21f4c9a752f983ab89989d8a2a76"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BEN-09-01",

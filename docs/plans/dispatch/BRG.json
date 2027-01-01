@@ -802,8 +802,21 @@
       "planDoc": "docs/plans/draft/l2-industrial-observation-plan.md",
       "reviewDoc": null,
       "goal": "工业观测、计量采集和有界记录",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "def1fbee1166aaf12d92a06844b6f7a9b360525b:docs/plans/l2-industrial-observation-gate2.md#brg-08",
+        "approvedPlanBlob": "6a4845ada3188d8cd9f65df50da968162f739a6b",
+        "approvals": [
+          {
+            "cardId": "BRG-08-01",
+            "writeSetDigest": "9958df63611be09fb7a691b9a6c0eeb6ab40b9641f07cbd48ec03a56040094b4"
+          },
+          {
+            "cardId": "BRG-08-02",
+            "writeSetDigest": "660bf85b02fb528ec2a4316e4aa43336fe37b49e5310c8f8ae271230af941dba"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BRG-08-01",

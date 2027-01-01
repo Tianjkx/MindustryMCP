@@ -527,8 +527,21 @@
       "planDoc": "docs/plans/draft/l2-industrial-observation-plan.md",
       "reviewDoc": null,
       "goal": "观测事实契约和游戏内显示",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "def1fbee1166aaf12d92a06844b6f7a9b360525b:docs/plans/l2-industrial-observation-gate2.md#obs-05",
+        "approvedPlanBlob": "6a4845ada3188d8cd9f65df50da968162f739a6b",
+        "approvals": [
+          {
+            "cardId": "OBS-05-01",
+            "writeSetDigest": "a342e4967a9e9e2b99b918247a5b1121a00a9cbf9a207d91eeab8b0456519292"
+          },
+          {
+            "cardId": "OBS-05-02",
+            "writeSetDigest": "b335cd139aa7cb14ed548938a32bb6f47fd0f75f93f01b4d5f2373cd7313dad0"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "OBS-05-01",
