@@ -1761,7 +1761,7 @@
         {
           "cardId": "BEN-25-01",
           "title": "工业规划实验室 · 四线联合评价与同额度算法对照",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "dependsOn": [
             "BEN-05-02",
             "CMP-05-03"
@@ -1823,8 +1823,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BEN-25-01 四线联合评价与同额度算法对照",
+            "worktree": "t3-ben-25-01-industrial-c346c0f166e6ab53",
+            "branch": "t3/ben-25-01-industrial-lab-joint"
+          },
+          "startedAt": "2027-01-01T12:51:28.914625Z",
           "evidence": null,
           "blocker": null,
           "from": "docs/plans/draft/industrial-lab-joint.md"
