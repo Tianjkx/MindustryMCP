@@ -423,8 +423,21 @@
       "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
       "reviewDoc": null,
       "goal": "原生桥在途读取与铜铅产线闭合计量",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#obs-04",
+        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
+        "approvals": [
+          {
+            "cardId": "OBS-04-01",
+            "writeSetDigest": "81a78a03712f34a1881a5923c80dc9c3cef1e95b63dfbd6b310ce3ba559ae283"
+          },
+          {
+            "cardId": "OBS-04-02",
+            "writeSetDigest": "90a8d94fb83539aeca92a7d907ef590c769f9d4233cac3101013e23256fcb16b"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "OBS-04-01",

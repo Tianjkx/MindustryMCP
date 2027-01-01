@@ -650,8 +650,17 @@
       "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
       "reviewDoc": null,
       "goal": "双矿同帧冻结、出料关系与原生预检",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#brg-06",
+        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
+        "approvals": [
+          {
+            "cardId": "BRG-06-01",
+            "writeSetDigest": "c0119c72f90938f98164bdd590466da91fd5f3f95506405cfd994d12005519a8"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BRG-06-01",

@@ -1381,8 +1381,17 @@
       "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
       "reviewDoc": null,
       "goal": "铜铅整矿六策略与联合规划",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#cmp-09",
+        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
+        "approvals": [
+          {
+            "cardId": "CMP-09-01",
+            "writeSetDigest": "4394e91c2fa89f18dee7cd338a7908d35de10f66246f3c4f69e5a188b0862423"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "CMP-09-01",

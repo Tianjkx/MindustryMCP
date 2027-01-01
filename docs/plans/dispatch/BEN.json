@@ -1313,8 +1313,29 @@
       "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
       "reviewDoc": null,
       "goal": "桥运量校准、联产复算与公开 MCP 验收",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#ben-08",
+        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
+        "approvals": [
+          {
+            "cardId": "BEN-08-01",
+            "writeSetDigest": "826b227781434467321966e7dd8221253a950d12b597530c8f24747ee1e9539c"
+          },
+          {
+            "cardId": "BEN-08-02",
+            "writeSetDigest": "564d008be127cdd5295cb2348f1fadb5c6c43c24c4ccc23240a7c0437bb05308"
+          },
+          {
+            "cardId": "BEN-08-03",
+            "writeSetDigest": "7d78a0fafe9168215dcf5feff57486f649d72641cecee51b31ae8ed31b4b47cf"
+          },
+          {
+            "cardId": "BEN-08-04",
+            "writeSetDigest": "e775001dffe096a92c41c85580a017e8c9c70f5ca74a8c437816c8bc70a02281"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BEN-08-01",
