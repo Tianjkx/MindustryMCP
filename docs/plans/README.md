@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 7 · WAITING_GATE2: 331 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 80
+ACTIVE: 7 · WAITING_GATE2: 330 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 80
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -348,7 +348,7 @@ ACTIVE: 7 · WAITING_GATE2: 331 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY
 | CMP | CMP-31-02 | 按关键服务优先级比较灾后修复与临时保供 | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-31-03 | 按重建许可和真实到货核算复产时间 | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-31-04 | 按被修改的事实选择性失效缓存和旧计划 | WAITING_GATE2 | 未过门 2 |
-| CMP | CMP-32-01 | 保留硅炉供料替代路线并核对同案煤沙缺口 | WAITING_GATE2 | 未过门 2 |
+| CMP | CMP-32-01 | 保留硅炉供料替代路线并核对同案煤沙缺口 | READY |  |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | DONE |  |

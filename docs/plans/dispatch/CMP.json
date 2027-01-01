@@ -5180,8 +5180,17 @@
       "planDoc": "docs/plans/draft/l2-silicon-supply-plan.md",
       "reviewDoc": null,
       "goal": "在原预算内为硅炉与独立机组保留供料通路，核对同案缺口并减少重复评价。",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "5b36ae2ffb9fa06f34e6dbb0d8ab9171e5c451d7:docs/plans/l2-silicon-supply-gate2.md#cmp-32",
+        "approvedPlanBlob": "8dd6395861f5fa01e47ab78761f37928d358b1e1",
+        "approvals": [
+          {
+            "cardId": "CMP-32-01",
+            "writeSetDigest": "b9744b817479e5fa7d877ab9899bc59be25d461993c6bd28663e8f44878f9d18"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "CMP-32-01",
