@@ -771,7 +771,7 @@
         {
           "cardId": "BEN-05-01",
           "title": "工业规划实验室 · 铜与硅四题、隔离构建及离线复跑",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/industrial-lab-roadmap.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -856,13 +856,47 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "任务-BEN-05-01 工业规划实验室离线 CLI 铜硅四题与复跑",
-            "worktree": "t3-ben-05-01-industrial-db41039437cb638f",
-            "branch": "t3/ben-05-01-industrial-lab-smoke"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "ba373d7ac36e1c64ceba9dc6e6d2959361c891c1",
+            "commits": [
+              "2e614fe8a7757497abb41e244f9da11df0591c73",
+              "75d675245e0f6988a70c8cde3afd6fcf0cfc7532",
+              "6cb1e817b4c9db1a3f6f4d311009afe26e916676"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "node industrial-lab/src/cli.mjs prepare",
+                "ref": "combined-tree:ba373d7"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm.cmd --prefix industrial-lab test (28/28)",
+                "ref": "combined-tree:ba373d7"
+              },
+              {
+                "exitCode": 0,
+                "command": "node industrial-lab/src/cli.mjs verify --suite smoke --build d6496d12f364b6706ad7180adc8fcdf34eb9002df19b47383c9beadd45d4a1d0 (4/4)",
+                "ref": "combined-tree:ba373d7"
+              },
+              {
+                "exitCode": 0,
+                "command": "node industrial-lab/src/cli.mjs replay --batch 5233b750fc1b7f5f368a587b --case silicon-negative (1/1)",
+                "ref": "combined-tree:ba373d7"
+              },
+              {
+                "exitCode": 0,
+                "command": "node industrial-lab/src/cli.mjs report --batch 5233b750fc1b7f5f368a587b --out <regenerated.md> (SHA-256 一致)",
+                "ref": "combined-tree:ba373d7"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/industrial-lab-roadmap.md",
+              "docs/plans/industrial-lab-v01-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T12:33:58.422658Z",
-          "evidence": null,
           "blocker": null
         },
         {
