@@ -7,18 +7,25 @@
     `devkit.dispatch.engine`，并由根目录 `.devkit.json` 声明 11 域分片与环境变量；
   * 完整保留原有 CLI 参数（`--root`/`--authority`/`--proposal`/`--write`/`--check`/`--ready`/
     `--conflicts`/`--packet`/`--done-proposal`/`--claim`/`--done`/`--selftest`）与全部公开符号；
+  * 严格遵循 `docs/plans/dispatch/dispatch.schema.json` 时区格式契约（仅允许 `Z` 或带冒号的
+    `±HH:MM`，拒绝无冒号的 `±HHMM`），同步覆写本进程内 `devkit.dispatch.engine.ISO_TZ_RE`；
   * 为兼容过渡期并存的旧工作树（旧脚本默认锁目录为 `%LOCALAPPDATA%\\MindustryMCP\\dispatch`，而
     DevKit 默认锁目录为 `%LOCALAPPDATA%\\DevKit\\dispatch\\MindustryMCP`），当未显式设置
     `MINDUSTRYMCP_DISPATCH_STATE_HOME` 时，本入口的 `authority_lock()` 与 CLI `--claim`/`--done`
-    按固定顺序同时持有旧路径排他锁与 DevKit 排他锁，确保旧脚本、薄入口与 `devkit dispatch`
-    之间四向严格互斥、无穿透且无死锁。
+    基于**同一次 `allow_abbrev=False` 参数解析**得到的最终 `action`/`authority`（并拒绝重复关键选项），
+    按固定顺序同时持有旧路径排他锁与 DevKit 排他锁；
+  * **过渡期并行禁令**：旧工作树原版脚本与裸 `devkit dispatch` 默认锁路径不同、互不排斥，
+    严禁二者在未统一 `MINDUSTRYMCP_DISPATCH_STATE_HOME` 时并行写账；必须统一走本兼容薄入口，
+    或确保所有进程均显式设置同一 `MINDUSTRYMCP_DISPATCH_STATE_HOME`。
 """
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import hashlib
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Iterator, List, Optional
@@ -27,6 +34,7 @@ if os.name == "nt":
     import msvcrt  # type: ignore[import]
 
 try:
+    import devkit.dispatch.engine as _devkit_engine
     from devkit.core.io import normalize_rel_path as normalize_ref_path
     from devkit.core.io import path_conflict_key
     from devkit.dispatch.engine import (
@@ -36,15 +44,15 @@ try:
         HEX40_64_RE,
         HEX40_RE,
         HEX64_RE,
-        ISO_TZ_RE,
         WRITE_MODES,
         WRITE_RESULTS,
         DispatchError,
         GitRepo,
         Snapshot,
         authority_lock as _devkit_authority_lock,
-        main as _devkit_dispatch_main,
+        build_parser as _devkit_build_parser,
         normalize_writeset,
+        run_args as _devkit_run_args,
         run_selftest,
         shard_fingerprint,
         writeset_digest,
@@ -53,6 +61,11 @@ except ImportError as exc:
     raise ImportError(
         "未检测到 DevKit（>= 0.4.0）。请先安装 DevKit（例如在 DevKit 仓库目录执行 `python -m pip install -e .`）。"
     ) from exc
+
+# 严格遵循 docs/plans/dispatch/dispatch.schema.json 的 startedAt 正则（仅接受 Z 或带冒号的 ±HH:MM）
+ISO_TZ_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$")
+# 同步收紧当前进程内 DevKit 引擎的时区校验正则，避免无冒号偏移量（如 +0800）被放行
+_devkit_engine.ISO_TZ_RE = ISO_TZ_RE
 
 
 TOOLS_DATA_DIR = Path(__file__).resolve().parent
@@ -174,49 +187,87 @@ def authority_lock(
             yield
 
 
-def _has_arg(args: List[str], name: str) -> bool:
-    return any(item == name or item.startswith(name + "=") for item in args)
+_UNIQUE_VALUE_OPTIONS = (
+    "--root",
+    "--config",
+    "--authority",
+    "--proposal",
+    "--claim",
+    "--done",
+)
 
 
-def _extract_opt_value(args: List[str], name: str) -> str:
-    prefix = name + "="
-    for idx, item in enumerate(args):
-        if item.startswith(prefix):
-            return item[len(prefix) :]
-        if item == name and idx + 1 < len(args):
-            return args[idx + 1]
-    return ""
+def _reject_duplicate_options(args: List[str]) -> Optional[str]:
+    """在 argparse 解析前拒绝重复指定关键值选项，避免最后一次覆盖造成锁目标歧义。"""
+    seen = set()
+    idx = 0
+    while idx < len(args):
+        token = args[idx]
+        if token == "--":
+            break
+        opt_name: Optional[str] = None
+        if token in _UNIQUE_VALUE_OPTIONS:
+            opt_name = token
+            idx += 2  # 跳过选项值，避免把值误判为选项
+        else:
+            for candidate in _UNIQUE_VALUE_OPTIONS:
+                if token.startswith(candidate + "="):
+                    opt_name = candidate
+                    break
+            idx += 1
+        if opt_name is not None:
+            if opt_name in seen:
+                return f"参数 {opt_name} 不允许重复指定（避免加锁目标与执行参数歧义）"
+            seen.add(opt_name)
+    return None
+
+
+def _build_strict_parser() -> argparse.ArgumentParser:
+    """构建禁用参数缩写的严格解析器，并保留默认指向本仓库根目录的行为。"""
+    parser = argparse.ArgumentParser(
+        description="MindustryMCP 任务派发总账校验与串行登记工具（DevKit 兼容薄入口）",
+        allow_abbrev=False,
+    )
+    _devkit_build_parser(parser)
+    # 覆盖 DevKit 默认 "."，避免从仓外目录调用时误指向当前工作目录
+    parser.set_defaults(root=str(REPO_ROOT))
+    return parser
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     raw_args = list(sys.argv[1:] if argv is None else argv)
-    # 保持原脚本默认面向本仓库根目录的行为（避免从外部目录调用时误指向当前 cwd）
-    if (
-        not _has_arg(raw_args, "--root")
-        and "--selftest" not in raw_args
-        and "-h" not in raw_args
-        and "--help" not in raw_args
-    ):
-        raw_args = ["--root", str(REPO_ROOT), *raw_args]
+
+    # 先拒绝重复关键选项，再进行唯一一次禁缩写解析，确保加锁与执行使用同一组参数
+    dup_err = _reject_duplicate_options(raw_args)
+    if dup_err is not None:
+        print(f"ERROR: {dup_err}", file=sys.stderr)
+        return 2
+
+    parser = _build_strict_parser()
+    args = parser.parse_args(raw_args)
+
+    if args.claim and args.done:
+        print("ERROR: 参数 --claim 与 --done 不能同时指定", file=sys.stderr)
+        return 2
 
     # CLI 执行 --claim / --done 且未显式指定 STATE_HOME_ENV 时，外层先持旧路径排他锁，
     # 内部再由 DevKit 持新路径排他锁，保障与旧工作树旧脚本的进程级互斥。
     needs_legacy_bridge = (
-        "--selftest" not in raw_args
-        and (_has_arg(raw_args, "--claim") or _has_arg(raw_args, "--done"))
+        not args.selftest
+        and bool(args.claim or args.done)
         and not os.environ.get(STATE_HOME_ENV, "").strip()
     )
-    authority_arg = _extract_opt_value(raw_args, "--authority").strip() if needs_legacy_bridge else ""
+    authority_arg = args.authority.strip() if needs_legacy_bridge else ""
 
     if authority_arg:
         try:
             with _legacy_authority_lock(Path(authority_arg)):
-                return _devkit_dispatch_main(raw_args)
+                return _devkit_run_args(args)
         except Exception as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 1
 
-    return _devkit_dispatch_main(raw_args)
+    return _devkit_run_args(args)
 
 
 if __name__ == "__main__":
