@@ -21,7 +21,8 @@ node scripts/verify-mining-joint-acceptance.mjs evidence.json
 
 ## 六场输入
 
-- 根对象仅含 `schema="mining-joint-v1"`、开阔区 `open`、受限或混矿区 `constrained`。每组仅含 `identity`、`mother`、`C`、`L`、`CL`。同图不同区应有不同绝对布局。各场必须使用独立会话及独立原生、观测回执。
+- 根对象仅含 `schema="mining-joint-v1"`、开阔区 `open`、受限或混矿区 `constrained`。每组仅含 `identity`、`mother`、`C`、`L`、`CL`。各场必须使用独立会话及独立原生、观测回执。
+- 地图指纹相同时，按两份母案受测钻头的绝对坐标 `(x,y)` 集合去重。集合相同即拒收，改变材料预留、保护、排序或编号仍算重复。同图不同钻区、异图相同坐标可分别验收。宿主仍须核实地形类别和实物钻位，坐标集合不同本身不能证明地形不同。
 - `identity` 在母案和各跑分别实取。包含建前存档、地图、规则、内容摘要 `save/map/rules/content`，版本、阵营、核心稳定编号 `version/team/core`，背景负载摘要 `background`，建前同池库存 `initial` 和预先锁定的 `windowMode`。同组逐项一致。所有物料对均为 `{copper, lead}` 非负安全整数，单位件。
 - `mother` 和各跑 `projection` 使用同一规范顺序。固定设施数组 `transport` 每项保存稳定 `id` 和 `facts` 摘要，含核心及共享物、绝对位置、种类、足迹、朝向、用途、复用与桥配置。`edges` 绑定全部非源有向边、端口、桥目标、落带和共享资源。`protection/reservedMaterials` 绑定原占位保护、材料和额度。专用源数组 `sources` 每项含稳定编号、矿种、钻型、绝对坐标、朝向、接收设施编号 `outlet` 和 `footprint` 摘要，后者同时绑定矿格、足迹及专用出边详情。C 仅滤掉铅源，L 仅滤掉铜源，CL 原样保留。宿主根据现场重建结果填投影，禁止复制期望值充当实物。
 - 每跑另含 `session/meter` 字符串、全部保留设施和源的稳定编号到实物编号字符串的一一映射 `entities`、原生与计量归档摘要 `nativeReceipt/observationReceipt`、`checks`、`start` 和恰好四个 `boundaries`。两矿共用同一组点，每点重复会话和计量编号。

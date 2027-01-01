@@ -24,7 +24,49 @@ function lastStep(run, step) {
   b.segment.maxFrameEnd = b.time;
 }
 
+function useMap(group, map) {
+  for (const entry of [group, group.C, group.L, group.CL]) entry.identity.map = map;
+}
+
 for (const mode of ["exact", "frame"]) {
+  test(mode + " 同图不同钻区可分别验收", () => {
+    const data = example(mode);
+    useMap(data.constrained, data.open.identity.map);
+    assert.equal(compare(data).passed, true);
+  });
+
+  for (const change of ["预留", "保护", "排序", "重命名"]) {
+    test(mode + " 同钻位仅改" + change + "，异图通过、同图拒收", () => {
+      const data = example(mode);
+      const { open, constrained: other } = data;
+      other.mother = structuredClone(open.mother);
+      for (const role of ["C", "L", "CL"]) {
+        other[role].projection = structuredClone(open[role].projection);
+      }
+      for (const layout of [other.mother, other.C.projection, other.L.projection, other.CL.projection]) {
+        if (change === "预留") layout.reservedMaterials = "a".repeat(64);
+        if (change === "保护") layout.protection = "b".repeat(64);
+        if (change === "排序") layout.sources.reverse();
+        if (change === "重命名") {
+          for (const source of layout.sources) source.id = "new-" + source.id;
+        }
+      }
+      if (change === "重命名") {
+        for (const run of [other.C, other.L, other.CL]) {
+          for (const { id } of run.projection.sources) {
+            for (const record of [run.entities, ...run.boundaries.map(b => b.outlets)]) {
+              record[id] = record[id.slice(4)];
+              delete record[id.slice(4)];
+            }
+          }
+        }
+      }
+      assert.equal(compare(data).passed, true);
+      useMap(other, open.identity.map);
+      assert.deepEqual(compare(data), { passed: false, error: "REUSED_EVIDENCE" });
+    });
+  }
+
   test(mode + " 两地形、两矿 300/285 恰好通过，284 拒收且另一地形独立", () => {
     const data = example(mode);
     assert.equal(compare(data).passed, true);

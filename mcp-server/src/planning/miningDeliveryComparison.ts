@@ -195,12 +195,17 @@ function compare(g: Group) {
   return { passed: copper && lead, copper, lead, C: C.report, L: L.report, CL: CL.report };
 }
 
+// 同图按实际受测钻位集合去重，忽略编号、排列及预留等非位置事实。
+function drillPositions(group: Group) {
+  return new Set(group.mother.sources.map(({ x, y }) => `${x},${y}`));
+}
+
 export function compareMiningDelivery(input: unknown) {
   const parsed = suite.safeParse(input);
   if (!parsed.success) return { passed: false, error: "SCHEMA", path: parsed.error.issues[0].path };
   const { open, constrained } = parsed.data;
   const runs = [open, constrained].flatMap(g => roles.map(role => g[role]));
-  if ((open.identity.map === constrained.identity.map && isDeepStrictEqual(open.mother, constrained.mother))
+  if ((open.identity.map === constrained.identity.map && isDeepStrictEqual(drillPositions(open), drillPositions(constrained)))
     || new Set(runs.map(r => r.session)).size !== 6
     || new Set(runs.map(r => r.nativeReceipt)).size !== 6
     || new Set(runs.map(r => r.observationReceipt)).size !== 6) {
