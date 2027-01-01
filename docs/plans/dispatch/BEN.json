@@ -1007,7 +1007,7 @@
         {
           "cardId": "BEN-06-01",
           "title": "工业规划实验室 · 浏览器只读双图与瓶颈定位",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/industrial-lab-v02-web.md",
           "dependsOn": [
             "BEN-05-01"
@@ -1144,13 +1144,46 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "任务-BEN-06-01 工业规划实验室浏览器只读双图",
-            "worktree": "t3-ben-06-01-industrial-0e98af8c9f6c69ee",
-            "branch": "t3/ben-06-01-industrial-lab-web"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "63142ed60bfa1ecf30064c808c6d5526d203a9bb",
+            "commits": [
+              "e5cb115e216778d71bd5fff18f98b85328cb46d0"
+            ],
+            "checks": [
+              {
+                "command": "npm.cmd --prefix industrial-lab/web run build",
+                "exitCode": 0,
+                "ref": "combined-tree:63142ed"
+              },
+              {
+                "command": "npm.cmd --prefix industrial-lab/web test (19/19)",
+                "exitCode": 0,
+                "ref": "combined-tree:63142ed"
+              },
+              {
+                "command": "npm.cmd --prefix industrial-lab test (28/28)",
+                "exitCode": 0,
+                "ref": "combined-tree:63142ed"
+              },
+              {
+                "command": "node industrial-lab/src/cli.mjs prepare",
+                "exitCode": 0,
+                "ref": "combined-tree:63142ed"
+              },
+              {
+                "command": "node industrial-lab/src/cli.mjs verify --suite smoke --build <prepared> (4/4)",
+                "exitCode": 0,
+                "ref": "combined-tree:63142ed"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/industrial-lab-v02-web.md",
+              "docs/plans/industrial-lab-v02-web-gate2.md",
+              "industrial-lab/web/README.md"
+            ]
           },
-          "startedAt": "2027-01-01T05:04:43.345570Z",
-          "evidence": null,
           "blocker": null
         }
       ]
