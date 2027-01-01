@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 8 · WAITING_GATE2: 0 · BLOCKED_DEP: 14 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 73
+ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 14 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 74
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -116,7 +116,7 @@ ACTIVE: 8 · WAITING_GATE2: 0 · BLOCKED_DEP: 14 · BLOCKED_BY_WRI: 0 · READY: 
 | OBS | OBS-03-01 | 出矿终点逐实体核验与满仓边界 | DONE |  |
 | OBS | OBS-04-01 | 桥内在途只读探针 | DONE |  |
 | OBS | OBS-04-02 | 多片矿源、桥内守恒和实际入核计量 | BLOCKED_DEP |  |
-| OBS | OBS-05-01 | 观测事实、证据等级与跨端样例 | ACTIVE | t3/obs-05-01-observation-contract |
+| OBS | OBS-05-01 | 观测事实、证据等级与跨端样例 | DONE |  |
 | OBS | OBS-05-02 | 游戏内折叠面板、地图定位与本地录制控制 | BLOCKED_DEP |  |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | DONE |  |

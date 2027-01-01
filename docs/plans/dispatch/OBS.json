@@ -598,7 +598,7 @@
         {
           "cardId": "OBS-05-01",
           "title": "观测事实、证据等级与跨端样例",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-industrial-observation-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -623,13 +623,56 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "任务-OBS-05-01 观测事实、证据等级与跨端样例",
-            "worktree": "t3-obs-05-01-observatio-b57d49926add6334",
-            "branch": "t3/obs-05-01-observation-contract"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "6f9e2d8ed818529b61cfcfe5653b5ae87696d18d",
+            "commits": [
+              "2ccf0f9ad21045e8acde60423f491877cb835a95"
+            ],
+            "checks": [
+              {
+                "ref": "正式边界、深度与日常样例、比较资格和 45 个拒收用例通过。历史样本产出 812、入库 786、缓存增加 26，与本次现场分列。",
+                "command": "node scripts/verify-industrial-observation.mjs --selftest",
+                "exitCode": 0
+              },
+              {
+                "ref": "第二段 178 至 184 件，五种条件。35 组与面板一致，4 组达标、3 组完整未达标、28 组拒收。",
+                "command": "inspect 离线样例交叉复算",
+                "exitCode": 0
+              },
+              {
+                "ref": "三台机械钻、17 格普通带、队列清空，100 铜施工耗 53 余 47。仅放行读数规范与判定规则。本局未启动连续计量，不作为正式测产或游戏面板验收。",
+                "command": "Mud Flats 单人生存现场核对及项目所有者本人门 3 放行",
+                "exitCode": 0
+              },
+              {
+                "ref": "合入后复验",
+                "command": "python -B tools/data/doc_sync_common.py --selftest",
+                "exitCode": 0
+              },
+              {
+                "ref": "另跑 --check 通过",
+                "command": "python -B tools/data/gen_agent_model_policy.py --selftest --check",
+                "exitCode": 0
+              },
+              {
+                "ref": "合入后复验",
+                "command": "python -B tools/data/task_dispatch.py --selftest",
+                "exitCode": 0
+              },
+              {
+                "ref": "合入后复验",
+                "command": "python -B tools/data/task_dispatch.py --check --ready --conflicts",
+                "exitCode": 0
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-industrial-observation-plan.md",
+              "docs/plans/l2-industrial-observation-gate2.md",
+              "docs/standards/industrial-observation.md"
+            ]
           },
-          "startedAt": "2027-01-01T08:24:44.119429Z",
-          "evidence": null,
           "blocker": null
         },
         {
