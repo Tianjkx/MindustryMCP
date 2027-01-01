@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 5 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 77
+ACTIVE: 5 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 77
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -92,6 +92,7 @@ ACTIVE: 5 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | DONE |  |
+| GOV | GOV-03-01 | 任务派发工作台 v0.1 正式账本只读浏览与建议复制 | READY |  |
 | KNW | KNW-01-01 | VanillaKnowledgeProvider 与统一配方数据契约 | DONE |  |
 | KNW | KNW-01-02 | 基础原料/初级/进阶动态分类、最低钻头等级与用途反查 | DONE |  |
 | KNW | KNW-01-03 | 上游生产依赖 DAG（多输入/副产物/替代配方/循环防爆） | DONE |  |

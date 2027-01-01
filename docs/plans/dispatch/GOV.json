@@ -236,6 +236,79 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "GOV-03",
+      "subsetId": null,
+      "planDoc": "docs/plans/draft/task-dispatch-view.md",
+      "reviewDoc": "docs/plans/task-dispatch-view-gate2.md",
+      "goal": "在本机查看正式派发进度、依赖和阻塞，复制当前可派卡建议",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "26a44eeea97a0a0573f5d02ed298e5a5c80f8616:docs/plans/task-dispatch-view-gate2.md#gov-03",
+        "approvedPlanBlob": "67b1544494c1599d45a77dde7c6ec7261a895b5f",
+        "approvals": [
+          {
+            "cardId": "GOV-03-01",
+            "writeSetDigest": "0e42b4edb6d6de89a11d016e14038ff8224bdddf96022531d27e7ac391d58cce"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "GOV-03-01",
+          "title": "任务派发工作台 v0.1 正式账本只读浏览与建议复制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/task-dispatch-view.md",
+          "dependsOn": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "tools/dispatch-view/serve.py",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "tools/dispatch-view/model.py",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "tools/dispatch-view/index.html",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "tools/dispatch-view/app.css",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "tools/dispatch-view/app.js",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "tools/dispatch-view/test_view.py",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "tools/dispatch-view/browser.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "tools/dispatch-view/README.md",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
