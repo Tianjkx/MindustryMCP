@@ -39,3 +39,6 @@ MindustryAgent/world_state/*
 MindustryAgent/tasks/checkpoints/*
 !MindustryAgent/tasks/checkpoints/.gitkeep
 MindustryAgent/tasks/active-*.json
+
+# DevKit 与本地隔离工作树（不提交进仓库）
+.worktrees/
