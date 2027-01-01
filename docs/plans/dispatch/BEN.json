@@ -1551,7 +1551,7 @@
         {
           "cardId": "BEN-08-03",
           "title": "桥专用逐帧采样器、内部采样入口",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-bridge-joint-test-plan.md",
           "dependsOn": [
             "OBS-04-01"
@@ -1583,8 +1583,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BEN-08-03 铜铅桥逐帧采样与证据交接",
+            "worktree": "t3-ben-08-03-bridge-sam-318de5d8907adbf7",
+            "branch": "t3/ben-08-03-bridge-sampler"
+          },
+          "startedAt": "2027-01-01T13:59:50.308481Z",
           "evidence": null,
           "blocker": null
         }
