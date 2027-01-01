@@ -20,6 +20,7 @@ import mindustry.world.Build;
 import mindustry.world.Tile;
 import mindustry.world.blocks.distribution.Conveyor;
 import mindustry.world.blocks.distribution.Junction;
+import mindustry.world.blocks.distribution.ItemBridge;
 import mindustry.world.blocks.power.ConsumeGenerator;
 import mindustry.world.blocks.power.PowerGenerator;
 import mindustry.world.blocks.power.PowerNode;
@@ -61,6 +62,7 @@ import static mindustrymcp.PlanningHandlers.stringArray;
 
 /** 仅由 Arc 主线程调用。读取矩形区域全部格子，预检时重新采集，无跨请求世界对象缓存。 */
 final class IndustrialPlanningSnapshot {
+    private static final List<String> JOINT = List.of("mechanical-drill", "pneumatic-drill", "conveyor", "junction", "bridge-conveyor");
     private static final String PRESS = "graphite-press", SMELTER = "silicon-smelter", GENERATOR = "combustion-generator";
     private static final String FUEL_RECIPE = "block:combustion-generator/generate-power";
     private static final List<String> PRODUCTS = List.of("item:copper", "item:lead", "item:graphite", "item:silicon");
@@ -75,7 +77,9 @@ final class IndustrialPlanningSnapshot {
     private final Map<String, Building> probes = new HashMap<>();
 
     IndustrialPlanningSnapshot() {
-        for (String name : BLOCKS) {
+        var names = new ArrayList<>(BLOCKS);
+        names.add("bridge-conveyor");
+        for (String name : names) {
             if ("power-node".equals(name)) continue;
             Block block = Vars.content == null ? null : Vars.content.block(name);
             if (block == null || block.buildType == null) continue;
@@ -121,6 +125,37 @@ final class IndustrialPlanningSnapshot {
         return sample(dispatcher, params, mining).json();
     }
 
+    // 两个四邻遍历只读取同一份矩形投影，边界外未知不能算完整。
+    private static void jointScan(Jval json, Bounds bounds, Jval params, List<String> products, Capture capture) {
+        Jval seeds = array(params, "seeds", 1, 2);
+        require(products.size() == seeds.asArray().size && List.of(List.of("item:copper"), List.of("item:lead"),
+            List.of("item:copper", "item:lead")).contains(products), "INVALID_PARAMS", "按铜、铅顺序逐矿指定种子");
+        Jval clusters = arr(), rows = arr();
+        int w = Vars.world.width(), h = Vars.world.height();
+        for (Jval seed : seeds.asArray()) {
+            String resource = products.get(clusters.asArray().size);
+            int x = integer(seed, "x"), y = integer(seed, "y");
+            require(bounds.contains(x, y) && resource.equals(text(seed, "resourceId")), "ORE_MISMATCH", resource);
+            var scan = PlanningHandlers.scanOreCluster(bounds, new PlanningHandlers.TilePos(x, y), Math.toIntExact(bounds.area()), w, h,
+                (tx, ty) -> {
+                    if (!bounds.contains(tx, ty)) return null;
+                    Jval tile = json.get("tiles").asArray().get((tx - bounds.x()) * bounds.height() + ty - bounds.y());
+                    return tile.get("oreName").isNull() ? null
+                        : new PlanningHandlers.OreCell(tile.getString("oreName"), tile.get("oreHardness").asInt());
+                });
+            require(resource.equals("item:" + scan.oreName()), "ORE_MISMATCH", resource);
+            require(!scan.truncated() && !scan.tiles().isEmpty(), "SCAN_TRUNCATED", resource);
+            for (var pos : scan.tiles()) {
+                require(bounds.coversNeighbors(pos.x(), pos.y(), pos.x(), pos.y(), w, h), "SCAN_TRUNCATED", resource);
+                rows.add(coordinate(pos.x(), pos.y()).put("resourceId", resource));
+            }
+            clusters.add(obj().put("seed", coordinate(x, y).put("resourceId", resource)).put("scannedCount", scan.scannedCount()));
+            capture.budget().check();
+        }
+        json.put("scan", obj().put("clusters", clusters).put("oreTiles", rows).put("scannedCount", rows.asArray().size)
+            .put("scanComplete", true).put("truncated", false).put("status", "COMPLETE"));
+    }
+
     private Frame sample(BridgeDispatcher dispatcher, Jval params, Capture mining) {
         require(params.isObject() && !params.has("ignoreUnits") && !params.has("team"),
             "INVALID_PARAMS", "工业采样绑定本队并保留单位占位检查");
@@ -154,6 +189,8 @@ final class IndustrialPlanningSnapshot {
         require(!"NO_WORLD".equals(json.getString("status")), "NO_WORLD", "没有可采样的世界");
         require("CURRENT".equals(json.getString("status")) && json.get("tiles").asArray().size == bounds.area(),
             "SCAN_TRUNCATED", "范围被裁剪、存在缺格或矿簇不完整");
+        boolean joint = mining != null && params.has("seeds");
+        if (joint) jointScan(json, bounds, params, products, mining);
         if (params.has("seed")) {
             String ore = text(params.get("seed"), "resourceId");
             require(neededOre(products, ore) && ore.equals("item:" + json.get("scan").getString("oreName", "")),
@@ -210,10 +247,30 @@ final class IndustrialPlanningSnapshot {
         }
         Jval ruleFacts = ruleFacts(rules, team);
         Jval queue = reserved.rows();
-        Jval blocks = blockFacts(team, reserved);
+        Jval blocks = blockFacts(team, reserved, joint);
         Jval siteRows = arr();
         Map<Site, Jval> sites = drillSites(team, bounds, reserved, siteRows, mining);
         augmentBuildings(json.get("buildings"), team, bounds, reserved, mining);
+        if (joint) {
+            Jval buildings = json.get("buildings");
+            require(buildings.asArray().size <= IndustrialMiningSnapshot.MAX_PLACEMENTS, "LAYOUT_LIMIT_EXCEEDED", "已有设施超限");
+            int edges = 0;
+            for (Jval row : buildings.asArray()) {
+                Building b = Vars.world.build(integer(row, "x"), integer(row, "y"));
+                if (b == core) require(!b.damaged(), "CORE_REJECTED", "核心受损");
+                row.put("health", b.health).put("maxHealth", b.maxHealth);
+                if (b instanceof ItemBridge.ItemBridgeBuild bridge) {
+                    Jval incoming = arr();
+                    int[] positions = bridge.incoming.toArray();
+                    java.util.Arrays.sort(positions);
+                    for (int pos : positions) incoming.add(pos);
+                    row.put("incoming", incoming).put("link", bridge.link);
+                    edges += positions.length;
+                }
+                edges += row.get("neighborIds").asArray().size;
+                require(edges <= IndustrialMiningSnapshot.MAX_LINKS, "LAYOUT_LIMIT_EXCEEDED", "已有连接超限");
+            }
+        }
         Jval recipes = recipeEvidence(team, products);
         Jval fuel = Jval.NULL;
         Jval power = Jval.NULL;
@@ -235,8 +292,9 @@ final class IndustrialPlanningSnapshot {
         bind(json, ref, "mapFingerprint", arr().add(coreFact).add(queue).add(siteRows).add(json.get("buildings"))
             .add(json.get("products")).add(json.get("scan")).add(params.has("seed") ? params.get("seed").get("resourceId") : Jval.NULL));
         if (mining != null) {
-            json.put("schemaVersion", 2);
+            json.put("schemaVersion", joint ? 3 : 2);
             Jval profiles = transportProfiles();
+            if (joint) profiles.add(obj().put("block", "bridge-conveyor").put("basis", "UNVERIFIED").put("itemsPerSec", Jval.NULL));
             json.put("transportProfiles", profiles);
             bind(json, ref, "contentDataDigest", profiles);
             Jval occupied = arr();
@@ -258,7 +316,7 @@ final class IndustrialPlanningSnapshot {
             mining.budget().check();
         }
         String id = mining == null ? identity(ref, json.get("sectorId"), ref.get("sampledTick").asLong())
-            : mining.identity(ref, json.get("sectorId"));
+            : mining.identity(ref, json.get("sectorId"), joint);
         ref.put("snapshotId", id);
         for (Jval recipe : recipes.asArray()) recipe.put("evidenceRef", id + "#recipe/" + recipe.getString("blockId"));
         if (mining != null) {
@@ -384,9 +442,9 @@ final class IndustrialPlanningSnapshot {
             && block.environmentBuildable() && block.isPlaceable();
     }
 
-    private Jval blockFacts(Team team, Reservations reserved) {
+    private Jval blockFacts(Team team, Reservations reserved, boolean joint) {
         Jval blocks = arr();
-        for (String name : BLOCKS) {
+        for (String name : joint ? JOINT : BLOCKS) {
             Block block = Vars.content.block(name);
             require(block != null && block.size > 0 && block.requirements != null, "CONTENT_UNKNOWN", name);
             Jval costs = obj();
@@ -401,6 +459,7 @@ final class IndustrialPlanningSnapshot {
                 .put("reservedForLimit", reserved.counts().getOrDefault(block, 0))
                 .put("baseCost", costs).put("hasPower", block.hasPower).put("connectedPower", block.connectedPower)
                 .put("insulated", block.insulated).put("itemCapacity", block.itemCapacity);
+            if (block instanceof ItemBridge bridge) row.put("range", bridge.range);
             if (block instanceof Conveyor belt) row.put("speed", belt.speed);
             if (block instanceof Junction junction) row.put("speed", junction.speed).put("capacity", junction.capacity);
             if (block instanceof PowerNode node) row.put("laserRange", node.laserRange).put("maxNodes", node.maxNodes);
@@ -785,19 +844,30 @@ final class IndustrialPlanningSnapshot {
             if (frame.json().get("coalFuel").isNull()) reasons.add("COAL_FUEL_UNKNOWN");
             if (frame.json().get("generatorPower").isNull()) reasons.add("GENERATOR_POWER_UNKNOWN");
         }
+        boolean joint = mining && frame.json().get("schemaVersion").asInt() == 3;
+        Map<String, String> targets = new HashMap<>();
+        Set<Integer> selected = new HashSet<>();
+        if (joint) for (Jval tile : frame.json().get("scan").get("oreTiles").asArray()) {
+            selected.add(Point2.pack(integer(tile, "x"), integer(tile, "y")));
+        }
         Map<String, Facility> facilities = new LinkedHashMap<>();
         CoreBlock.CoreBuild core = frame.core();
         facilities.put("core", new Facility("core", core.block, core.tileX(), core.tileY(), core.rotation, null, core.id));
         Set<Integer> reused = new HashSet<>();
         for (Jval raw : array(params, "placements", 1, mining ? IndustrialMiningSnapshot.MAX_PLACEMENTS : MAX_PLACEMENTS).asArray()) {
-            onlyKeys(raw, mining ? Set.of("facilityId", "blockId", "position", "rotation", "reusedExisting", "resourceId", "buildingId")
+            onlyKeys(raw, joint ? Set.of("facilityId", "blockId", "position", "rotation", "reusedExisting", "resourceId", "buildingId", "bridgeTargetId")
+                : mining ? Set.of("facilityId", "blockId", "position", "rotation", "reusedExisting", "resourceId", "buildingId")
                 : Set.of("facilityId", "blockId", "position", "rotation", "reusedExisting", "resourceId"));
             String id = text(raw, "facilityId"), name = text(raw, "blockId");
             if (mining) require(id.length() <= 128, "INVALID_PLACEMENT", "设施标识超长");
             Jval position = object(raw, "position");
             onlyKeys(position, Set.of("x", "y"));
             int x = integer(position, "x"), y = integer(position, "y"), rotation = integer(raw, "rotation");
-            require(BLOCKS.contains(name) && !facilities.containsKey(id) && frame.bounds().contains(x, y)
+            if (joint && raw.has("bridgeTargetId")) {
+                require(name.equals("bridge-conveyor"), "INVALID_BRIDGE", id);
+                targets.put(id, text(raw, "bridgeTargetId"));
+            }
+            require((joint ? JOINT : BLOCKS).contains(name) && !facilities.containsKey(id) && frame.bounds().contains(x, y)
                 && rotation >= 0 && rotation <= 3, "INVALID_PLACEMENT", id);
             Block block = Vars.content.block(name);
             require(block.rotate || rotation == 0, "INVALID_ROTATION", id);
@@ -813,6 +883,8 @@ final class IndustrialPlanningSnapshot {
             if (mining) require(reuse == raw.has("buildingId"), "REUSED_PLACEMENT_MISMATCH", id);
             Building existing = reuse ? Vars.world.build(x, y) : null;
             if (reuse) {
+                if (joint) require(existing != null && !existing.damaged() && !(block instanceof ItemBridge),
+                    "REUSED_PLACEMENT_MISMATCH", id);
                 require(existing != null && existing.team == frame.team() && existing.block == block && existing.enabled
                     && existing.tileX() == x && existing.tileY() == y && existing.rotation == rotation
                     && (!mining || integer(raw, "buildingId") == existing.id)
@@ -827,11 +899,44 @@ final class IndustrialPlanningSnapshot {
                 ore = text(raw, "resourceId");
                 if (mining) require(ORES.contains(ore), "ORE_MISMATCH", id);
                 Jval site = existing instanceof Drill.DrillBuild d ? existingDryOre(d) : frame.sites().get(new Site(name, x, y));
+                if (joint) {
+                    require(contains(products, ore), "ORE_MISMATCH", id);
+                    Drill drill = (Drill)block;
+                    for (int tx = fp.minX(); tx <= fp.maxX(); tx++) for (int ty = fp.minY(); ty <= fp.maxY(); ty++) {
+                        Tile tile = Vars.world.tile(tx, ty);
+                        if (drill.canMine(tile) && drill.getDrop(tile) != null && ore.equals("item:" + drill.getDrop(tile).name)) {
+                            require(selected.contains(tile.pos()), "ORE_MISMATCH", id);
+                        }
+                    }
+                }
                 if (site == null || site.isNull() || !ore.equals(site.getString("resourceId")) || !ORES.contains(ore)) {
                     reasons.add("ORE_MISMATCH");
                 }
             }
             facilities.put(id, new Facility(id, block, x, y, rotation, ore, existing == null ? null : existing.id));
+        }
+        if (joint) {
+            var trace = IndustrialOutletTrace.traceJoint(frame.team(), frame.bounds(), facilities.values(), targets);
+            Set<IndustrialOutletTrace.Edge> declared = new HashSet<>();
+            for (Jval raw : array(params, "links", 1, IndustrialMiningSnapshot.MAX_LINKS).asArray()) {
+                onlyKeys(raw, Set.of("fromFacilityId", "toFacilityId", "resourceId"));
+                if (!declared.add(new IndustrialOutletTrace.Edge(text(raw, "fromFacilityId"), text(raw, "toFacilityId"),
+                    text(raw, "resourceId")))) reasons.add("DUPLICATE_LINK");
+            }
+            if (!declared.equals(trace.edges())) reasons.add("OUTLET_LINK_MISMATCH");
+            for (Jval product : products.asArray()) {
+                if (trace.outlets().stream().noneMatch(o -> o.resourceId().equals(product.asString()))) reasons.add("CORE_INPUT_MISSING");
+            }
+            for (var edge : trace.edges()) {
+                Facility from = facilities.get(edge.from()), to = facilities.get(edge.to());
+                int direction = to.footprint().inboundRotation(from.x(), from.y());
+                if (to.existing() == core && !accepts(frame, from, to, edge.resourceId(), direction)) reasons.add("PORT_REJECTED");
+                if (to.transport() && to.existing() != null) {
+                    if (!from.transport()) direction = (from.footprint().inboundRotation(to.x(), to.y()) + 2) & 3;
+                    checkExistingTransport(frame, from, to, edge.resourceId(), direction, reasons);
+                }
+            }
+            return trace.toJson();
         }
         // CMP 硅线固定保留两个独立燃料接收端。供电、负荷和电网连通仍由电力核验负责。
         if (contains(products, "item:silicon")
