@@ -347,8 +347,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     output_path = _resolve_path(args.output, REPO_ROOT)
     try:
         data = load_json_object(policy_path)
-        provider_map = validate_policy(data)
-        rendered = render_policy_markdown(data, provider_map)
+        if data.get("version") == 2:
+            # 只在使用 V2 私有策略时加载通用实现，V1 及公开示例仍可独立校验。
+            try:
+                from devkit import model_policy, model_v2  # noqa: F401
+            except ImportError as exc:
+                raise RuntimeError("V2 策略需要支持模型管理 V2 的 DevKit") from exc
+            rendered = model_policy.render_policy_markdown(data, model_policy.validate_policy(data))
+        else:
+            provider_map = validate_policy(data)
+            rendered = render_policy_markdown(data, provider_map)
     except Exception as exc:
         print(f"ERROR: 模型策略校验失败 ({policy_path}): {exc}", file=sys.stderr)
         return 1
