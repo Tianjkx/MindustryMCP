@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Industrial observation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["body","tail"],
+  "properties": {
+    "body": {"$ref":"#/$defs/body"},
+    "tail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count","sha256","sealed"],
+      "properties": {
+        "count": {"type":"integer","minimum":1,"maximum":2147483647},
+        "sha256": {"type":"string","pattern":"^[a-f0-9]{64}$","maxLength":64},
+        "sealed": {"const":true}
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["update","tickBits","tick"],
+      "properties": {
+        "update": {"type":"string","pattern":"^(0|[1-9][0-9]{0,18})$","maxLength":19},
+        "tickBits": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "tick": {"type":"string","pattern":"^[0-9]+([.][0-9]+)?(e[+-]?[0-9]+)?$","maxLength":32}
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity","kind","x","y","direction","pool"],
+      "properties": {
+        "entity": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "kind": {"enum":["drill","belt","junction","bridge","core","factory"]},
+        "x": {"type":"integer","minimum":0,"maximum":65535},
+        "y": {"type":"integer","minimum":0,"maximum":65535},
+        "direction": {"type":"integer","minimum":0,"maximum":3},
+        "pool": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16}
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from","to"],
+      "properties": {
+        "from": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "to": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16}
+      }
+    },
+    "stock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pool","ordinary","inTransit","slots","capacity"],
+      "properties": {
+        "pool": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "ordinary": {"type":"integer","minimum":0,"maximum":2147483647},
+        "inTransit": {"type":"integer","minimum":0,"maximum":2147483647},
+        "slots": {"type":"integer","minimum":0,"maximum":2147483647},
+        "capacity": {"type":"integer","minimum":1,"maximum":2147483647}
+      }
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["edge","grade","items","proof"],
+      "properties": {
+        "edge": {"type":"integer","minimum":0,"maximum":4095},
+        "grade": {"enum":["direct","derived","estimate","unknown"]},
+        "items": {"anyOf":[{"type":"integer","minimum":0,"maximum":2147483647},{"type":"null"}]},
+        "proof": {"enum":["native","uniqueUpdate","balance","model","missing","multiple","interference","stale"]}
+      }
+    },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq","at","stocks","flows","production","player","ownership","clean","conditions"],
+      "properties": {
+        "seq": {"type":"integer","minimum":0,"maximum":120000},
+        "at": {"$ref":"#/$defs/point"},
+        "stocks": {"type":"array","items":{"$ref":"#/$defs/stock"},"minItems":1,"maxItems":1024},
+        "flows": {"type":"array","items":{"$ref":"#/$defs/flow"},"minItems":0,"maxItems":4096},
+        "production": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["entity","items"],
+            "properties": {
+              "entity": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+              "items": {"type":"integer","minimum":0,"maximum":2147483647}
+            }
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        },
+        "player": {"enum":["known","unknown"]},
+        "ownership": {"type":"boolean"},
+        "clean": {"type":"boolean"},
+        "conditions": {
+          "type": "array",
+          "maxItems": 1024,
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pool",
+              "waiting",
+              "receiverFull",
+              "refused",
+              "downstreamOpen",
+              "emptySource",
+              "channelOpen",
+              "blocked",
+              "slotsFull"
+            ],
+            "properties": {
+              "pool": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+              "waiting": {"type":"boolean"},
+              "receiverFull": {"type":"boolean"},
+              "refused": {"type":"boolean"},
+              "downstreamOpen": {"type":"boolean"},
+              "emptySource": {"type":"boolean"},
+              "channelOpen": {"type":"boolean"},
+              "blocked": {"type":"boolean"},
+              "slotsFull": {"type":"boolean"}
+            }
+          }
+        }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["previous","peakStart","peakEnd","checked","continuous","running","supplied","unblocked"],
+      "properties": {
+        "previous": {"$ref":"#/$defs/point"},
+        "peakStart": {"$ref":"#/$defs/point"},
+        "peakEnd": {"$ref":"#/$defs/point"},
+        "checked": {"type":"integer","minimum":1,"maximum":120000},
+        "continuous": {"type":"boolean"},
+        "running": {"type":"boolean"},
+        "supplied": {"type":"boolean"},
+        "unblocked": {"type":"boolean"}
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start","end","received","gross","minimum","met"],
+      "properties": {
+        "start": {"type":"integer","minimum":0,"maximum":2},
+        "end": {"type":"integer","minimum":1,"maximum":3},
+        "received": {"type":"integer","minimum":0,"maximum":2147483647},
+        "gross": {"type":"integer","minimum":0,"maximum":2147483647},
+        "minimum": {"type":"string","pattern":"^(0|[1-9][0-9]{0,18})$","maxLength":19},
+        "met": {"type":"boolean"}
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "world",
+        "team",
+        "owner",
+        "line",
+        "selection",
+        "capture",
+        "scope",
+        "topology",
+        "scene",
+        "load",
+        "identity",
+        "experiment",
+        "basis",
+        "variant",
+        "allowed",
+        "anchor",
+        "material"
+      ],
+      "properties": {
+        "instance": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "world": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "team": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "owner": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "line": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "selection": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "capture": {"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},
+        "scope": {"type":"string","pattern":"^[a-f0-9]{64}$","maxLength":64},
+        "topology": {"type":"string","pattern":"^[a-f0-9]{64}$","maxLength":64},
+        "scene": {"type":"string","pattern":"^[a-f0-9]{64}$","maxLength":64},
+        "load": {"type":"string","pattern":"^[a-f0-9]{64}$","maxLength":64},
+        "identity": {"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$","maxLength":64},{"type":"null"}]},
+        "experiment": {"enum":["boards","parent","single"]},
+        "basis": {"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$","maxLength":64},{"type":"null"}]},
+        "variant": {"enum":["target","throughput","economy","utilization","C","L","CL","fixed"]},
+        "allowed": {"enum":["ranking","materials","none"]},
+        "anchor": {"enum":["B0","start","jam","selection"]},
+        "material": {"enum":["copper","lead","graphite","silicon"]}
+      }
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "source",
+        "mode",
+        "clock",
+        "context",
+        "units",
+        "target",
+        "prediction",
+        "members",
+        "edges",
+        "samples",
+        "segments",
+        "windows",
+        "complete",
+        "firstError",
+        "wallMs",
+        "queueBytes"
+      ],
+      "properties": {
+        "version": {"const":1},
+        "source": {"enum":["sample","history","external","measured"]},
+        "mode": {"enum":["daily","formal","deep"]},
+        "clock": {"enum":["exact","frame","native","sparse"]},
+        "context": {"$ref":"#/$defs/context"},
+        "units": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["duration","count","rate"],
+          "properties": {"duration":{"const":"game_tick"},"count":{"const":"item"},"rate":{"const":"item/s"}}
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["n","d"],
+              "properties": {
+                "n": {"type":"string","pattern":"^[1-9][0-9]{0,18}$","maxLength":19},
+                "d": {"type":"string","pattern":"^[1-9][0-9]{0,18}$","maxLength":19}
+              }
+            },
+            {"type":"null"}
+          ]
+        },
+        "prediction": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["n","d"],
+              "properties": {
+                "n": {"type":"string","pattern":"^[1-9][0-9]{0,18}$","maxLength":19},
+                "d": {"type":"string","pattern":"^[1-9][0-9]{0,18}$","maxLength":19}
+              }
+            },
+            {"type":"null"}
+          ]
+        },
+        "members": {"type":"array","items":{"$ref":"#/$defs/member"},"minItems":1,"maxItems":1024},
+        "edges": {"type":"array","items":{"$ref":"#/$defs/edge"},"minItems":0,"maxItems":4096},
+        "samples": {"type":"array","items":{"$ref":"#/$defs/sample"},"minItems":1,"maxItems":120001},
+        "segments": {"type":"array","items":{"$ref":"#/$defs/segment"},"minItems":0,"maxItems":4},
+        "windows": {"type":"array","items":{"$ref":"#/$defs/window"},"minItems":0,"maxItems":3},
+        "complete": {"type":"boolean"},
+        "firstError": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["reason","at","entity","before","after"],
+              "properties": {
+                "reason": {
+                  "enum": [
+                    "gap",
+                    "world",
+                    "team",
+                    "visibility",
+                    "owner",
+                    "replacement",
+                    "topology",
+                    "transport",
+                    "pollution",
+                    "capacity",
+                    "clock",
+                    "backpressure",
+                    "timeout",
+                    "write",
+                    "stop",
+                    "lease",
+                    "selection",
+                    "coverage"
+                  ]
+                },
+                "at": {"$ref":"#/$defs/point"},
+                "entity": {"anyOf":[{"type":"string","pattern":"^[a-f0-9]{16}$","maxLength":16},{"type":"null"}]},
+                "before": {"anyOf":[{"type":"integer","minimum":0,"maximum":2147483647},{"type":"null"}]},
+                "after": {"anyOf":[{"type":"integer","minimum":0,"maximum":2147483647},{"type":"null"}]}
+              }
+            },
+            {"type":"null"}
+          ]
+        },
+        "wallMs": {"type":"integer","minimum":0,"maximum":2147483647},
+        "queueBytes": {"type":"integer","minimum":0,"maximum":2147483647}
+      }
+    }
+  }
+}
