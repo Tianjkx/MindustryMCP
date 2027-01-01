@@ -1290,7 +1290,7 @@
         {
           "cardId": "CMP-08-02",
           "title": "MCP 满载配平与目标用量对照",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/mcp-production-balance.md",
           "dependsOn": [
             "CMP-08-01"
@@ -1317,13 +1317,60 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-CMP-08-02 MCP 满载配平与目标用量对照",
-            "worktree": "t3-cmp-08-02-production-7570377f4c6a1e3c",
-            "branch": "t3/cmp-08-02-production-balance"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "d8e0088f0da21f8e49d87f4c12aec02c1ba4e337",
+            "commits": [
+              "d1a59e691bb5d193dcacb476da92bf6efb5aa54d"
+            ],
+            "checks": [
+              {
+                "command": "npm --prefix mcp-server run typecheck",
+                "ref": "combined-tree:d8e0088",
+                "exitCode": 0
+              },
+              {
+                "command": "npm --prefix mcp-server run build",
+                "ref": "combined-tree:d8e0088",
+                "exitCode": 0
+              },
+              {
+                "command": "node --test mcp-server/test/productionDemandMcp.test.mjs mcp-server/test/productionDemand.test.mjs (27/27)",
+                "ref": "combined-tree:d8e0088",
+                "exitCode": 0
+              },
+              {
+                "command": "npm --prefix mcp-server test (265/265)",
+                "ref": "combined-tree:d8e0088",
+                "exitCode": 0
+              },
+              {
+                "command": "npm --prefix agent-runner run build",
+                "ref": "combined-tree:d8e0088",
+                "exitCode": 0
+              },
+              {
+                "command": "node --test agent-runner/tests/toolProfiles.test.mjs (6/6)",
+                "ref": "combined-tree:d8e0088",
+                "exitCode": 0
+              },
+              {
+                "command": "npm --prefix agent-runner test (65/65)",
+                "ref": "combined-tree:d8e0088",
+                "exitCode": 0
+              },
+              {
+                "command": "MCP SDK stdio 文档复验（84 项工具、P2 外供、P3 煤源台数临界、P4 共享需求、缺验证与同连接重试）",
+                "ref": "combined-tree:d8e0088",
+                "exitCode": 0
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/mcp-production-balance.md",
+              "docs/plans/mcp-production-balance-gate2.md"
+            ]
           },
-          "startedAt": "2027-01-01T04:30:11.984925Z",
-          "evidence": null,
           "blocker": null
         }
       ]
