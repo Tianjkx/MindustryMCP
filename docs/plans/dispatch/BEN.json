@@ -1371,10 +1371,6 @@
           {
             "cardId": "BEN-08-02",
             "writeSetDigest": "564d008be127cdd5295cb2348f1fadb5c6c43c24c4ccc23240a7c0437bb05308"
-          },
-          {
-            "cardId": "BEN-08-03",
-            "writeSetDigest": "7d78a0fafe9168215dcf5feff57486f649d72641cecee51b31ae8ed31b4b47cf"
           }
         ]
       },
@@ -1531,15 +1527,25 @@
             ]
           },
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-08C",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/l2-bridge-joint-test-plan.md",
+      "reviewDoc": null,
+      "goal": "与固定校验器联合提测，独立采集铜铅单桥与桥阵逐帧运量证据。",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
         {
           "cardId": "BEN-08-03",
           "title": "桥专用逐帧采样器、内部采样入口",
           "state": "OPEN",
-          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "from": "docs/plans/draft/l2-bridge-joint-test-plan.md",
           "dependsOn": [
-            "OBS-04-01",
-            "BEN-08-01"
+            "OBS-04-01"
           ],
           "exactWriteSet": [
             {
