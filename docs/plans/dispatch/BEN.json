@@ -1187,6 +1187,121 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BEN-07",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/industrial-lab-copper-editor.md",
+      "reviewDoc": "docs/plans/industrial-lab-copper-editor-gate2.md",
+      "goal": "从空场搭铜线、定位故障、保存重开与现场铜案离线复评",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "2d7306f5b2b6d053393baadf770cf3e04bb81c1c:docs/plans/industrial-lab-copper-editor-gate2.md#ben-07",
+        "approvedPlanBlob": "867ae0cda1f90071715a9330ecfc0ba74b85c2f1",
+        "approvals": [
+          {
+            "cardId": "BEN-07-01",
+            "writeSetDigest": "796802f12590d15cc0bbb80e65d05c17e5e0be95ed5f1cafa36d511113327165"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-07-01",
+          "title": "工业规划实验室 · 铜线编辑与真实矿场离线复评",
+          "state": "OPEN",
+          "from": "docs/plans/draft/industrial-lab-copper-editor.md",
+          "dependsOn": [
+            "BEN-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/web/README.md",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/web/server/main.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/web/src/main.jsx",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/web/src/workbench.css",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/web/src/map/layers.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/web/src/map/viewport.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/server/copper.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/server/workspace.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/server/reevaluate.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/editor/workshop.jsx",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/editor/draft.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/editor/layout.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/editor/session.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/copper.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/workspace.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/copper-browser.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
