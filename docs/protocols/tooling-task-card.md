@@ -2,7 +2,7 @@
 
 > 类别：协议
 > 阶段：现行
-> 最后更新：2026-12-28
+> 最后更新：2026-12-31
 > 维护说明：TaskSet 分片规则、状态机、门 2 锚点、隔离 worktree 流水线或主动回传模板变化时同步更新。
 
 ## 一、任务层级与 11 个领域分片
@@ -60,7 +60,7 @@ python -B tools/data/task_dispatch.py --done <cardId> --authority <mainWorktree>
 
 - **主控是集成工作树与派发总账的唯一写者**；工作者只修改自己获准的 worktree，禁止改分片/看板或直接 `git push`。
 - **发包顺序**：创建独立 Git worktree → 启动空闲 T3 实施线程取得 `threadId`（标题统一用 `任务-<cardId>` 前缀，严禁把模型名/档位写进标题）→ 主控在集成工作树串行执行 `--claim` 并提交 → 将子 worktree 快进至最新基线 → 通过 `t3_thread_send` 下发完整任务包。
-- **结算顺序**：主控独立复核并合入分支 → 跑适用构建/测试与暂存区隐私检查 → 执行 `--done` 核销并提交 → 清理临时 worktree/分支 → 将已结束线程标记 `settled` / `archived`。
+- **结算顺序**：新功能及重大修复先按[开发流程](tooling-agent-workflow.md)提交实测清单并获项目所有者本人实测放行 → 主控独立复核并合入分支 → 跑适用构建/测试与暂存区隐私检查 → 执行 `--done` 核销并提交 → 清理临时 worktree/分支 → 将已结束线程标记 `settled` / `archived`。
 - **唯一权威回传地址**：读取本机忽略文件 `.local/dispatch-controller.json` 中的 `environmentId` 与 `threadId` 写入任务提示词。**严禁将私人会话 UUID 写入公开仓库文档或任务卡。**
 
 ## 五、原子任务标准化派发提示词模板
@@ -79,6 +79,7 @@ python -B tools/data/task_dispatch.py --done <cardId> --authority <mainWorktree>
 3. 实现、验证与清理
    - 遵循根目录 `AGENTS.md`、简体中文注释与默认拟真红线。
    - 按模块运行真实构建/测试命令并保留退出码；本地按职责分批提交，提交前跑暂存路径、空白与隐私模式检查。
+   - 涉及工业布局或建造时，按 docs/protocols/tooling-agent-workflow.md §2.5 列出实际施工、持续运行、核对入库的步骤和预期，回传实机证据或待测缺口。未经授权不得操作游戏。
    - 定向清理本任务独占临时产物，确保最终 `git status --short` 为空。
 
 4. 完成后务必主动回传主控（地址取自本机 `.local/dispatch-controller.json`，勿猜测）
