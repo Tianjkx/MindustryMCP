@@ -136,6 +136,7 @@ export interface ProductionDemandIssue {
 }
 
 export interface ProductionMultiTargetInput {
+  balance?: boolean;
   targets: readonly { id?: string; resourceId: string; targetPerSecond: number }[];
   recipes: readonly ProductionRecipe[];
   maxDepth?: number;
@@ -174,7 +175,30 @@ export interface ProductionUtilityDemandSummary {
   reasonCodes: ProductionDemandReasonCode[];
 }
 
+type BalanceReason = ProductionDemandReasonCode | "UNVERIFIED_RECIPE" | "SHARED_OUTPUT_UNSUPPORTED" | "INCOMPLETE_EVIDENCE";
+
+export interface ProductionBalanceRow {
+  resourceId: string;
+  targetIds: string[];
+  fullLoadRequiredPerSecond: number;
+  fullLoadCount: number | null;
+  fullLoadCapacityPerSecond: number | null;
+  fullLoadSparePerSecond: number | null;
+  fullLoadUtilization: number | null;
+  targetRequiredPerSecond: number;
+  targetCount: number | null;
+  targetSparePerSecond: number | null;
+  fullLoadShortfallAtTargetCountPerSecond: number | null;
+}
+
+export interface ProductionBalance {
+  status: "complete" | "external" | "unavailable";
+  reasons: BalanceReason[];
+  rows: ProductionBalanceRow[];
+}
+
 export interface ProductionMultiTargetBranch {
+  balance?: ProductionBalance;
   id: string;
   status: ProductionMultiTargetStatus;
   roots: ProductionTargetBranchRoot[];
@@ -306,6 +330,9 @@ export function computeMultiTargetProductionDemand(input: ProductionMultiTargetI
   if (input === null || typeof input !== "object" || !Array.isArray(input.targets) || input.targets.length === 0) {
     throw new TypeError("targets 必须是非空目标数组");
   }
+  if (input.balance !== undefined && typeof input.balance !== "boolean") {
+    throw new TypeError("balance 必须是布尔值");
+  }
   const maxDepth = input.maxDepth ?? DEFAULT_MAX_DEPTH;
   const maxBranches = input.maxBranches ?? DEFAULT_MAX_BRANCHES;
   if (!Number.isInteger(maxDepth) || maxDepth < 0 || maxDepth > HARD_MAX_DEPTH) {
@@ -373,10 +400,12 @@ export function computeMultiTargetProductionDemand(input: ProductionMultiTargetI
   branchLimitReached ||= combinationLimitReached;
 
   const recipesById = new Map(input.recipes.map((recipe) => [recipe.id, recipe]));
+  const balanceOrders = input.balance ? new Map<string, string[]>() : undefined;
   const branches = combinations.map((roots, index) => aggregateSelectedRoutes(
     `multi-${String(index + 1).padStart(3, "0")}`,
     roots,
     recipesById,
+    balanceOrders,
   ));
   const issuesByKey = new Map<string, ProductionDemandIssue>();
   for (const branch of branches) {
@@ -411,7 +440,7 @@ export function computeMultiTargetProductionDemand(input: ProductionMultiTargetI
   let status: ProductionMultiTargetStatus = "ok";
   for (const branch of branches) status = combineMultiStatus(status, branch.status);
   if (branchLimitReached) status = combineMultiStatus(status, "truncated");
-  return {
+  const result: ProductionMultiTargetResult = {
     status,
     maxDepth,
     maxBranches,
@@ -428,6 +457,14 @@ export function computeMultiTargetProductionDemand(input: ProductionMultiTargetI
     branches,
     issues: [...issuesByKey.values()].sort(compareIssues),
   };
+  if (balanceOrders) {
+    // 先保留原联算的整次错误，再沿已选路线计算对照，避免缺证被降级成部分结果。
+    checkSharedDemand(result, recipesById);
+    for (const branch of branches) {
+      branch.balance = computeBalance(branch, balanceOrders.get(branch.id)!, recipesById, branchLimitReached);
+    }
+  }
+  return result;
 }
 
 function validateInput(input: ProductionDemandInput): void {
@@ -868,6 +905,7 @@ function aggregateSelectedRoutes(
   id: string,
   roots: ProductionTargetBranchRoot[],
   recipesById: ReadonlyMap<string, ProductionRecipe>,
+  balanceOrders?: Map<string, string[]>,
 ): ProductionMultiTargetBranch {
   const issuesByKey = new Map<string, ProductionDemandIssue>();
   const choices = new Map<string, Set<string>>();
@@ -1001,6 +1039,7 @@ function aggregateSelectedRoutes(
     }
   }
 
+  balanceOrders?.set(id, ordered);
   const summaries = new Map<string, ProductionResourceDemandSummary>();
   for (const resourceId of ordered) {
     const requiredPerSecond = directDemand.has(resourceId) ? directDemand.get(resourceId) ?? null : null;
@@ -1139,6 +1178,13 @@ function aggregateSelectedRoutes(
       status: resourceStatus,
       reasonCodes: [],
     });
+  }
+
+  // directDemand 只接收显式目标和已算出的消耗。缺证时没有键，已有键的 null 表示乘积或累加溢出。
+  if (balanceOrders) {
+    for (const [resourceId, amount] of directDemand) {
+      if (amount === null) numericError(resourceId, id);
+    }
   }
 
   const unresolved = [...reachable].filter((resourceId) => !ordered.includes(resourceId)).sort(compareText);
@@ -1280,4 +1326,215 @@ function compareIssues(left: ProductionDemandIssue, right: ProductionDemandIssue
     || compareText(left.targetIds.join("\u0000"), right.targetIds.join("\u0000"))
     || compareText(left.path.join("\u0000"), right.path.join("\u0000"))
     || compareText(left.reason, right.reason);
+}
+
+export const materialId = /^(item|liquid):\S+$/;
+
+export function numericError(resourceId: string, location: string): never {
+  throw new RangeError(`MULTI_NUMERIC_RANGE ${resourceId} 在 ${location} 超出安全数值范围，请调整速率或配方。`);
+}
+
+function checkFactoryCount(node: ProductionDemandNode | ProductionResourceDemandSummary, location: string) {
+  const { requiredPerSecond, outputPerFactoryPerSecond, factoryCount, ceilCount, producedPerSecond } = node;
+  if (requiredPerSecond === null || requiredPerSecond <= 0 ||
+      outputPerFactoryPerSecond === null || outputPerFactoryPerSecond <= 0) return;
+  if (factoryCount === null || !Number.isFinite(factoryCount) || factoryCount <= 0 ||
+      ceilCount === null || !Number.isSafeInteger(ceilCount) || ceilCount <= 0 ||
+      producedPerSecond === null || !Number.isFinite(producedPerSecond) || producedPerSecond <= 0) {
+    numericError(node.resourceId, location);
+  }
+}
+
+export function checkSharedDemand(result: ProductionMultiTargetResult, balanceRecipes?: ReadonlyMap<string, ProductionRecipe>) {
+  // 缺证延迟至所有组合检查完毕再报告，任一组合数值异常均优先。
+  let incomplete: string | undefined;
+  function inspect(node: ProductionDemandNode, targetId: string, path: string[]) {
+    checkFactoryCount(node, targetId);
+    if (balanceRecipes && node.recipeId) {
+      checkSelectedArithmetic(node, balanceRecipes.get(node.recipeId)!, targetId);
+    }
+    for (const input of node.inputs) {
+      const { type, resourceId, requiredPerSecond, upstream } = input;
+      if ((type === "item" || type === "liquid") && requiredPerSecond !== 0 &&
+          (!resourceId || !materialId.test(resourceId) || !resourceId.startsWith(type + ":"))) {
+        incomplete ??= JSON.stringify({
+          code: "INVALID_RESOURCE_TYPE", resourceId, targetIds: [targetId], path: [...path, resourceId],
+        });
+      }
+      if (upstream) inspect(upstream, targetId, [...path, upstream.resourceId]);
+    }
+  }
+
+  for (const branch of result.branches) {
+    const positive = new Set<string>();
+    for (const row of branch.resources) {
+      checkFactoryCount(row, `${branch.id}/${row.targetIds.join(",")}`);
+      if ((row.requiredPerSecond ?? 0) > 0 || (row.factoryCount ?? 0) > 0 || (row.ceilCount ?? 0) > 0) {
+        positive.add(row.resourceId);
+      }
+    }
+    for (const row of [...branch.resources, ...branch.utilities]) {
+      if (row.reasonCodes.includes("NUMERIC_OVERFLOW")) {
+        numericError(row.resourceId ?? row.type, `${branch.id}/${row.targetIds.join(",")}`);
+      }
+    }
+    for (const { code, resourceId, targetIds, path } of branch.issues) {
+      if (code === "NUMERIC_OVERFLOW") numericError(resourceId, `${branch.id}/${targetIds.join(",")}`);
+      if ((code === "UNKNOWN_RATE" || code === "INVALID_RESOURCE_TYPE") && positive.has(resourceId)) {
+        incomplete ??= JSON.stringify({ code, resourceId, targetIds, path });
+      }
+    }
+    for (const { root, targetId } of branch.roots) inspect(root, targetId, [root.resourceId]);
+  }
+  for (const issue of result.issues) {
+    if (issue.code === "NUMERIC_OVERFLOW") numericError(issue.resourceId, issue.targetIds.join(","));
+  }
+  if (incomplete) throw new Error(`MULTI_INCOMPLETE_DEMAND ${incomplete}，请补齐消耗证据或缩小请求后重试。`);
+}
+
+// 速率换算、合计和乘积可能已被旧计算折成 null 或 0。只对选中且有数值证据的运算追查。
+function checkSelectedArithmetic(node: ProductionDemandNode, recipe: ProductionRecipe, location: string) {
+  const duration = recipeDurationSeconds(recipe);
+  function checkedRate(quantity: ProductionQuantity) {
+    const rate = quantityRate(quantity, duration, recipe.id).rate;
+    if (quantity.value !== null && quantity.value > 0 && quantity.basis === "perCraft" && duration !== null &&
+        (rate === null || rate === 0)) numericError(quantity.resourceId ?? node.resourceId, location);
+    return rate;
+  }
+  let total = 0;
+  for (const output of recipe.outputs) {
+    if (output.resourceId !== node.resourceId) continue;
+    total += checkedRate(output) ?? 0;
+    if (!Number.isFinite(total)) numericError(node.resourceId, location);
+  }
+  for (const input of recipe.inputs) checkedRate(input);
+  if (node.factoryCount === null) return;
+  for (const input of node.inputs) {
+    if ((input.perFactoryPerSecond ?? 0) > 0 &&
+        (!input.idealRequiredPerSecond || !input.requiredPerSecond)) {
+      numericError(input.resourceId ?? node.resourceId, location);
+    }
+  }
+}
+
+// 保留旧取整算法，仅在配平时用未减容差的比值独立校核。大数不能靠相对容差少配整台。
+function checkedCount(ratio: number, resource: string, location: string, existing?: number | null): number {
+  const upper = Math.ceil(ratio);
+  if (!(ratio > 0) || !Number.isSafeInteger(upper)) numericError(resource, location);
+  const lower = Math.floor(ratio);
+  const tolerance = Math.min(4 * Number.EPSILON * ratio, 1e-9);
+  const expected = lower >= 1 && ratio - lower <= tolerance ? lower : upper;
+  const actual = existing === undefined ? ceilCountSafe(ratio) : existing;
+  if (actual !== expected) numericError(resource, location);
+  return expected;
+}
+
+function rateDifference(a: number, b: number, rate: number | null): number {
+  const tolerance = 4 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b));
+  const limit = rate === null ? tolerance : Math.min(tolerance, 1e-9 * rate);
+  return Math.abs(a - b) <= limit ? 0 : a - b;
+}
+
+function balanceRow(row: ProductionResourceDemandSummary, full: number, target: number, location: string): ProductionBalanceRow {
+  const { resourceId, targetIds, outputPerFactoryPerSecond: rate, ceilCount } = row;
+  const common = { resourceId, targetIds, fullLoadRequiredPerSecond: full, targetRequiredPerSecond: target };
+  if (rate === null) {
+    if (rateDifference(full, target, null) < 0) numericError(resourceId, location);
+    return {
+      ...common, fullLoadCount: null, fullLoadCapacityPerSecond: null, fullLoadSparePerSecond: null,
+      fullLoadUtilization: null, targetCount: null, targetSparePerSecond: null, fullLoadShortfallAtTargetCountPerSecond: null,
+    };
+  }
+  const fullLoadCount = checkedCount(full / rate, resourceId, location, ceilCount);
+  const targetCount = checkedCount(target / rate, resourceId, location);
+  const capacity = fullLoadCount * rate;
+  const targetCapacity = targetCount * rate;
+  if (!Number.isFinite(capacity) || !Number.isFinite(targetCapacity)) numericError(resourceId, location);
+  const fullSpare = rateDifference(capacity, full, rate);
+  const targetSpare = rateDifference(targetCapacity, target, rate);
+  const utilization = full / capacity;
+  if (rateDifference(full, target, rate) < 0 || targetCount > fullLoadCount || fullSpare < 0 || targetSpare < 0 ||
+      !(utilization > 0) || !Number.isFinite(utilization)) numericError(resourceId, location);
+  return {
+    ...common, fullLoadCount, fullLoadCapacityPerSecond: capacity, fullLoadSparePerSecond: fullSpare,
+    fullLoadUtilization: fullSpare === 0 ? 1 : utilization, targetCount, targetSparePerSecond: targetSpare,
+    fullLoadShortfallAtTargetCountPerSecond: Math.max(0, rateDifference(full, targetCapacity, rate)),
+  };
+}
+
+function computeBalance(
+  branch: ProductionMultiTargetBranch,
+  ordered: readonly string[],
+  recipes: ReadonlyMap<string, ProductionRecipe>,
+  branchLimitReached: boolean,
+): ProductionBalance {
+  const reasons = new Set<BalanceReason>(branch.issues.map((issue) => issue.code));
+  if (branchLimitReached) reasons.add("BRANCH_LIMIT_REACHED");
+  const selectedOutputs = new Map<string, string>();
+  function inspect(node: ProductionDemandNode, targetId: string) {
+    if (!node.recipeId) return;
+    if (node.factoryCount !== null) checkedCount(node.factoryCount, node.resourceId, targetId, node.ceilCount);
+    const recipe = recipes.get(node.recipeId)!;
+    if (recipe.status == null) reasons.add("UNVERIFIED_RECIPE");
+    // 原诊断只针对当前资源。配平还要求所选配方的其余产出语义确定。
+    for (const output of recipe.outputs) {
+      if (output.outputMode === "probabilistic") reasons.add("PROBABILISTIC_OUTPUT");
+      else if (output.outputMode === "exclusive") reasons.add("EXCLUSIVE_OUTPUT");
+      else if (output.outputMode !== "co_product") reasons.add("UNKNOWN_OUTPUT_MODE");
+    }
+    if (recipe.inputs.some((input) => input.optional)) reasons.add("OPTIONAL_INPUT_CONDITION");
+    const previous = selectedOutputs.get(recipe.id);
+    if (previous && previous !== node.resourceId) reasons.add("SHARED_OUTPUT_UNSUPPORTED");
+    selectedOutputs.set(recipe.id, node.resourceId);
+    for (const { upstream } of node.inputs) if (upstream) inspect(upstream, targetId);
+  }
+
+  const demands = new Map<string, number>();
+  function add(resource: string, amount: number) {
+    const total = (demands.get(resource) ?? 0) + amount;
+    if (!(amount > 0) || !Number.isFinite(total)) numericError(resource, branch.id);
+    demands.set(resource, total);
+  }
+  for (const root of branch.roots) {
+    inspect(root.root, root.targetId);
+    add(root.resourceId, root.targetPerSecond);
+  }
+
+  // 原汇总已按下游到上游排序。每层只传连续的 T/p，不传对照台数，也不叠加根树上的小数需求。
+  const resources = new Map(branch.resources.map((row) => [row.resourceId, row]));
+  const rows = new Map<string, ProductionBalanceRow>();
+  for (const id of ordered) {
+    const row = resources.get(id)!;
+    const full = row.requiredPerSecond;
+    const target = demands.get(id);
+    const rate = row.outputPerFactoryPerSecond;
+    if (full === null || target === undefined) {
+      if (full !== null && rate !== null) checkedCount(full / rate, id, branch.id, row.ceilCount);
+      continue;
+    }
+    rows.set(id, balanceRow(row, full, target, branch.id));
+    if (rate === null || !row.recipeId) {
+      if (!row.recipeId && row.reasonCodes.includes("UNKNOWN_PRODUCER") &&
+          [...recipes.values()].some((recipe) => recipe.outputs.some((out) => out.resourceId === id))) {
+        reasons.add("INCOMPLETE_EVIDENCE");
+      }
+      continue;
+    }
+    const recipe = recipes.get(row.recipeId)!;
+    for (const input of recipe.inputs) {
+      if (!input.resourceId || (input.type !== "item" && input.type !== "liquid")) continue;
+      const perFactory = quantityRate(input, recipeDurationSeconds(recipe), recipe.id).rate;
+      if (perFactory !== null && perFactory > 0) add(input.resourceId, perFactory * (target / rate));
+    }
+  }
+
+  const codes = [...reasons].sort(compareText);
+  if (codes.some((code) => code !== "UNKNOWN_PRODUCER")) return { status: "unavailable", reasons: codes, rows: [] };
+  if (rows.size !== resources.size || (branch.status !== "ok" && !reasons.has("UNKNOWN_PRODUCER"))) {
+    return { status: "unavailable", reasons: ["INCOMPLETE_EVIDENCE"], rows: [] };
+  }
+  return {
+    status: codes.length ? "external" : "complete", reasons: codes,
+    rows: branch.resources.map((row) => rows.get(row.resourceId)!),
+  };
 }

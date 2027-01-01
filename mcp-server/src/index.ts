@@ -15,9 +15,10 @@ import {
   computeMultiTargetProductionDemand,
   computeProductionDemand,
   type ProductionDemandInput,
-  type ProductionDemandNode,
+  checkSharedDemand,
+  numericError,
+  materialId,
   type ProductionMultiTargetResult,
-  type ProductionResourceDemandSummary,
 } from "./cmp/productionDemand.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -776,15 +777,13 @@ const additionalTargetSchema = z.object({
   targetPerSecond: z.number().finite().positive(),
 }).strict();
 
-const materialId = /^(item|liquid):\S+$/;
 const multiResponseLimit = 2 * 1024 * 1024;
 
-function numericError(resourceId: string, location: string): never {
-  throw new RangeError(`MULTI_NUMERIC_RANGE ${resourceId} 在 ${location} 超出安全数值范围，请调整速率或配方。`);
-}
-
-function computeDemandTool(params: ProductionDemandInput & { additionalTargets?: z.infer<typeof additionalTargetSchema>[] }) {
-  if (params.additionalTargets === undefined) return computeProductionDemand(params);
+function computeDemandTool({ balance, ...params }: ProductionDemandInput & {
+  balance?: boolean;
+  additionalTargets?: z.infer<typeof additionalTargetSchema>[];
+}) {
+  if (!balance && params.additionalTargets === undefined) return computeProductionDemand(params);
 
   const { recipes, maxDepth = 4, maxBranches = 8 } = params;
   if (maxDepth > 4) throw new RangeError("联算 maxDepth 必须为 0..4。");
@@ -803,7 +802,7 @@ function computeDemandTool(params: ProductionDemandInput & { additionalTargets?:
   }
   const targets = [
     { id: "primary", resourceId: params.targetResourceId, targetPerSecond: params.targetPerSecond },
-    ...params.additionalTargets,
+    ...(params.additionalTargets ?? []),
   ];
   const ids = new Set<string>();
   for (const { id, resourceId, targetPerSecond } of targets) {
@@ -813,7 +812,7 @@ function computeDemandTool(params: ProductionDemandInput & { additionalTargets?:
     if (!materialId.test(resourceId)) throw new TypeError(`${id} 的 resourceId 须为 item: 或 liquid: 加无空白的非空名称。`);
     if (!Number.isFinite(targetPerSecond)) throw new RangeError(`${id} 的 targetPerSecond 必须为有限正数。`);
   }
-  if (Buffer.byteLength(JSON.stringify(params)) > 64 * 1024) {
+  if (Buffer.byteLength(JSON.stringify(balance ? { ...params, balance } : params)) > 64 * 1024) {
     throw new RangeError("联算投影输入的紧凑 UTF-8 JSON 不得超过 64 KiB。");
   }
 
@@ -824,69 +823,14 @@ function computeDemandTool(params: ProductionDemandInput & { additionalTargets?:
     if (!Number.isFinite(total)) numericError(resourceId, id);
     totals.set(resourceId, total);
   }
-  const result = computeMultiTargetProductionDemand({ targets, recipes, maxDepth, maxBranches });
-  const response = { mode: "multi", ...result };
+  const result = computeMultiTargetProductionDemand({ targets, recipes, maxDepth, maxBranches, balance });
+  const response = { mode: "multi", ...(balance ? { balancePolicy: "fullLoad" } : {}), ...result };
   const minimum = checkFiniteNumbers(response);
-  checkSharedDemand(response);
+  if (!balance) checkSharedDemand(response);
   if (minimum > multiResponseLimit || Buffer.byteLength(JSON.stringify(response, null, 2)) > multiResponseLimit) {
     throw new RangeError("联算响应超过 2 MiB，请缩小目标数、深度或分支数后重试。");
   }
   return response;
-}
-
-function checkFactoryCount(node: ProductionDemandNode | ProductionResourceDemandSummary, location: string) {
-  const { requiredPerSecond, outputPerFactoryPerSecond, factoryCount, ceilCount, producedPerSecond } = node;
-  if (requiredPerSecond === null || requiredPerSecond <= 0 ||
-      outputPerFactoryPerSecond === null || outputPerFactoryPerSecond <= 0) return;
-  if (factoryCount === null || !Number.isFinite(factoryCount) || factoryCount <= 0 ||
-      ceilCount === null || !Number.isSafeInteger(ceilCount) || ceilCount <= 0 ||
-      producedPerSecond === null || !Number.isFinite(producedPerSecond) || producedPerSecond <= 0) {
-    numericError(node.resourceId, location);
-  }
-}
-
-function checkSharedDemand(result: ProductionMultiTargetResult) {
-  // 缺证延迟至所有组合检查完毕再报告，任一组合数值异常均优先。
-  let incomplete: string | undefined;
-  function inspect(node: ProductionDemandNode, targetId: string, path: string[]) {
-    checkFactoryCount(node, targetId);
-    for (const input of node.inputs) {
-      const { type, resourceId, requiredPerSecond, upstream } = input;
-      if ((type === "item" || type === "liquid") && requiredPerSecond !== 0 &&
-          (!resourceId || !materialId.test(resourceId) || !resourceId.startsWith(type + ":"))) {
-        incomplete ??= JSON.stringify({
-          code: "INVALID_RESOURCE_TYPE", resourceId, targetIds: [targetId], path: [...path, resourceId],
-        });
-      }
-      if (upstream) inspect(upstream, targetId, [...path, upstream.resourceId]);
-    }
-  }
-
-  for (const branch of result.branches) {
-    const positive = new Set<string>();
-    for (const row of branch.resources) {
-      checkFactoryCount(row, `${branch.id}/${row.targetIds.join(",")}`);
-      if ((row.requiredPerSecond ?? 0) > 0 || (row.factoryCount ?? 0) > 0 || (row.ceilCount ?? 0) > 0) {
-        positive.add(row.resourceId);
-      }
-    }
-    for (const row of [...branch.resources, ...branch.utilities]) {
-      if (row.reasonCodes.includes("NUMERIC_OVERFLOW")) {
-        numericError(row.resourceId ?? row.type, `${branch.id}/${row.targetIds.join(",")}`);
-      }
-    }
-    for (const { code, resourceId, targetIds, path } of branch.issues) {
-      if (code === "NUMERIC_OVERFLOW") numericError(resourceId, `${branch.id}/${targetIds.join(",")}`);
-      if ((code === "UNKNOWN_RATE" || code === "INVALID_RESOURCE_TYPE") && positive.has(resourceId)) {
-        incomplete ??= JSON.stringify({ code, resourceId, targetIds, path });
-      }
-    }
-    for (const { root, targetId } of branch.roots) inspect(root, targetId, [root.resourceId]);
-  }
-  for (const issue of result.issues) {
-    if (issue.code === "NUMERIC_OVERFLOW") numericError(issue.resourceId, issue.targetIds.join(","));
-  }
-  if (incomplete) throw new Error(`MULTI_INCOMPLETE_DEMAND ${incomplete}，请补齐消耗证据或缩小请求后重试。`);
 }
 
 // 非有限数经 JSON 序列化会变为 null。先遍历整树，同时用键名与字符串长度估算字节数下界。
@@ -911,13 +855,14 @@ function checkFiniteNumbers(response: ProductionMultiTargetResult): number {
 
 server.tool(
   "compute_production_demand",
-  "按显式配方只读计算产量、共享原料、设备与电热需求，不验证地图、供给或运输。联算先检查 tools/list 支持 additionalTargets，再核对返回 mode=multi，逐组合读 resources、utilities 和 issues。只预留尚未计入配方的消耗。公开投影不含 optional、conditions、probability，须先选工况和可选消耗，条件未核实传 status=conditional，概率或互斥产物保留 outputMode。不得猜测缺失配方。",
+  "按显式配方只读计算产量、共享原料、设备与电热需求，不验证地图、供给或运输。联算先检查 tools/list 支持 additionalTargets，再核对返回 mode=multi，逐组合读 resources、utilities 和 issues。只预留尚未计入配方的消耗。公开投影不含 optional、conditions、probability，须先选工况和可选消耗，条件未核实传 status=conditional，概率或互斥产物保留 outputMode。配平先查 tools/list 支持 balance，再核对 balancePolicy=fullLoad 和各组合 balance.status。满载优先，资源紧张才对照目标用量，保留燃料和电热峰值。不得猜测缺失配方。",
   {
     targetResourceId: z.string().min(1).describe("目标资源 ID，必须使用 item:<name> 或 liquid:<name> 前缀。"),
     targetPerSecond: z.number().positive().describe("目标每秒产出速率（有限正数）。"),
     recipes: z.array(productionRecipeSchema).describe("显式 KNW 配方投影。联算最多 64 个配方，每个输入、输出各最多 4 项。"),
+    balance: z.boolean().optional().describe("true 时单目标也按联算预算返回 multi。优先按满载配平，仅在资源紧张时参考目标用量。"),
     additionalTargets: z.array(additionalTargetSchema).min(1).max(7).optional().describe(
-      "省略即单目标。联算追加 1～7 个目标，id 区分大小写、唯一且不能占用 primary。物料名非空无空白，标识和名称最多 128 个 UTF-16 码元，投影输入上限 64 KiB，响应上限 2 MiB。",
+      "未请求配平且省略时沿用单目标返回。联算追加 1～7 个目标，id 区分大小写、唯一且不能占用 primary。物料名非空无空白，标识和名称最多 128 个 UTF-16 码元，投影输入上限 64 KiB，响应上限 2 MiB。",
     ),
     maxDepth: z.number().int().min(0).max(64).optional().describe("上游递归深度，单目标默认 16、上限 64，联算默认及上限 4。"),
     maxBranches: z.number().int().min(1).max(512).optional().describe("单目标默认 64、上限 512，联算默认及上限 8，同时限制各目标分支与组合数。"),
