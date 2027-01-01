@@ -112,17 +112,104 @@ test("非回环、非拟真、无会话、身份漂移及含路径的错误全�
   }
 });
 
+// 仅供原生夹具测试已绑定方案。普通 ACT 方案没有这两份入库预测，不能在生产入口补造。
+function copperOutletPlan({ plan: p, receipt }) {
+  const forecast = upperBound => ({ upperBound, coveredTicks: 6624, evidenceRef: "fixture-inbound" });
+  return { team: p.team, coreId: p.core.id, poolId: receipt.worldSessionId + "/core/" + p.core.id,
+    poolMembers: p.core.poolMembers, links: p.layout.links, placements: p.layout.placements.map(f =>
+      ({ ...f, buildingId: receipt.items.find(i => i.facilityId === f.facilityId).buildingId })),
+    inventory: [{ resourceId: "item:copper", plannedInbound: forecast(150), existingInbound: forecast(50),
+      exactTargetRate: p.targets[0].exactTargetRate }] };
+}
+
+async function checkNativeMeter(observed, identity) {
+  const { report, assessment } = observed;
+  assert.equal(assessment.outletPlanMatched, report.outletPlanMatched);
+  assert.deepEqual((await verify(observed, identity)).assessment, assessment);
+  const args = ["--window-mode", identity.windowMode, "--meter-id", identity.meterId];
+  const replay = cli("verify-meter", observed, ...args);
+  assert.equal(replay.status, 0, JSON.stringify(replay.error));
+  assert.deepEqual(replay.result.assessment, assessment);
+  const bad = structuredClone(observed);
+  bad.report.members[0].team = "other";
+  assert.equal(cli("verify-meter", bad, ...args).status, 2);
+  await assert.rejects(verify(observed, { ...identity, windowMode: identity.windowMode === "frame" ? "exact" : "frame" }));
+  const mutations = [
+    r => r.members[0].id++, r => r.members[0].rotation ^= 1, r => r.members[0].x++,
+    r => r.members[0].team = "other", r => r.windows[1].items[0].inventoryNetDelta++,
+    r => r.windows[2].sourceRates[0].buildingId++, r => r.boundaries[1].items[0].conveyor++,
+    r => r.outletPlanMatched = !r.outletPlanMatched, r => r.windows[1].terminalDeliveries = [],
+  ];
+  if ("outletPlanMatched" in report) {
+    const bound = report.outletPlanMatched;
+    for (const m of report.members) {
+      const i = observed.receipt.items.find(i => i.buildingId === m.id);
+      assert.equal(m.facilityId, bound ? i.facilityId : "building-" + m.id);
+      assert.equal(m.footprint.size, i.size);
+      assert.equal(m.team, i.team);
+    }
+    mutations.push(
+      r => delete r.members[0].team, r => delete r.members.at(-1).facilityId, r => delete r.members[0].footprint,
+      r => r.members[0].facilityId = bound ? "building-" + r.members[0].id : observed.receipt.items[0].facilityId,
+      r => r.members[1].facilityId = r.members[0].facilityId, r => r.members.at(-1).footprint.offset--,
+      r => r.members.at(-1).footprint.minX++, r => r.members[0].footprint.maxY++, r => r.members[0].footprint.size++,
+      r => r.members[0].footprint.unknown = 1, r => r.poolMembers.push(r.coreId), r => r.poolId += "x",
+      r => r.outlets.pop(), r => r.outlets[0].sourceId = r.outlets[1].sourceId,
+      r => r.outlets[0].terminalBuildingId++, r => r.outlets[1].terminalId = "foreign",
+      r => r.outlets[0].contactIds[0] = r.outlets[1].sourceId, r => r.outlets[0].resourceId = "item:lead",
+      r => delete r.deliveryBasis, r => r.inventoryWindows[0].requiredTicks--,
+      r => r.inventoryWindows[0].nativeUpperBound--, r => r.inventoryWindows[0].poolId += "x",
+      r => r.inventoryWindows[0].remaining++, r => r.inventoryWindows[0].longTermProven = true,
+      r => r.inventoryWindows[0].consumptionCredit++, r => r.inventoryWindows[0].inboundUpperBound++,
+      r => delete r.windows[1].terminalDeliveries, r => delete r.windows[1].sourceRates[0].shipped,
+      r => r.windows[0].sourceRates[0].sourceId = r.windows[0].sourceRates[1].sourceId,
+      r => r.windows[0].sourceRates[0].terminalBuildingId++, r => r.windows[0].sourceRates[0].inletBuildingId++,
+      r => r.windows[1].sourceRates[0].shipped++, r => r.windows[1].sourceRates[0].bufferStart++,
+      r => r.windows[1].terminalDeliveries[0].inlets[0].fromBuildingId++,
+      r => r.windows[1].terminalDeliveries[0].inlets[0].inTransitEnd++,
+      r => r.windows[1].terminalDeliveries[0].purpose = "factory",
+      r => r.windows[1].terminalDeliveries[0].sourceCount--, r => r.windows[1].terminalDeliveries[0].stockEnd++,
+      r => r.windows[1].terminalDeliveries[0].delivered++, r => r.windows[1].terminalDeliveries[0].consumed++,
+    );
+    if (bound) mutations.push(
+      r => delete r.inventoryWindows[0].plannedEvidence, r => r.inventoryWindows[0].existingEvidence = "",
+      r => r.inventoryWindows[0].coveredTicks = 6599, r => {
+        const v = r.inventoryWindows[0];
+        v.plannedUpperBound = v.remaining - v.existingUpperBound;
+        v.inboundUpperBound = v.remaining;
+      },
+      r => delete r.windows[0].items[0].exactTargetRate, r => r.windows[2].items[0].exactTargetRate.numerator++,
+      r => r.windows[0].items[0].minimumDeliveryItems = "29",
+    );
+    else mutations.push(
+      r => r.inventoryWindows[0].plannedEvidence = "injected",
+      r => Object.assign(r.windows[0].items[0], { exactTargetRate: rate(1), minimumDeliveryItems: "30" }),
+    );
+  }
+  for (const change of mutations) {
+    const copy = structuredClone(observed);
+    change(copy.report);
+    assert.notDeepEqual(copy.report, report, String(change));
+    await assert.rejects(verify(copy, identity), String(change));
+  }
+}
+
 // 指定已编译自检的 classpath 时，连通官方原生格子、实际 Java 分发器和生产 TS 入口。无网络或磁盘存档。
 if (process.env.MINDUSTRY_EXECUTION_TEST_CP) test("原生跨语言回执、丢包对账、已建段重查和双模式计量", async () => {
   const child = spawn("java", ["-cp", process.env.MINDUSTRY_EXECUTION_TEST_CP,
     "mindustrymcp.IndustrialExecutionSelfCheck", "--wire"], { stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   let drop = false;
+  let outletPlan;
   const calls = [];
   const bridge = {
     async discoverBridgeInfo() { return info; },
     async callWithEnvelope(method, params) {
       calls.push(method);
+      if (method === "l2_planning.start_line_meter") {
+        assert.equal(params.outletPlan, undefined);
+        if (outletPlan) params = { ...params, outletPlan };
+      }
       child.stdin.write(JSON.stringify({ method, params }) + "\n");
       const line = await lines.next();
       assert.ok(!line.done, "Java 自检进程提前退出");
@@ -190,12 +277,17 @@ if (process.env.MINDUSTRY_EXECUTION_TEST_CP) test("原生跨语言回执、丢�
     assert.equal(done.receipt.status, "COMPLETED");
     assert.equal(done.receipt.queueSize, 0);
     assert.equal(done.receipt.items.every(i => i.verified && i.buildingId != null), true);
-    for (const windowMode of ["exact", "frame"]) {
+    const measure = async (windowMode, bound) => {
+      outletPlan = bound ? copperOutletPlan(done) : undefined;
       const start = await run("start-meter", done, { windowMode });
       assert.equal(start.assessment.status, "PENDING", JSON.stringify(start.report.failure));
+      const extended = "outletPlanMatched" in start.report;
+      assert.equal(start.report.outletPlanMatched, extended ? bound : undefined);
+      assert.equal(start.assessment.outletPlanMatched, start.report.outletPlanMatched);
       const identity = { meterId: start.report.meterId, windowMode };
-      await bridge.callWithEnvelope("fixture.advance", { windowMode });
-      const observed = await run("get-meter", done, identity);
+      const lateWarmup = bound && windowMode === "exact";
+      await bridge.callWithEnvelope("fixture.advance", { windowMode, lateWarmup });
+      const observed = await run("get-meter", start, identity);
       assert.equal(observed.assessment.status, "PASSED", JSON.stringify(observed.assessment));
       assert.equal(observed.assessment.deliveries.length, 3);
       const required = windowMode === "frame" ? 31 : 30;
@@ -203,12 +295,34 @@ if (process.env.MINDUSTRY_EXECUTION_TEST_CP) test("原生跨语言回执、丢�
         assert.ok(observed.report.boundaries.every(b => !Number.isInteger(b.rawGameTick)));
         assert.ok(observed.report.windows.every(w => Number(w.durationExactTicks) > 1800 && w.updates < 1000));
       }
+      if (lateWarmup) {
+        const b0 = observed.report.boundaries[0];
+        assert.equal(b0.rawGameTick - observed.report.startRawGameTick, 1201);
+        assert.equal(b0.inventoryWindows[0].requiredTicks, 5400);
+        for (const change of [
+          r => delete r.boundaries[0].inventoryWindows,
+          r => r.boundaries[1].inventoryWindows = r.boundaries[0].inventoryWindows,
+          r => r.boundaries[0].inventoryWindows[0].existingEvidence = "changed",
+          r => r.boundaries[0].inventoryWindows[0].initialBuffer++,
+          r => r.inventoryWindows[0].coveredTicks = r.boundaries[0].inventoryWindows[0].coveredTicks = 6600,
+        ]) {
+          const copy = structuredClone(observed);
+          change(copy.report);
+          await assert.rejects(verify(copy, identity));
+        }
+      }
       assert.ok(observed.assessment.deliveries.every(r => r.minCoreNetItems === String(required) && r.coreNetItems >= required));
-      assert.deepEqual((await runIndustrialAction("verify-meter", observed, identity)).assessment, observed.assessment);
-      const stopped = await run("stop-meter", done, identity);
+      await checkNativeMeter(observed, identity);
+      const stopped = await run("stop-meter", observed, identity);
       assert.equal(stopped.report.stopped, true);
       assert.equal(stopped.assessment.status, "PASSED");
-      console.log("NATIVE_COPPER", windowMode, stopped.assessment.deliveries.map(row => row.coreNetItems));
+      assert.deepEqual((await verify(stopped, identity)).assessment, observed.assessment);
+      console.log("NATIVE_COPPER", windowMode, extended ? bound ? "bound" : "building" : "legacy",
+        stopped.assessment.deliveries.map(row => row.coreNetItems));
+      return extended;
+    };
+    for (const windowMode of ["exact", "frame"]) {
+      if (await measure(windowMode, false)) await measure(windowMode, true);
     }
     await bridge.callWithEnvelope("fixture.graphite", {});
     const graphite = structuredClone(copperJob);
@@ -418,6 +532,270 @@ function jointFixture(mode = "frame", span = 1802) {
 }
 
 const verify = (data, opts = modes.frame) => runIndustrialAction("verify-meter", data, opts);
+
+// 硅线用两条不同方向的合流带。多个相邻接触点仍指向唯一入口，两台同型发电机各有独立煤源。
+function siliconLayout(p, locations, generators) {
+  locations.set("node", [26, 24, 0]);
+  const append = (fromFacilityId, toFacilityId, item, rate) => {
+    p.layout.links.push({ fromFacilityId, toFacilityId, resourceId: "item:" + item });
+    p.flowRates.push(rate);
+  };
+  const line = (item, prefix, beltPosition, drills) => {
+    const belt = i => prefix + i + "-belt";
+    const loads = drills.map(() => 0);
+    drills.forEach(([x, y, ...contacts], i) => {
+      locations.set(prefix + i, [x, y, 0]);
+      locations.set(belt(i), beltPosition(i));
+      for (const port of contacts) {
+        const share = 240 / 450 / contacts.length;
+        append(prefix + i, belt(port), item, share);
+        loads[port] += share;
+      }
+    });
+    let load = 0;
+    for (const [i, flow] of loads.entries()) {
+      load += flow;
+      append(belt(i), i + 1 < loads.length ? belt(i + 1) : "silicon", item, load);
+    }
+  };
+  p.layout.links = [];
+  p.flowRates = [];
+  line("coal", "silicon-coal", i => [25 + i, 20, 0], [[23, 20, 0], [25, 18, 0, 1], [25, 21, 0, 1]]);
+  line("sand", "sand", i => [29, 14 + i, 1],
+    [[29, 12, 0], [27, 13, 0], [27, 15, 1, 2], [27, 17, 3, 4], [30, 14, 0, 1], [30, 16, 2, 3]]);
+  for (let i = 1; i <= generators; i++) {
+    const y = 21 + i * 3;
+    locations.set("gen" + i, [23, y, 0]);
+    locations.set("fuel" + i, [20, y, 0]);
+    locations.set("fuel" + i + "-belt", [22, y, 0]);
+    append("fuel" + i, "fuel" + i + "-belt", "coal", 240 / 450);
+    append("fuel" + i + "-belt", "gen" + i, "coal", 240 / 450);
+  }
+  p.power.links = p.power.links.filter(l => locations.has(l.to));
+  append("silicon", "silicon-out", "silicon", 1.5);
+  append("silicon-out", "core", "silicon", 1.5);
+}
+
+// 无 Java 依赖的新版账本样本。沿用四线的原始时钟和速率，分别抽取一座压机或一座硅厂。
+function factoryLedger(mode, product = "graphite", generators = 2) {
+  const data = jointFixture(mode, mode === "exact" ? 1800 : 1802);
+  const { plan: p, receipt, report: r } = data;
+  const powered = product === "silicon";
+  const locations = new Map([
+    [product, [28, 20, 0]], [product + "-out", [30, 20, 0]],
+  ]);
+  if (powered) siliconLayout(p, locations, generators);
+  else {
+    for (const [i, [x, y, bx, by, rotation]] of [[25, 20, 27, 20, 0], [28, 17, 28, 19, 1], [28, 23, 28, 22, 3]].entries()) {
+      locations.set("graphite-coal" + i, [x, y, 0]);
+      locations.set("graphite-coal" + i + "-belt", [bx, by, rotation]);
+    }
+  }
+  const keep = f => locations.has(f.facilityId);
+  const items = receipt.items.filter(keep), entity = id => items.find(i => i.facilityId === id);
+  const byId = id => items.find(i => i.buildingId === id);
+  if (powered) receipt.power.memberIds = receipt.power.memberIds.filter(id => byId(id) || p.power.existingMembers.includes(id));
+  else p.power = receipt.power = null;
+  p.targets = p.targets.filter(t => t.id === product);
+  p.request.products = ["item:" + product];
+  p.sources = p.sources.filter(keep);
+  p.layout.placements = p.layout.placements.filter(keep);
+  p.flowRates = p.flowRates.filter((_, i) => locations.has(p.layout.links[i].fromFacilityId));
+  p.layout.links = p.layout.links.filter(l => locations.has(l.fromFacilityId));
+  p.segments = p.segments.filter(s => powered || s.stage !== "power").map((s, index) =>
+    ({ ...s, index, facilityIds: s.facilityIds.filter(id => locations.has(id)) }));
+  for (const f of p.layout.placements) {
+    const [x, y, rotation] = locations.get(f.facilityId);
+    Object.assign(f, { position: { x, y }, rotation });
+    Object.assign(entity(f.facilityId), { x, y, rotation, segment: p.segments.findIndex(s => s.facilityIds.includes(f.facilityId)) });
+  }
+  data.planDigest = r.planDigest = receipt.planDigest = receipt.confirmationDigest = digestOf(p);
+  receipt.items = items;
+  receipt.completedCount = receipt.acceptedCount = items.length;
+  receipt.segments = p.segments.map(s => ({ index: s.index, status: "COMPLETED",
+    key: [r.worldSessionId, r.planDigest, s.index].join("/"), operationIds: s.facilityIds.map(id => entity(id).operationId) }));
+  r.items = [product];
+  r.members = items.map(({ x, y, size, buildingId: id, blockId: block, rotation, health, team, facilityId }) =>
+    ({ x, y, id, block, rotation, health, team, facilityId,
+      footprint: { minX: x, minY: y, maxX: x + size - 1, maxY: y + size - 1, size, offset: 0 } }));
+  r.outletPlanMatched = true;
+  r.poolId = r.worldSessionId + "/core/" + r.coreId;
+  r.poolMembers = [...p.core.poolMembers];
+  r.deliveryBasis = "按终点实体与物料逐更新核对出货、在途变化和收货。合流后不分摊终点件数，采集完整不代表达标。";
+  const factory = entity(product);
+  r.outlets = p.sources.map(({ facilityId: sourceId, item }) => {
+    const terminalId = item === product ? "core" : sourceId.startsWith("fuel") ? "gen" + sourceId.at(-1) : product;
+    const contactIds = p.layout.links.filter(l => l.fromFacilityId === sourceId).map(l => l.toFacilityId);
+    return { sourceId, resourceId: "item:" + item, contactIds, terminalId,
+      terminalBuildingId: terminalId === "core" ? r.coreId : entity(terminalId).buildingId };
+  });
+  if (powered) r.coalFeeds = r.outlets.filter(o => o.resourceId === "item:coal")
+    .map(o => ({ drillId: entity(o.sourceId).buildingId, destinationId: o.terminalBuildingId }));
+  else delete r.coalFeeds;
+  const inventory = 100 - r.windows[0].items.find(i => i.item === product).inventoryNetDelta;
+  const requiredTicks = mode === "frame" ? 6624 : 6600;
+  r.inventoryWindows = [{ poolId: r.poolId, resourceId: "item:" + product, inventory, remaining: r.coreCapacity - inventory,
+    requiredTicks, initialBuffer: 2, nativeUpperBound: Math.ceil(requiredTicks / (powered ? 40 : 90)), consumptionCredit: 0,
+    longTermProven: false, plannedUpperBound: 180, existingUpperBound: 2, inboundUpperBound: 182,
+    plannedEvidence: "fixture-new", existingEvidence: "fixture-old", coveredTicks: 6624 }];
+  function trim(row) {
+    if (!powered) delete row.power;
+    row.items = row.items.filter(i => i.item === product);
+    const counts = row.admission ?? row.checks;
+    if (counts) {
+      if (!powered) {
+        delete counts.fullCoverageUpdates;
+        delete counts.powerCheckedUpdates;
+      }
+      counts.members = counts.members.filter(i => byId(i.buildingId));
+    }
+  }
+  if (r.start) trim(r.start);
+  r.boundaries.forEach(trim);
+  for (const [index, w] of r.windows.entries()) {
+    trim(w);
+    const qty = w.items[0].inventoryNetDelta;
+    w.sourceRates = w.sourceRates.filter(s => byId(s.buildingId)).map(s => {
+      const sourceId = byId(s.buildingId).facilityId;
+      const o = r.outlets.find(row => row.sourceId === sourceId);
+      const buffer = s.item === product ? 1 : 0;
+      const inlet = powered && o.terminalId === product
+        ? s.item === "coal" ? "silicon-coal2-belt" : "sand5-belt" : o.contactIds[0];
+      let shipped = qty;
+      if (o.terminalId === product) {
+        const drills = r.outlets.filter(v => v.resourceId === o.resourceId && v.terminalId === product);
+        const needed = powered && s.item === "coal" ? qty : qty * 2;
+        shipped = Math.floor(needed / drills.length) + Number(drills.indexOf(o) < needed % drills.length);
+      } else if (o.terminalId !== "core") shipped = 15;
+      return { ...s, sourceId, inletBuildingId: entity(inlet).buildingId, terminalBuildingId: o.terminalBuildingId,
+        bufferStart: buffer, bufferEnd: buffer, shipped };
+    });
+    const delivery = (item, terminalBuildingId, terminalBlock, purpose, stockStart, stockEnd, consumed, transit) => {
+      const sources = w.sourceRates.filter(s => s.item === item && s.terminalBuildingId === terminalBuildingId);
+      const ports = new Map();
+      for (const s of sources) ports.set(s.inletBuildingId, (ports.get(s.inletBuildingId) ?? 0) + s.shipped);
+      const inlets = [...ports].map(([fromBuildingId, shipped]) =>
+        ({ fromBuildingId, shipped, inTransitStart: transit, inTransitEnd: transit, delivered: shipped }));
+      const shipped = inlets.reduce((n, row) => n + row.shipped, 0);
+      return { terminalBuildingId, terminalBlock, purpose, resourceId: "item:" + item, sourceCount: sources.length, shipped,
+        inTransitStart: transit, inTransitEnd: transit, stockStart, stockEnd, consumed, delivered: shipped, inlets };
+    };
+    w.terminalDeliveries = [
+      delivery("coal", factory.buildingId, factory.blockId, "factory", 2, 2, powered ? qty : qty * 2, 0),
+      delivery(product, r.coreId, p.core.blockId, "core", r.boundaries[index].items[0].core,
+        r.boundaries[index + 1].items[0].core, 0, 1),
+    ];
+    if (powered) {
+      w.terminalDeliveries.push(delivery("sand", factory.buildingId, factory.blockId, "factory", 2, 2, qty * 2, 0));
+      for (const g of items.filter(i => i.blockId === "combustion-generator")) {
+        w.terminalDeliveries.push(delivery("coal", g.buildingId, g.blockId, "generator", 1, 1, 15, 0));
+      }
+    }
+  }
+  return data;
+}
+
+test("新回包两种模式都要核实硅厂煤路、同向双出口、合流与两台独立供煤的发电机", async () => {
+  for (const mode of ["exact", "frame"]) {
+    const data = factoryLedger(mode, "silicon");
+    assert.equal((await verify(data, modes[mode])).assessment.status, "PASSED");
+    for (const mutate of [
+      r => delete r.coalFeeds, r => {
+        const [a, b] = r.coalFeeds.slice(-2);
+        [a.destinationId, b.destinationId] = [b.destinationId, a.destinationId];
+      },
+      r => r.outlets.find(o => o.contactIds.length === 2).contactIds.pop(),
+      r => r.windows[0].terminalDeliveries[0].inlets[0].shipped++,
+      r => r.windows[1].terminalDeliveries.at(-1).terminalBuildingId = r.windows[1].terminalDeliveries.at(-2).terminalBuildingId,
+    ]) {
+      const copy = structuredClone(data);
+      mutate(copy.report);
+      await assert.rejects(verify(copy, modes[mode]), String(mutate));
+    }
+    await assert.rejects(verify(factoryLedger(mode, "silicon", 1), modes[mode]), reason("GENERATOR_COUNT_MISMATCH"));
+  }
+});
+
+test("新回包逐入口核对压机消耗、库存池、跨窗缓存和真实占地，拒绝混版及缺项", async () => {
+  for (const mode of ["exact", "frame"]) {
+    const data = factoryLedger(mode);
+    const { assessment } = await verify(data, modes[mode]);
+    assert.equal(assessment.status, "PASSED");
+    assert.equal(assessment.outletPlanMatched, true);
+    for (const mutate of [
+      r => r.poolMembers.pop(), r => delete r.outletPlanMatched, r => delete r.outlets[0].terminalBuildingId,
+      r => r.members[0].team = "other", r => r.members[1].footprint.maxY++, r => delete r.members[0].facilityId,
+      r => r.outlets[1].terminalBuildingId++, r => r.outlets[1].contactIds = r.outlets[2].contactIds,
+      r => delete r.windows[1].terminalDeliveries, r => r.windows[0].sourceRates[0].sourceId = "building-0",
+      r => r.windows[1].terminalDeliveries[0].inlets.reverse().pop(),
+      r => r.inventoryWindows[0].initialBuffer++, r => r.inventoryWindows[0].nativeUpperBound++,
+      r => { const d = r.windows[2].terminalDeliveries[0]; d.stockEnd++; d.consumed--; },
+      r => { const d = r.windows[1].terminalDeliveries[0]; d.stockStart++; d.stockEnd++; },
+      r => { const s = r.windows[1].sourceRates[1]; s.bufferStart++; s.bufferEnd++; },
+      r => {
+        const d = r.windows[1].terminalDeliveries[0];
+        d.inTransitStart++; d.inTransitEnd++; d.inlets[0].inTransitStart++; d.inlets[0].inTransitEnd++;
+      },
+      (r, receipt) => {
+        const f = receipt.items.find(i => i.facilityId === "graphite");
+        f.size = 1;
+        Object.assign(r.members.find(m => m.id === f.buildingId).footprint, { maxX: f.x, maxY: f.y, size: 1 });
+      },
+    ]) {
+      const copy = structuredClone(data);
+      mutate(copy.report, copy.receipt);
+      await assert.rejects(verify(copy, modes[mode]), String(mutate));
+    }
+  }
+});
+
+test("新回包已闭合但末窗少送一件仍失败，不允许以毛产量填补在途", async () => {
+  for (const mode of ["exact", "frame"]) {
+    const data = factoryLedger(mode), r = data.report;
+    const last = r.boundaries[3].items[0], w = r.windows[2], d = w.terminalDeliveries[1];
+    last.core--; last.coreItemCount--; last.conveyor++;
+    w.items[0].inventoryNetDelta--; w.items[0].conveyorDelta++;
+    d.stockEnd--; d.delivered--; d.inTransitEnd++; d.inlets[0].delivered--; d.inlets[0].inTransitEnd++;
+    const { assessment } = await verify(data, modes[mode]);
+    assert.equal(assessment.status, "FAILED");
+    assert.deepEqual(assessment.deliveries.map(v => v.passed), [true, true, false]);
+  }
+});
+
+test("新回包续读与停止拒绝切换版本、替换库存凭据、改写已采窗口或换用另一条更新序列", async () => {
+  for (const mode of ["exact", "frame"]) {
+    const data = factoryLedger(mode);
+    const older = structuredClone(data);
+    const r = older.report;
+    for (const key of ["poolId", "poolMembers", "inventoryWindows", "deliveryBasis", "outletPlanMatched", "outlets"]) delete r[key];
+    for (const m of r.members) { delete m.team; delete m.footprint; delete m.facilityId; }
+    for (const w of r.windows) {
+      delete w.terminalDeliveries;
+      for (const s of w.sourceRates) {
+        for (const key of ["sourceId", "bufferStart", "bufferEnd", "inletBuildingId", "terminalBuildingId", "shipped"]) delete s[key];
+      }
+    }
+    // 独立回放时合法的旧报文不能覆盖同编号的新观测。
+    assert.equal((await verify(older, modes[mode])).assessment.status, "PASSED");
+    const replaced = structuredClone(data), rewritten = structuredClone(data);
+    replaced.report.inventoryWindows[0].plannedEvidence = "different";
+    rewritten.report.windows[0].terminalDeliveries[0].consumed++;
+    const pairs = [[data, older], [older, data], [data, replaced], [data, rewritten]];
+    if (mode === "exact") {
+      const warming = structuredClone(data), opening = warming.report;
+      Object.assign(opening, { available: false, status: "WARMING_UP", lastRawGameTick: opening.startRawGameTick,
+        lastUpdateId: opening.lastUpdateId - opening.updates + 1, updates: 0, boundaries: [], windows: [] });
+      assert.equal((await verify(warming, modes.exact)).assessment.status, "PENDING");
+      pairs.push([warming, data]);
+    }
+    for (const [saved, next] of pairs) for (const action of ["get-meter", "stop-meter"]) {
+      const transport = mockTransport(next);
+      await assert.rejects(runIndustrialAction(action, saved, { ...live, ...modes[mode] }, transport));
+      assert.ok(!transport.calls.includes("l2_planning.stop_line_meter"));
+    }
+  }
+});
+
 test("合成四线两种模式各验三窗，CLI 按实际时间返回 12 个整数门槛", async () => {
   for (const [mode, d] of [["exact", 1800], ["frame", 1800], ["frame", 1802]]) {
     const data = jointFixture(mode, d), options = modes[mode];

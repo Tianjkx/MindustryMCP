@@ -678,7 +678,7 @@ async function execute(action: IndustrialAction, ticket: Ticket, options: Indust
   const r = current.receipt;
   if (action === "start-meter" || action === "get-meter" || action === "stop-meter") {
     requireFact(r.verified, "CONSTRUCTION_UNVERIFIED");
-    return meterAction(action, current, options, connection, read);
+    return meterAction(action, current, options, connection, read, input.report);
   }
   if (r.status === "UNKNOWN" || r.status === "FAILED") return current;
   const confirm = action === "confirm";
@@ -765,7 +765,7 @@ export async function runIndustrialAction(action: IndustrialAction, input: unkno
 }
 
 const memberShape = point.extend({ id: nat, block: name, rotation: direction, health: amount.positive() });
-const meterShape = z.object({
+const legacyMeter = z.object({
   worldSessionId: name, planDigest: hash, meterId: z.string().regex(/^[1-9][0-9]{0,18}$/),
   windowMode: z.enum(["frame", "exact"]), reportVersion: z.literal(1).optional(), stopped: z.literal(true).optional(),
   modifiesWorld: z.literal(false), available: z.boolean(),
@@ -782,9 +782,41 @@ const meterShape = z.object({
   maxAllowedFrameTicks: z.literal(6).optional(), start: z.record(z.unknown()).optional(),
   coalFeeds: z.array(z.object({ drillId: nat, destinationId: nat }).strict()).optional(),
 }).strict();
+// 两代报文沿用相同的 windowMode 和 reportVersion。按整组结构判别，禁止逐字段降级。
+const tracedMember = memberShape.extend({
+  team: name, facilityId: name,
+  footprint: z.object({ minX: nat, minY: nat, maxX: nat, maxY: nat, size: pos, offset: int }).strict(),
+});
+const outlet = z.object({
+  sourceId: name, resourceId: item, contactIds: z.array(name).min(1).max(8), terminalId: name, terminalBuildingId: nat,
+}).strict();
+const inventory = z.object({
+  poolId: name, resourceId: IndustrialProductSchema, inventory: nat, remaining: pos, requiredTicks: pos,
+  initialBuffer: nat, nativeUpperBound: pos, consumptionCredit: z.literal(0), longTermProven: z.literal(false),
+  plannedUpperBound: pos, existingUpperBound: nat, inboundUpperBound: pos,
+}).strict();
+const evidenceRef = z.string().max(128).refine(s => s.trim().length > 0);
+const inventoryRows = z.array(z.union([inventory, inventory.extend({
+  plannedEvidence: evidenceRef, existingEvidence: evidenceRef, coveredTicks: pos.max(2_147_483_647),
+})])).max(4);
+const tracedMeter = legacyMeter.extend({
+  members: z.array(tracedMember).max(256), outletPlanMatched: z.boolean(), outlets: z.array(outlet).max(256),
+  poolId: name, poolMembers: z.array(nat).min(1).max(8192), inventoryWindows: inventoryRows,
+  deliveryBasis: z.literal("按终点实体与物料逐更新核对出货、在途变化和收货。合流后不分摊终点件数，采集完整不代表达标。"),
+});
+type TracedReport = z.infer<typeof tracedMeter>;
+const meterShape = z.union([tracedMeter, legacyMeter]);
 type Report = z.infer<typeof meterShape>;
 
-function meterIdentity(ex: Execution, value: unknown, options: IndustrialOptions, stopping?: boolean) {
+// 限于本卡原版方块。即使施工回执和计量回包一起改小占地，也不能把多格建筑当成一格。
+const nativeSizes = new Map([
+  ["mechanical-drill", 2], ["pneumatic-drill", 2], ["graphite-press", 2], ["silicon-smelter", 2],
+  ["conveyor", 1], ["junction", 1], ["combustion-generator", 1], ["power-node", 1],
+  ["core-shard", 3], ["core-foundation", 4], ["core-nucleus", 5],
+  ["core-bastion", 4], ["core-citadel", 5], ["core-acropolis", 6],
+]);
+
+function meterIdentity(ex: Execution, value: unknown, options: IndustrialOptions, stopping?: boolean): Report {
   const { plan: p, planDigest, receipt: r } = ex;
   const report = meterShape.parse(value);
   const mode = options.windowMode ?? "exact";
@@ -796,35 +828,74 @@ function meterIdentity(ex: Execution, value: unknown, options: IndustrialOptions
   const frame = mode === "frame";
   requireFact(frame === !!report.start && frame === (report.reportVersion === 1)
     && frame === (report.maxAllowedFrameTicks === 6) && frame === (typeof report.lastUpdateId === "string")
-    && (frame && !!p.power) === !!report.coalFeeds, "METER_MODE_MISMATCH");
+    && ((frame || "outletPlanMatched" in report) && !!p.power) === !!report.coalFeeds, "METER_MODE_MISMATCH");
   sameMembers(report.items, p.targets.map(t => product.parse(t.resourceId.slice(5))), "PRODUCT_MISMATCH");
   sameMembers(report.members.map(m => m.id), r.items.map(i => i.buildingId!), "MEMBERS_MISMATCH");
+  const entities = new Map(r.items.map(i => [i.buildingId, i]));
   for (const m of report.members) {
-    const i = r.items.find(i => i.buildingId === m.id)!;
+    const i = entities.get(m.id)!;
     requireFact(m.x === i.x && m.y === i.y && m.block === i.blockId && m.rotation === i.rotation
-      && m.health === i.health, "ENTITY_MISMATCH");
+      && m.health === i.health && i.size === nativeSizes.get(i.blockId), "ENTITY_MISMATCH");
+  }
+  if ("outletPlanMatched" in report) {
+    for (const m of report.members) {
+      const i = entities.get(m.id)!;
+      requireFact(m.team === i.team && m.facilityId === (report.outletPlanMatched ? i.facilityId : "building-" + m.id),
+        "ENTITY_MISMATCH");
+      // 原生整型 offset 为 0，JS 计算一格或两格宽的占地时可能得到 -0。
+      requireFact(canonical(m.footprint) === canonical(industrialFootprint(i, i.size)), "FOOTPRINT_MISMATCH");
+    }
+    requireFact(report.poolId === world(p) + "/core/" + p.core.id && report.poolMembers[0] === p.core.id,
+      "CORE_POOL_MISMATCH");
+    sameMembers(report.poolMembers, p.core.poolMembers, "CORE_POOL_MISMATCH");
   }
   return report;
 }
 
+function checkMeterProgress(previous: Report, next: Report) {
+  // 同一计量器的方案绑定、库存原点与实物身份不可在读取或停止时切换。
+  const origin = (r: Report) => [r.startRawGameTick, r.start, r.waveAtStart, r.baseline, r.members, r.coalFeeds,
+    "outletPlanMatched" in r && [r.outletPlanMatched, r.outlets, r.poolId, r.poolMembers, r.inventoryWindows]];
+  requireFact(isDeepStrictEqual(origin(previous), origin(next)) && next.updates >= previous.updates
+    && next.lastRawGameTick >= previous.lastRawGameTick && next.missedBoundaries >= previous.missedBoundaries
+    && (!previous.available || next.available),
+  "METER_MISMATCH");
+  if (next.status === "UNAVAILABLE") return;
+  requireFact(previous.status !== "UNAVAILABLE" && BigInt(next.lastUpdateId) - BigInt(previous.lastUpdateId)
+    === BigInt(next.updates - previous.updates), "UPDATE_COUNT_MISMATCH");
+  if (next.missedBoundaries === previous.missedBoundaries) {
+    requireFact(previous.boundaries.every((b, i) => isDeepStrictEqual(b, next.boundaries[i]))
+      && previous.windows.every((w, i) => isDeepStrictEqual(w, next.windows[i])), "WINDOW_CHAIN_MISMATCH");
+  }
+}
+
 async function meterAction(action: IndustrialAction, before: Execution, options: IndustrialOptions, connection: Connection,
-  read: () => Promise<Execution>) {
+  read: () => Promise<Execution>, saved: unknown) {
   const { plan: p, planDigest, receipt: r } = before;
   const key = { worldSessionId: world(p), windowMode: options.windowMode ?? "exact" };
   const query = { ...key, meterId: options.meterId };
   const method = action === "start-meter" ? "start" : action === "get-meter" ? "get" : "stop";
+  let previous = method !== "start" && saved !== undefined ? meterIdentity(before, saved, options, false) : undefined;
+  if (previous) assessReport(before, previous);
+  let lastSession = before.executionSession;
   // 停止会释放唯一计量器，必须先以只读调用核实归属，不能仅凭编号停止别人的观测。
   if (method === "stop") {
     const check = await connection.callWithEnvelope("l2_planning.get_line_meter", query);
-    meterIdentity(before, check.result, options, false);
+    lastSession = readSession(check.session, p, lastSession);
+    const current = meterIdentity(before, check.result, options, false);
+    if (previous) checkMeterProgress(previous, current);
+    assessReport(before, current);
+    previous = current;
   }
   const params = method === "start" ? { ...key, planDigest, core: { x: p.core.x, y: p.core.y },
     items: p.targets.map(t => product.parse(t.resourceId.slice(5))), buildingIds: r.items.map(i => i.buildingId) } : query;
   const response = await connection.callWithEnvelope("l2_planning." + method + "_line_meter", params);
-  const meterSession = readSession(response.session, p, before.executionSession);
+  const meterSession = readSession(response.session, p, lastSession);
   const after = await read();
+  readSession(after.executionSession, p, meterSession);
   requireFact(after.receipt.verified && isDeepStrictEqual(after.receipt, before.receipt), "CONSTRUCTION_CHANGED");
   const report = meterIdentity(after, response.result, options, method === "stop");
+  if (previous) checkMeterProgress(previous, report);
   return { ...after, meterSession, report, assessment: assessReport(after, report), offline: false };
 }
 
@@ -861,9 +932,21 @@ function assessReport(ex: Execution, report: Report) {
     if (ex.receipt.power) verifyPowerPoint(ex.receipt.power, b, minimum);
     else requireFact(!b.power, "UNEXPECTED_POWER");
   }
-  const rows = report.windows.flatMap((_, i) => deliveries(ex, report, points, i));
+  const check = (w: MeterWindow, i: number) => deliveries(ex, report, points, i, w);
+  const frame = report.windowMode === "frame";
+  let rows;
+  if ("outletPlanMatched" in report) {
+    const routes = verifyOutlets(ex, report);
+    verifyInventory(ex.plan, report, points);
+    const windows = report.windows.map(w => (frame ? tracedFrameWindow : tracedExactWindow).parse(w));
+    rows = windows.flatMap(check);
+    verifyShipments(ex.plan, report, routes, points, windows);
+  } else {
+    rows = report.windows.flatMap((w, i) => check((frame ? frameWindow : exactWindow).parse(w), i));
+  }
   const status = complete ? rows.every(row => row.passed) ? "PASSED" : "FAILED" : "PENDING";
-  return { status, deliveries: rows };
+  return { status, deliveries: rows,
+    ...("outletPlanMatched" in report && { outletPlanMatched: report.outletPlanMatched }) };
 }
 
 const rawId = z.string().regex(/^(?:0|[1-9]\d{0,18})$/).refine(v => BigInt(v) <= 9223372036854775807n);
@@ -887,7 +970,8 @@ const pointFields = {
 const framePoint = stamp.extend({
   ...pointFields, previousFrame: stamp, segment: frameSegment, admission: z.record(z.unknown()).optional(),
 });
-const exactPoint = z.object({ ...pointFields, rawGameTick: nat, gameTick: nat, updateId: nat }).strict();
+const exactPoint = z.object({ ...pointFields, rawGameTick: nat, gameTick: nat, updateId: nat,
+  inventoryWindows: inventoryRows.optional() }).strict();
 type Boundary = z.infer<typeof framePoint> | z.infer<typeof exactPoint>;
 const segmentDuration = (a: { rawGameTick: number }, b: { rawGameTick: number }) => tick(b.rawGameTick) - tick(a.rawGameTick);
 
@@ -963,6 +1047,8 @@ function boundaries(r: Report): Boundary[] {
     if (!series.length) requireFact((r.status === "WARMING_UP") === (last - first < 1200n * tickUnit),
       "EXACT_BOUNDARY_MISMATCH");
     for (const [i, b] of series.entries()) {
+      const recheck = "outletPlanMatched" in r && i === 0 && tick(b.rawGameTick) - first > 1200n * tickUnit;
+      requireFact(recheck === !!b.inventoryWindows, "INVENTORY_WINDOW_MISMATCH");
       requireFact(b.rawGameTick === b.gameTick && (i ? b.gameTick - series[i - 1].gameTick === 1800
         && b.updateId > series[i - 1].updateId : tick(b.gameTick) - first >= 1200n * tickUnit
           && BigInt(b.updateId) > id - BigInt(r.updates)), "EXACT_BOUNDARY_MISMATCH");
@@ -1034,6 +1120,97 @@ function checkContinuity(report: Report, value: unknown, expected: number) {
   return minimum;
 }
 
+type Site = Pick<z.infer<typeof tracedMember>, "id" | "block" | "x" | "y" | "rotation" | "facilityId" | "footprint">;
+type Route = { sourceId: string; resourceId: string; terminal: Site; inlet: number };
+const steps = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const inputs = new Map<string, Record<string, number>>([
+  ["graphite-press", { "item:coal": 2 }], ["silicon-smelter", { "item:coal": 1, "item:sand": 2 }],
+  ["combustion-generator", { "item:coal": 1 }],
+]);
+const isTransport = (site: Site) => site.block === "conveyor" || site.block === "junction";
+const portKey = (id: number, resource: string) => id + "/" + resource;
+
+// 从已验明的原生占地重走每条出料线。合流时按最后一个入口记账，交叉器沿来向直穿。
+function verifyOutlets({ plan: p, receipt }: Execution, r: TracedReport) {
+  const size = nativeSizes.get(p.core.blockId);
+  requireFact(size && p.core.blockId.startsWith("core-"), "CORE_POOL_MISMATCH");
+  const core: Site = { ...p.core, facilityId: "core", block: p.core.blockId, footprint: industrialFootprint(p.core, size) };
+  const cells = new Map<string, Site>();
+  const ids = new Map(receipt.items.map(i => [i.facilityId, i.buildingId!]));
+  ids.set("core", core.id);
+  for (const site of [...r.members, core]) {
+    for (const tile of footprintCells(site.footprint)) {
+      const key = tile.x + "/" + tile.y;
+      requireFact(!cells.has(key), "FOOTPRINT_MISMATCH");
+      cells.set(key, site);
+    }
+  }
+  const routes = new Map<number, Route>(), lanes = new Map<string, string>();
+  const used = new Set<number>(), edges = new Set<string>(), ports = new Set<string>();
+  const edge = (from: number, to: number, resource: string) => from + "/" + portKey(to, resource);
+  const outlets = new Map(r.outlets.map(o => [o.sourceId, o]));
+  requireFact(outlets.size === r.outlets.length && outlets.size === p.sources.length, "OUTLET_MISMATCH");
+  for (const source of p.sources) {
+    const origin = r.members.find(m => m.id === ids.get(source.facilityId))!;
+    const o = outlets.get(origin.facilityId);
+    requireFact(o && o.resourceId === "item:" + source.item, "OUTLET_MISMATCH");
+    const fp = origin.footprint, contacts = new Map<Site, number>();
+    for (let x = fp.minX - 1; x <= fp.maxX + 1; x++) for (let y = fp.minY - 1; y <= fp.maxY + 1; y++) {
+      const inbound = inboundRotation({ x, y }, fp), next = cells.get(x + "/" + y);
+      if (inbound < 0 || !next) continue;
+      if (next === core || next.block === "junction" || next.block === "conveyor" && next.rotation !== inbound
+        || inputs.get(next.block)?.[o.resourceId]) contacts.set(next, (inbound + 2) & 3);
+    }
+    const sites = [...contacts.keys()];
+    sameMembers(o.contactIds, sites.map(s => s.facilityId), "OUTLET_MISMATCH");
+    if (sites.length > 1) {
+      const rotation = sites[0].rotation, [dx, dy] = steps[rotation];
+      // 本卡只允许两格宽的钻机，双出口须落在同一条连续、同向的传送带上。
+      requireFact(origin.block.endsWith("-drill") && sites.length === 2
+        && sites.every(s => s.block === "conveyor" && s.rotation === rotation)
+        && Math.abs(sites[0].x - sites[1].x) === Math.abs(dx)
+        && Math.abs(sites[0].y - sites[1].y) === Math.abs(dy), "AMBIGUOUS_OUTLET");
+    }
+    for (const [contact, incoming] of contacts) {
+      let from: Site = origin, to = contact, direction = incoming;
+      const seen = new Set<string>();
+      while (isTransport(to)) {
+        edges.add(edge(from.id, to.id, o.resourceId));
+        used.add(to.id);
+        if (to.block === "conveyor") {
+          requireFact(to.rotation !== ((direction + 2) & 3), "BELT_DIRECTION_MISMATCH");
+          direction = to.rotation;
+        }
+        const lane = to.id + "/" + (to.block === "junction" ? direction & 1 : 0);
+        const flow = direction + "/" + o.resourceId;
+        requireFact(!seen.has(lane) && (!lanes.has(lane) || lanes.get(lane) === flow), "MIXED_PATH");
+        seen.add(lane);
+        lanes.set(lane, flow);
+        const [dx, dy] = steps[direction];
+        const next = cells.get((to.x + dx) + "/" + (to.y + dy));
+        requireFact(next, "OPEN_OUTPUT_PATH");
+        from = to;
+        to = next;
+      }
+      edges.add(edge(from.id, to.id, o.resourceId));
+      requireFact(to.id === o.terminalBuildingId && to.facilityId === o.terminalId
+        && (to === core ? p.request.products.some(id => id === o.resourceId) : inputs.get(to.block)?.[o.resourceId])
+        && (!routes.has(origin.id) || routes.get(origin.id)!.inlet === from.id), "TERMINAL_MISMATCH");
+      routes.set(origin.id, { sourceId: o.sourceId, resourceId: o.resourceId, terminal: to, inlet: from.id });
+      ports.add(portKey(to.id, o.resourceId));
+    }
+  }
+  sameMembers([...edges], p.layout.links.map(l => edge(ids.get(l.fromFacilityId)!, ids.get(l.toFacilityId)!, l.resourceId)),
+    "OUTLET_LINK_MISMATCH");
+  for (const site of r.members) {
+    if (isTransport(site)) requireFact(used.has(site.id), "UNBOUND_ROUTE");
+    for (const resource of Object.keys(inputs.get(site.block) ?? {})) {
+      requireFact(ports.has(portKey(site.id, resource)), "MISSING_FEED");
+    }
+  }
+  return routes;
+}
+
 // 从确认布局逐跳追到各个煤耗终点。交叉器必须直穿，不能把另一轴的煤算给这条线。
 function verifyCoalFeeds({ plan: p, receipt }: Execution, report: Report) {
   const facilities = new Map(receipt.items.map(i => [i.facilityId, i]));
@@ -1089,7 +1266,8 @@ function verifyCoalFeeds({ plan: p, receipt }: Execution, report: Report) {
   requireFact(selected.every(b => fed.has(b.buildingId!)) && receipt.items.filter(b =>
     b.blockId === "graphite-press" || b.blockId === "silicon-smelter").every(b => incoming.has(b.facilityId)),
   "MISSING_COAL_FEED");
-  if (report.windowMode === "frame") sameMembers(report.coalFeeds!.map(f => f.drillId + "/" + f.destinationId),
+  // 旧版仅 frame 含明细，新版两种模式均须提供。meterIdentity 已按版本检查其存在性。
+  if (report.coalFeeds) sameMembers(report.coalFeeds.map(f => f.drillId + "/" + f.destinationId),
     [...expected], "COAL_FEED_MISMATCH");
 }
 
@@ -1207,6 +1385,24 @@ const frameWindow = commonWindow.extend({ startBoundary: nat, endBoundary: nat, 
   checks: z.record(z.unknown()) });
 const exactWindow = commonWindow.extend({ startGameTick: nat, endGameTick: nat });
 type Window = z.infer<typeof commonWindow>;
+type MeterWindow = z.infer<typeof frameWindow> | z.infer<typeof exactWindow>;
+const shippedSource = sourceWindow.extend({
+  sourceId: name, inletBuildingId: nat, terminalBuildingId: nat, bufferStart: nat, bufferEnd: nat, shipped: pos,
+});
+const transit = { shipped: pos, inTransitStart: nat, inTransitEnd: nat, delivered: pos };
+const terminalDelivery = z.object({
+  ...transit, terminalBuildingId: nat, terminalBlock: name, purpose: z.enum(["core", "factory", "generator"]),
+  resourceId: item, sourceCount: pos, stockStart: nat, stockEnd: nat, consumed: nat,
+  inlets: z.array(z.object({ ...transit, fromBuildingId: nat }).strict()).min(1).max(256),
+}).strict();
+const tracedFields = {
+  items: z.array(z.union([productWindow, productWindow.extend({ exactTargetRate: IndustrialTargetRateSchema,
+    minimumDeliveryItems: z.string().regex(/^[1-9][0-9]*$/) })])).max(4),
+  sourceRates: z.array(shippedSource).max(256), terminalDeliveries: z.array(terminalDelivery).min(1).max(256),
+};
+const tracedFrameWindow = frameWindow.extend(tracedFields);
+const tracedExactWindow = exactWindow.extend(tracedFields);
+type TracedWindow = z.infer<typeof tracedFrameWindow> | z.infer<typeof tracedExactWindow>;
 
 function checkReadings(r: Report, rows: z.infer<typeof reading>[], previous?: z.infer<typeof reading>[]) {
   sameMembers(rows.map(row => row.item), r.items, "PRODUCT_MISMATCH");
@@ -1215,6 +1411,66 @@ function checkReadings(r: Report, rows: z.infer<typeof reading>[], previous?: z.
     const before = previous?.find(v => v.item === row.item);
     if (before) requireFact(row.core >= before.core && row.core - before.core === row.coreItemCount - before.coreItemCount,
       "INVENTORY_MISMATCH");
+  }
+}
+
+// 施工账只认可 timeScale 为 1 的原版设施。按每台设备的原始周期分别向上取整。
+function nativeInbound(p: Plan, resource: string, horizon: number) {
+  let total = 0n;
+  for (const s of p.sources) if ("item:" + s.item === resource) {
+    const span = BigInt(horizon) * BigInt(Math.max(1, s.dominantItems)) * tickUnit;
+    const cycle = units(s.cycleTicks);
+    const pieces = ((span + cycle - 1n) / cycle) * BigInt(s.amountPerCycle);
+    total += pieces > 2147483647n ? 2147483647n : pieces;
+  }
+  return total;
+}
+
+const backlog = (v: z.infer<typeof reading>) => BigInt(v.producerBuffer) + BigInt(v.conveyor) + BigInt(v.junction);
+
+function verifyInventory(p: Plan, r: TracedReport, points: Boundary[]) {
+  const first = points[0], start = r.start && startStamp.parse(r.start).items;
+  const restart = first && "inventoryWindows" in first ? first.inventoryWindows : undefined;
+  const products = p.targets.map(t => t.resourceId);
+  sameMembers(r.inventoryWindows.map(row => row.resourceId), products, "INVENTORY_WINDOW_MISMATCH");
+  if (restart) sameMembers(restart.map(row => row.resourceId), products, "INVENTORY_WINDOW_MISMATCH");
+  for (const initial of r.inventoryWindows) {
+    const resource = initial.resourceId;
+    const find = (rows: z.infer<typeof reading>[]) => rows.find(v => "item:" + v.item === resource)!;
+    const current = restart?.find(row => row.resourceId === resource);
+    const records: z.infer<typeof inventoryRows> = current ? [initial, current] : [initial];
+    for (const row of records) {
+      const horizon = row === current ? 5400 : start ? 6624 : 6600;
+      requireFact(row.poolId === r.poolId && row.requiredTicks === horizon
+        && row.remaining === r.coreCapacity - row.inventory && row.inboundUpperBound < row.remaining
+        && row.inboundUpperBound === row.plannedUpperBound + row.existingUpperBound
+        && BigInt(row.nativeUpperBound) === nativeInbound(p, resource, horizon)
+        && row.plannedUpperBound >= row.nativeUpperBound && row.existingUpperBound >= row.initialBuffer,
+      "INVENTORY_WINDOW_MISMATCH");
+      const anchor = row === current ? first.items : start;
+      if (anchor) requireFact(row.inventory === find(anchor).core && BigInt(row.initialBuffer) === backlog(find(anchor)),
+        "INVENTORY_MISMATCH");
+      if ("coveredTicks" in row) {
+        const elapsed = row === current ? tick(first.rawGameTick) - tick(r.startRawGameTick) : 0n;
+        requireFact(r.outletPlanMatched && "coveredTicks" in initial && row.coveredTicks === initial.coveredTicks
+          && row.plannedEvidence === initial.plannedEvidence && row.existingEvidence === initial.existingEvidence
+          && BigInt(row.coveredTicks - horizon) * tickUnit >= elapsed
+          && row.existingUpperBound - row.initialBuffer === initial.existingUpperBound - initial.initialBuffer
+          && row.inboundUpperBound + row.inventory === initial.inboundUpperBound + initial.inventory,
+        "INBOUND_BOUND_INCONSISTENT");
+      } else requireFact(!r.outletPlanMatched && row.plannedUpperBound === row.nativeUpperBound
+        && row.existingUpperBound === row.initialBuffer, "INBOUND_BOUND_INCONSISTENT");
+    }
+    // exact 迟到或重采时从新 B0 另核 5400 tick。原起点只作守恒下界，不把过期额度续给新窗。
+    const active = current ?? initial;
+    let total = BigInt(initial.inventory) + BigInt(initial.initialBuffer);
+    for (const point of points) {
+      const v = find(point.items), now = BigInt(v.core) + backlog(v);
+      requireFact(v.core >= initial.inventory && now >= total
+        && now <= BigInt(active.inventory) + BigInt(active.initialBuffer) + BigInt(active.plannedUpperBound),
+      "INBOUND_BOUND_INCONSISTENT");
+      total = now;
+    }
   }
 }
 
@@ -1249,10 +1505,82 @@ function verifyRates(window: Window, ex: Execution, duration: number) {
   }
 }
 
-function deliveries(ex: Execution, r: Report, points: Boundary[], index: number) {
+type Shipment = z.infer<typeof shippedSource>;
+type Delivery = z.infer<typeof terminalDelivery>;
+const produced = (s: Shipment) => BigInt(s.shipped) + BigInt(s.bufferEnd) - BigInt(s.bufferStart);
+const deliveryKey = (d: Delivery) => portKey(d.terminalBuildingId, d.resourceId);
+
+function verifyInlets(d: Delivery, previous: Delivery | undefined, sources: Shipment[]) {
+  sameMembers(d.inlets.map(i => i.fromBuildingId), [...new Set(sources.map(s => s.inletBuildingId))], "INLET_MISMATCH");
+  for (const inlet of d.inlets) {
+    const before = previous?.inlets.find(i => i.fromBuildingId === inlet.fromBuildingId);
+    const sent = sources.filter(s => s.inletBuildingId === inlet.fromBuildingId)
+      .reduce((n, s) => n + BigInt(s.shipped), 0n);
+    requireFact((!previous || before?.inTransitEnd === inlet.inTransitStart) && BigInt(inlet.shipped) === sent
+      && sent + BigInt(inlet.inTransitStart) === BigInt(inlet.delivered) + BigInt(inlet.inTransitEnd), "INLET_MISMATCH");
+  }
+  for (const key of ["shipped", "inTransitStart", "inTransitEnd", "delivered"] as const) {
+    requireFact(d.inlets.reduce((n, i) => n + BigInt(i[key]), 0n) === BigInt(d[key]), "INLET_MISMATCH");
+  }
+}
+
+function verifyCoreDelivery(d: Delivery, sources: Shipment[], a: Boundary, b: Boundary, w: TracedWindow) {
+  const find = (v: Boundary) => v.items.find(row => "item:" + row.item === d.resourceId)!;
+  const first = find(a), last = find(b), product = w.items.find(row => row.item === first.item)!;
+  requireFact(d.purpose === "core" && d.consumed === 0 && d.stockStart === first.core && d.stockEnd === last.core
+    && d.delivered === product.inventoryNetDelta && d.sourceCount === product.producerCount
+    && BigInt(d.inTransitStart) === BigInt(first.conveyor) + BigInt(first.junction)
+    && BigInt(d.inTransitEnd) === BigInt(last.conveyor) + BigInt(last.junction)
+    && BigInt(first.producerBuffer) === sources.reduce((n, s) => n + BigInt(s.bufferStart), 0n)
+    && BigInt(last.producerBuffer) === sources.reduce((n, s) => n + BigInt(s.bufferEnd), 0n)
+    && BigInt(product.measuredOutput) === sources.reduce((n, s) => n + produced(s), 0n), "CORE_RECEIPT_MISMATCH");
+}
+
+function verifyShipments(p: Plan, r: TracedReport, routes: Map<number, Route>, points: Boundary[], windows: TracedWindow[]) {
+  const ports = new Map([...routes.values()].map(t => [portKey(t.terminal.id, t.resourceId), t.terminal]));
+  const targets = new Map(p.targets.map(t => [t.resourceId.slice(5), t.exactTargetRate]));
+  for (const [index, w] of windows.entries()) {
+    const a = points[index], b = points[index + 1], previous = windows[index - 1];
+    for (const row of w.items) {
+      // 原生 outletPlan 可只声明出料和库存。若附带定额，两字段须成对并贯穿全程。
+      const last = previous?.items.find(v => v.item === row.item);
+      const rate = targets.get(row.item)!;
+      requireFact(!last || ("exactTargetRate" in last) === ("exactTargetRate" in row), "TARGET_MISMATCH");
+      if ("exactTargetRate" in row) requireFact(r.outletPlanMatched && isDeepStrictEqual(rate, row.exactTargetRate)
+        && row.minimumDeliveryItems === minimumItems(rate, segmentDuration(a, b)), "TARGET_MISMATCH");
+    }
+    for (const s of w.sourceRates) {
+      const route = routes.get(s.buildingId)!;
+      const before = previous?.sourceRates.find(row => row.buildingId === s.buildingId);
+      const made = produced(s), batch = BigInt(s.amountPerCycle);
+      requireFact(s.sourceId === route.sourceId && s.inletBuildingId === route.inlet
+        && s.terminalBuildingId === route.terminal.id && (!previous || before?.bufferEnd === s.bufferStart)
+        && made > 0n && made % batch === 0n && made <= BigInt(w.updates) * batch, "SOURCE_SHIPMENT_MISMATCH");
+    }
+    sameMembers(w.terminalDeliveries.map(deliveryKey), [...ports.keys()], "TERMINAL_MISMATCH");
+    for (const d of w.terminalDeliveries) {
+      const terminal = ports.get(deliveryKey(d))!, before = previous?.terminalDeliveries.find(v => deliveryKey(v) === deliveryKey(d));
+      const sources = w.sourceRates.filter(s => s.terminalBuildingId === terminal.id && "item:" + s.item === d.resourceId);
+      requireFact(d.terminalBlock === terminal.block && d.sourceCount === sources.length
+        && (!previous || before?.stockEnd === d.stockStart && before.inTransitEnd === d.inTransitStart)
+        && BigInt(d.stockEnd) + BigInt(d.consumed) === BigInt(d.stockStart) + BigInt(d.delivered), "TERMINAL_MISMATCH");
+      verifyInlets(d, before, sources);
+      if (terminal.id === p.core.id) verifyCoreDelivery(d, sources, a, b, w);
+      else if (terminal.block === "combustion-generator") {
+        requireFact(d.purpose === "generator" && d.consumed <= w.updates, "FUEL_MISMATCH");
+      } else {
+        const factory = w.sourceRates.find(s => s.buildingId === terminal.id)!;
+        const cycles = produced(factory) / BigInt(factory.amountPerCycle);
+        requireFact(d.purpose === "factory" && BigInt(d.consumed) === cycles * BigInt(inputs.get(terminal.block)![d.resourceId]),
+          "CONSUMPTION_MISMATCH");
+      }
+    }
+  }
+}
+
+function deliveries(ex: Execution, r: Report, points: Boundary[], index: number, window: MeterWindow) {
   const a = points[index], b = points[index + 1];
   const span = segmentDuration(a, b);
-  const window = "segment" in b ? frameWindow.parse(r.windows[index]) : exactWindow.parse(r.windows[index]);
   const duration = "segment" in b ? Number(b.segment.durationExactTicks) : 1800;
   const delta = window.simulationDeltaTicks;
   requireFact(BigInt(window.updates) === BigInt(b.updateId) - BigInt(a.updateId), "UPDATE_COUNT_MISMATCH");

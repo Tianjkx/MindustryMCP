@@ -501,19 +501,22 @@ public final class IndustrialExecutionSelfCheck {
             for (var cost : b.block.requirements) core.items.remove(cost.item,
                 BlueprintPreflight.scaledAmount(cost.amount, Vars.state.rules.buildCostMultiplier));
         }
-        for (Building b : Team.sharded.data().buildings) if (b instanceof ConveyorBuild belt) belt.next = belt.front();
+        // 夹具直接落下整段建筑，等所有邻格就位再由原生逻辑刷新 next、nextc 和 aligned。
+        for (Building b : Team.sharded.data().buildings) if (b instanceof ConveyorBuild belt) belt.onProximityUpdate();
         Vars.state.tick += 1;
         bridge.updateSessionSnapshot();
     }
 
-    private static void advance(boolean frame) {
+    private static void advance(boolean frame, boolean lateWarmup) {
         // 只推进内存夹具。官方钻头、带与核心自己处理出货和计数，OBS 按真实回调顺序采样。
         Random jitter = new Random(4201L);
         double start = Vars.state.tick;
         // 浮动轨迹给四次过界各留完整一帧，边界由 OBS 自己选取，末帧不裁切。
-        while (Vars.state.tick - start < (frame ? 6624 : 6600)) {
+        while (Vars.state.tick - start < (frame ? 6624 : lateWarmup ? 6601 : 6600)) {
             long ns = Math.round(1e9 / 30) + jitter.nextInt(1_000_001) - 500_000;
-            frameSeconds = frame ? ns / 1e9f : 1f / 60f;
+            // 以一次真实的两 tick 更新跨过预热门槛，触发 exact 在新 B0 的剩余库存复核。
+            boolean cross = lateWarmup && Vars.state.tick - start == 1199;
+            frameSeconds = frame ? ns / 1e9f : (cross ? 2f : 1f) / 60f;
             float step = frameSeconds * 60f;
             Time.delta = Math.min(step, 3f);
             Time.time += Time.delta;
@@ -541,7 +544,10 @@ public final class IndustrialExecutionSelfCheck {
             Jval message = JsonUtil.parse(line);
             String method = message.getString("method");
             if (method.equals("fixture.finish")) finish();
-            if (method.equals("fixture.advance")) advance("frame".equals(message.get("params").getString("windowMode")));
+            if (method.equals("fixture.advance")) {
+                Jval params = message.get("params");
+                advance("frame".equals(params.getString("windowMode")), params.getBool("lateWarmup", false));
+            }
             if (method.equals("fixture.graphite")) {
                 reset();
                 for (int x = 2; x <= 3; x++) for (int y = 2; y <= 9; y++) {
