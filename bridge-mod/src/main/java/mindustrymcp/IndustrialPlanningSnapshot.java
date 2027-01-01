@@ -289,6 +289,16 @@ final class IndustrialPlanningSnapshot {
         // 指纹不含采样时间。证据引用在计算身份之后再附加，避免递归或每帧都失效。
         bind(json, ref, "rulesFingerprint", ruleFacts);
         bind(json, ref, "contentDataDigest", arr().add(blocks).add(recipes).add(fuel).add(power));
+        if (joint) {
+            // 未选矿簇和非目标物品也可能参与混矿竞争，不能只投影铜铅。
+            Jval items = obj();
+            for (Item item : Vars.content.items()) {
+                items.put(item.name, obj().put("id", (int)item.id).put("hardness", item.hardness)
+                    .put("lowPriority", item.lowPriority));
+            }
+            json.put("miningItems", items);
+            bind(json, ref, "contentDataDigest", items);
+        }
         bind(json, ref, "mapFingerprint", arr().add(coreFact).add(queue).add(siteRows).add(json.get("buildings"))
             .add(json.get("products")).add(json.get("scan")).add(params.has("seed") ? params.get("seed").get("resourceId") : Jval.NULL));
         if (mining != null) {
@@ -459,6 +469,11 @@ final class IndustrialPlanningSnapshot {
                 .put("reservedForLimit", reserved.counts().getOrDefault(block, 0))
                 .put("baseCost", costs).put("hasPower", block.hasPower).put("connectedPower", block.connectedPower)
                 .put("insulated", block.insulated).put("itemCapacity", block.itemCapacity);
+            if (joint && block instanceof Drill drill) {
+                Set<String> blocked = new TreeSet<>();
+                if (drill.blockedItems != null) for (Item item : drill.blockedItems) blocked.add(item.name);
+                row.put("tier", drill.tier).put("blockedItems", stringArray(List.copyOf(blocked)));
+            }
             if (block instanceof ItemBridge bridge) row.put("range", bridge.range);
             if (block instanceof Conveyor belt) row.put("speed", belt.speed);
             if (block instanceof Junction junction) row.put("speed", junction.speed).put("capacity", junction.capacity);

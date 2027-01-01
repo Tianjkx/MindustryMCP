@@ -47,7 +47,9 @@ const factsSchema = readonlyFields.extend({
   buildCostMultiplier: z.number().finite().nonnegative(),
   rules: z.object({ buildCostMultiplier: z.number().finite().nonnegative(), team: id, infiniteResources: z.literal(false) }).passthrough(),
   storage: z.object({ poolId: id, freeByProduct: z.record(nat) }),
-  blockFacts: z.array(z.object({ blockId: id, baseCost: z.record(nat), allowed: z.boolean() }).passthrough()),
+  miningItems: z.record(z.object({ id: nat, hardness: nat, lowPriority: z.boolean() }).strict()),
+  blockFacts: z.array(z.object({ blockId: id, baseCost: z.record(nat), allowed: z.boolean(),
+    size: nat.positive(), tier: nat.optional(), blockedItems: z.array(id).optional() }).passthrough()),
   transportProfiles: z.array(z.record(z.unknown())), reservations: z.array(z.record(z.unknown())), drillSiteCount: nat,
   scan: z.object({ status: z.literal("COMPLETE"), scanComplete: z.literal(true), truncated: z.literal(false),
     scannedCount: nat, clusters: z.array(z.object({ seed, scannedCount: nat.positive() }).strict()) }).strict(),
@@ -60,10 +62,12 @@ const manifest = z.object({
 }).strict();
 const page = z.object({
   freezeId: id, pageIndex: nat, offset: nat,
-  tiles: z.array(point.extend({ oreName: z.string().nullable(), unitOccupied: z.boolean() }).passthrough()),
+  tiles: z.array(point.extend({ oreName: z.string().nullable(), oreHardness: nat.nullable(),
+    staticObstacle: z.boolean(), unitOccupied: z.boolean() }).passthrough()),
   buildings: z.array(point.extend({ id: nat, team: id, block: id, neighborIds: z.array(nat) }).passthrough()),
   drillSites: z.array(point.extend({ drillBlockId: z.enum(["mechanical-drill", "pneumatic-drill"]), resourceId: id,
-    effectiveOreCount: nat.positive(), effectiveOreTiles: z.array(point).min(1).max(4) }).passthrough()), oreTiles: z.array(seed),
+    footprint: z.object({ minX: nat, minY: nat, maxX: nat, maxY: nat, size: nat, offset: z.literal(0) }).strict(),
+    hardness: nat, effectiveOreCount: nat.positive(), effectiveOreTiles: z.array(point).min(1).max(4) }).passthrough()), oreTiles: z.array(seed),
 }).strict();
 type Page = z.infer<typeof page>;
 type Ref = z.infer<typeof MiningFreezeRefSchema>;
@@ -131,6 +135,48 @@ function verifyClusters(f: z.infer<typeof factsSchema>, request: JointMiningRequ
   for (const p of ore) {
     const i = index(p.x, p.y);
     requireFact(expected.get(i) === p.resourceId && expected.delete(i), "矿格重复或越界");
+  }
+}
+
+// 对齐官方 160.9 Drill.canMine 和 countOre。全图每个钻位都独立取足迹，不能按请求种子过滤。
+function verifyDrillSites(f: z.infer<typeof factsSchema>, tiles: Page["tiles"], sites: Page["drillSites"]) {
+  const b = f.bounds;
+  const items = new Map(Object.entries(f.miningItems));
+  const blocks = new Map(f.blockFacts.map(block => [block.blockId, block]));
+  requireFact(blocks.size === f.blockFacts.length && items.size > 0
+    && new Set([...items.values()].map(item => item.id)).size === items.size, "重复方块或物品编号");
+  for (const site of sites) {
+    const drill = blocks.get(site.drillBlockId);
+    const { x, y } = site;
+    requireFact(drill?.size === 2 && drill.tier !== undefined && drill.blockedItems
+      && equal(site.footprint, { minX: x, minY: y, maxX: x + 1, maxY: y + 1, size: 2, offset: 0 }),
+    "钻位足迹或可采依据不符");
+    const groups = new Map<string, { x: number; y: number }[]>();
+    for (let tx = x; tx <= x + 1; tx++) {
+      for (let ty = y; ty <= y + 1; ty++) {
+        const tile = tiles[(tx - b.x) * b.height + ty - b.y];
+        requireFact(tile?.x === tx && tile.y === ty && !tile.staticObstacle && tile.building === null,
+          "钻位足迹越界或冲突");
+        const name = tile.oreName;
+        if (name === null) {
+          requireFact(tile.oreHardness === null, "空矿格硬度不符");
+          continue;
+        }
+        const item = items.get(name);
+        requireFact(item && item.hardness === tile.oreHardness, "矿格物品或硬度不符");
+        if (item.hardness > drill.tier || drill.blockedItems.includes(name)) continue;
+        const cells = groups.get(name) ?? [];
+        cells.push({ x: tx, y: ty });
+        groups.set(name, cells);
+      }
+    }
+    // 原生排序后取末项，普通优先，其次按格数和物品编号取大者。
+    const winner = [...groups.keys()].sort((a, b) =>
+      Number(items.get(b)!.lowPriority) - Number(items.get(a)!.lowPriority)
+      || groups.get(a)!.length - groups.get(b)!.length || items.get(a)!.id - items.get(b)!.id).at(-1);
+    requireFact(winner && site.resourceId === "item:" + winner && site.hardness === items.get(winner)!.hardness
+      && site.effectiveOreCount === groups.get(winner)!.length && equal(site.effectiveOreTiles, groups.get(winner)),
+    "钻位主矿或有效格不符");
   }
 }
 
@@ -202,16 +248,7 @@ export async function freezeJointMiningSnapshot(bridge: Transport, input: JointM
     && new Set(buildings.map(s => s.id)).size === buildings.length
     && buildings.reduce((n, s) => n + s.neighborIds.length + (Array.isArray(s.incoming) ? s.incoming.length : 0), 0) <= limits.links,
   "分页总数或实体不符");
-  for (const site of drillSites) {
-    const cells = new Set<number>();
-    for (const { x, y } of site.effectiveOreTiles) {
-      const i = (x - b.x) * b.height + y - b.y;
-      requireFact(x >= site.x && x <= site.x + 1 && y >= site.y && y <= site.y + 1
-        && tiles[i]?.x === x && tiles[i].y === y && "item:" + tiles[i].oreName === site.resourceId, "钻位矿格不符");
-      cells.add(i);
-    }
-    requireFact(cells.size === site.effectiveOreCount && cells.size === site.effectiveOreTiles.length, "钻位矿格重复或缺失");
-  }
+  verifyDrillSites(f, tiles, drillSites);
   const c = f.core;
   requireFact(c.x === request.core.x && c.y === request.core.y && c.team === f.rules.team && c.poolMembers.includes(c.id)
     && buildings.some(s => s.id === c.id && s.core === true && s.team === c.team && s.x === c.x && s.y === c.y)

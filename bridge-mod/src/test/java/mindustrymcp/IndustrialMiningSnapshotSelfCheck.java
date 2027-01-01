@@ -49,7 +49,13 @@ public final class IndustrialMiningSnapshotSelfCheck {
         for (int x = 56; x < 71; x++) {
             for (int y = 20; y < 30; y++) Vars.world.tile(x, y).setOverlayQuiet(Blocks.oreCopper);
         }
-        boolean jointWire = args.length == 1 && args[0].equals("--joint-wire");
+        boolean mixed = args.length == 1 && args[0].equals("--joint-mixed-wire");
+        if (mixed) {
+            for (int x = 178; x <= 183; x++) {
+                for (int y = 19; y <= 26; y++) Vars.world.tile(x, y).setOverlayQuiet(y < 25 ? Blocks.oreCopper : Blocks.oreLead);
+            }
+        }
+        boolean jointWire = mixed || args.length == 1 && args[0].equals("--joint-wire");
         if (jointWire) Vars.state.updateId = 9007199254740993L;
         if (!wireMode) {
             Jval wire = jointWire();

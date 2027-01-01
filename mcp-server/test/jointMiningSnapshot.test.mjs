@@ -52,6 +52,52 @@ function transport(w) {
 }
 
 // 只消费离线自检导出的真实回包，不发现或连接游戏。
+function reseal(w, raw) {
+  const hash = (kind, text) => createHash("sha256").update("joint-mining-" + kind + "-v3\n" + text).digest("hex");
+  const h = w.frozen.result, m = JSON.parse(h.manifest), d = m.pages[2];
+  w.pages[2].result.payload = raw;
+  m.pageBytes += Buffer.byteLength(raw) - d.bytes;
+  d.bytes = Buffer.byteLength(raw);
+  d.digest = hash("page", raw);
+  h.manifest = JSON.stringify(m);
+  h.freezeRef.globalDigest = hash("manifest", h.manifest);
+  for (const p of w.pages) p.result.freezeRef = h.freezeRef;
+}
+
+if (process.env.JOINT_MINING_MIXED_WIRE) {
+  const mixed = JSON.parse(readFileSync(process.env.JOINT_MINING_MIXED_WIRE, "utf8"));
+  const read = w => freezeJointMiningSnapshot(transport(w), request);
+  for (const kind of ["mechanical-drill", "pneumatic-drill"]) {
+    const siteAt = (rows, x, y) => rows.find(s => s.drillBlockId === kind && s.x === x && s.y === y);
+    test(kind + " 原生混矿、完整铅矿和未选铜矿均有效", async () => {
+      const s = await read(mixed);
+      assert.deepEqual(s.scan.clusters.map(c => c.scannedCount), [36, 12]);
+      assert.equal(siteAt(s.drillSites, 182, 25).effectiveOreCount, 4);
+      assert.equal(siteAt(s.drillSites, 182, 24).resourceId, "item:lead");
+      assert.equal(siteAt(s.drillSites, 63, 23).resourceId, "item:copper");
+      assert.ok(!s.scan.oreTiles.some(p => p.x === 63));
+    });
+    for (const y of [25, 24]) {
+      test(kind + (y === 25 ? " 拒绝删格同步减数" : " 拒绝平局换矿并替换有效格"), async () => {
+        const w = structuredClone(mixed);
+        const page = JSON.parse(w.pages[2].result.payload);
+        const site = siteAt(page.drillSites, 182, y);
+        assert.equal(site.resourceId, "item:lead");
+        assert.equal(site.effectiveOreCount, y === 25 ? 4 : 2);
+        if (y === 25) {
+          site.effectiveOreTiles.pop();
+          site.effectiveOreCount--;
+        } else {
+          site.resourceId = "item:copper";
+          for (const p of site.effectiveOreTiles) p.y = 24;
+        }
+        reseal(w, JSON.stringify(page));
+        await assert.rejects(read(w), /钻位主矿或有效格不符/);
+      });
+    }
+  }
+}
+
 if (process.env.JOINT_MINING_WIRE) {
   const wire = JSON.parse(readFileSync(process.env.JOINT_MINING_WIRE, "utf8"));
   const read = w => freezeJointMiningSnapshot(transport(w), request);
@@ -83,20 +129,12 @@ if (process.env.JOINT_MINING_WIRE) {
     }
   });
   test("重签摘要也不能漏格、漏矿或重复键", async () => {
-    const hash = (kind, raw) => createHash("sha256").update("joint-mining-" + kind + "-v3\n" + raw).digest("hex");
     for (const change of [s => s.replace('"oreTiles":[', '"oreTiles":[],"oreTiles":['),
       s => s.replace('"x":128', '"x":129'), s => s.replace('"resourceId":"item:lead"', '"resourceId":"item:coal"')]) {
-      const w = structuredClone(wire), h = w.frozen.result, m = JSON.parse(h.manifest), page = w.pages[2].result;
+      const w = structuredClone(wire), page = w.pages[2].result;
       const raw = change(page.payload);
       assert.notEqual(raw, page.payload);
-      page.payload = raw;
-      const d = m.pages[2];
-      m.pageBytes += Buffer.byteLength(raw) - d.bytes;
-      d.bytes = Buffer.byteLength(raw);
-      d.digest = hash("page", raw);
-      h.manifest = JSON.stringify(m);
-      h.freezeRef.globalDigest = hash("manifest", h.manifest);
-      for (const p of w.pages) p.result.freezeRef = h.freezeRef;
+      reseal(w, raw);
       await assert.rejects(read(w));
     }
   });
