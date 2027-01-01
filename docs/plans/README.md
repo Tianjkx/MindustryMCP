@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 69
+ACTIVE: 4 · WAITING_GATE2: 0 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 69
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -71,7 +71,7 @@ ACTIVE: 3 · WAITING_GATE2: 0 · BLOCKED_DEP: 2 · BLOCKED_BY_WRI: 0 · READY: 1
 | CMP | CMP-06-01 | 原料整矿目标、矿簇归属与独立排名 | DONE |  |
 | CMP | CMP-06-02 | 梳状选位、多接触出矿与独立增线 | ACTIVE | t3/cmp-06-02-mining-expansion |
 | CMP | CMP-08-01 | MCP 多目标生产需求联算 | DONE |  |
-| CMP | CMP-08-02 | MCP 满载配平与目标用量对照 | READY |  |
+| CMP | CMP-08-02 | MCP 满载配平与目标用量对照 | ACTIVE | t3/cmp-08-02-production-balance |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | DONE |  |

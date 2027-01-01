@@ -1290,7 +1290,7 @@
         {
           "cardId": "CMP-08-02",
           "title": "MCP 满载配平与目标用量对照",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/mcp-production-balance.md",
           "dependsOn": [
             "CMP-08-01"
@@ -1317,8 +1317,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-08-02 MCP 满载配平与目标用量对照",
+            "worktree": "t3-cmp-08-02-production-7570377f4c6a1e3c",
+            "branch": "t3/cmp-08-02-production-balance"
+          },
+          "startedAt": "2027-01-01T04:30:11.984925Z",
           "evidence": null,
           "blocker": null
         }
