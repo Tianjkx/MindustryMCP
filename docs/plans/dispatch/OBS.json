@@ -520,6 +520,85 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "OBS-05",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/l2-industrial-observation-plan.md",
+      "reviewDoc": null,
+      "goal": "观测事实契约和游戏内显示",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-05-01",
+          "title": "观测事实、证据等级与跨端样例",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-industrial-observation-plan.md",
+          "dependsOn": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "schemas/industrial-observation-v1.schema.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/standards/industrial-observation.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/industrial-observation-v1.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-industrial-observation.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-05-02",
+          "title": "游戏内折叠面板、地图定位与本地录制控制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-industrial-observation-plan.md",
+          "dependsOn": [
+            "BRG-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialObservationHud.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialObservationOverlay.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialObservationHudSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

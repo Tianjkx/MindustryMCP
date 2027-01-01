@@ -795,6 +795,99 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BRG-08",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/l2-industrial-observation-plan.md",
+      "reviewDoc": null,
+      "goal": "工业观测、计量采集和有界记录",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-08-01",
+          "title": "单一 Bridge 采集仲裁、日常摘要与正式事实发布",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-industrial-observation-plan.md",
+          "dependsOn": [
+            "OBS-05-01",
+            "BEN-08-03",
+            "OBS-04-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialLineMeter.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialObservation.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialObservationTracker.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ObservationFlowEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialObservationSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-08-02",
+          "title": "有界深度记录与正式结果包导出",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-industrial-observation-plan.md",
+          "dependsOn": [
+            "BRG-08-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialReplayWriter.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialRecording.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialRecordingSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

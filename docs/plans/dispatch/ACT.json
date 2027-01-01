@@ -574,6 +574,68 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "ACT-05",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/l2-industrial-observation-plan.md",
+      "reviewDoc": null,
+      "goal": "本人计划诊断与建议",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-05-01",
+          "title": "本人方案只读诊断与重新规划建议",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-industrial-observation-plan.md",
+          "dependsOn": [
+            "BRG-08-01",
+            "ACT-04-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/miningPlanService.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningExecution.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningObservation.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningObservation.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/miningPlanMcp.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "docs/reference/mcp-tools.md",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

@@ -1515,6 +1515,106 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BEN-09",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/l2-industrial-observation-plan.md",
+      "reviewDoc": null,
+      "goal": "本地回放与跨端实机验收",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-09-01",
+          "title": "工业实验室本地回放、定位与同条件比较",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-industrial-observation-plan.md",
+          "dependsOn": [
+            "OBS-05-01",
+            "BEN-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/web/src/main.jsx",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/replay.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/panels/replay.jsx",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/src/replay.css",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/replay.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/replay-browser.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/web/README.md",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-09-02",
+          "title": "完整版玩法、显示和回放联合验收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-industrial-observation-plan.md",
+          "dependsOn": [
+            "BEN-08-04",
+            "OBS-05-02",
+            "ACT-05-01",
+            "BEN-09-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-observation-release.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/tasks/industrial-observation.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/reference/industrial-observation-acceptance.md",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/web/test/observation-release.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

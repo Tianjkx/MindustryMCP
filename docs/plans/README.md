@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 8 · WAITING_GATE2: 0 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 72
+ACTIVE: 8 · WAITING_GATE2: 7 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 72
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -34,6 +34,7 @@ ACTIVE: 8 · WAITING_GATE2: 0 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 1
 | ACT | ACT-03-02 | 确认方案、分段施工与重试对账 | ACTIVE | t3/act-03-02-industrial-execution |
 | ACT | ACT-04-01 | 多片方案重建、榜单确认与分段施工对账 | BLOCKED_DEP |  |
 | ACT | ACT-04-02 | 公开三入口、四榜选择与游玩引导 | BLOCKED_DEP |  |
+| ACT | ACT-05-01 | 本人方案只读诊断与重新规划建议 | WAITING_GATE2 | 未过门 2 |
 | BEN | BEN-01-01 | toolProfile 硬隔离（atomic/computed/macro）与 godMode 审计 | DONE |  |
 | BEN | BEN-01-02 | memoryStore.ts、任务检查点与新会话实况校准 | DONE |  |
 | BEN | BEN-01-03 | projectStateMachine.ts 与 7 类工程客观验收 | DONE |  |
@@ -53,6 +54,8 @@ ACTIVE: 8 · WAITING_GATE2: 0 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 1
 | BEN | BEN-08-02 | 同案三次对照、独立精确复算 | ACTIVE | t3/ben-08-02-mining-comparison |
 | BEN | BEN-08-03 | 桥专用逐帧采样器、内部采样入口 | BLOCKED_DEP |  |
 | BEN | BEN-08-04 | 完整版五片四榜实建与铜铅联产回归 | BLOCKED_DEP |  |
+| BEN | BEN-09-01 | 工业实验室本地回放、定位与同条件比较 | WAITING_GATE2 | 未过门 2 |
+| BEN | BEN-09-02 | 完整版玩法、显示和回放联合验收 | WAITING_GATE2 | 未过门 2 |
 | BRG | BRG-01-01 | Bridge 统一响应信封（worldSessionId/tick/sectorId/timestamp） | DONE |  |
 | BRG | BRG-01-02 | 切图/读档/重开后自动失效旧会话异步任务与队列追踪 | DONE |  |
 | BRG | BRG-01-03 | bridgeClient.ts 透传会话信封、超时错误规范与单测 | DONE |  |
@@ -62,6 +65,8 @@ ACTIVE: 8 · WAITING_GATE2: 0 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 1
 | BRG | BRG-05-01 | 远矿冻结采样与整组原生预检 | DONE |  |
 | BRG | BRG-06-01 | 铜铅同帧冻结、桥与物理边预检 | ACTIVE | t3/brg-06-01-joint-snapshot |
 | BRG | BRG-07-01 | 同料五片联合冻结、矿格归属与预检 | BLOCKED_DEP |  |
+| BRG | BRG-08-01 | 单一 Bridge 采集仲裁、日常摘要与正式事实发布 | WAITING_GATE2 | 未过门 2 |
+| BRG | BRG-08-02 | 有界深度记录与正式结果包导出 | WAITING_GATE2 | 未过门 2 |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
 | CAM | CAM-01-02 | 针对已证实根因合法修复或告警隔离（禁篡改波次计数） | DONE |  |
 | CAM | CAM-01-03 | 战役与回档全场景回归测试套件 | DONE |  |
@@ -111,6 +116,8 @@ ACTIVE: 8 · WAITING_GATE2: 0 · BLOCKED_DEP: 8 · BLOCKED_BY_WRI: 0 · READY: 1
 | OBS | OBS-03-01 | 出矿终点逐实体核验与满仓边界 | DONE |  |
 | OBS | OBS-04-01 | 桥内在途只读探针 | ACTIVE | t3/obs-04-01-bridge-transit |
 | OBS | OBS-04-02 | 多片矿源、桥内守恒和实际入核计量 | BLOCKED_DEP |  |
+| OBS | OBS-05-01 | 观测事实、证据等级与跨端样例 | WAITING_GATE2 | 未过门 2 |
+| OBS | OBS-05-02 | 游戏内折叠面板、地图定位与本地录制控制 | WAITING_GATE2 | 未过门 2 |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |
 | PWR | PWR-01-02 | mcp-server 注册 inspect_power_network 与局部断电验证 | DONE |  |
 | PWR | PWR-02-01 | 供电拓扑、满载余量与功率单位 | DONE |  |
