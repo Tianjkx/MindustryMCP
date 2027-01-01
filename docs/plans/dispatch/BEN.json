@@ -3764,7 +3764,7 @@
         {
           "cardId": "BEN-26-01",
           "title": "四线候选分析与物流诊断面板 A",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/industrial-lab-visual-analysis.md",
           "dependsOn": [
             "BEN-05-02",
@@ -3822,8 +3822,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-BEN-26-01 四线候选分析与物流诊断面板 A",
+            "worktree": "t3-ben-26-01-lab-analys-8bd35d2668276879",
+            "branch": "t3/ben-26-01-lab-analysis"
+          },
+          "startedAt": "2027-01-01T14:01:46.068963Z",
           "evidence": null,
           "blocker": null
         }
