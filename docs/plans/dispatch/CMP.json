@@ -1475,7 +1475,7 @@
         {
           "cardId": "CMP-07-01",
           "title": "四倾向统一评分与跨片有效覆盖",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "CMP-06-01"
@@ -1492,13 +1492,71 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "任务-CMP-07-01 四倾向统一评分与跨片有效覆盖",
-            "worktree": "t3-cmp-07-01-mining-ran-93cbdd9c76192a96",
-            "branch": "t3/cmp-07-01-mining-ranking"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "96471557c721e4d0764a66c811243aba51d37d8c",
+            "commits": [
+              "91309c5d1ad1c90b42f09c883e455ddb344f9550"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "ref": "合入提交独立副本，使用既有本地依赖",
+                "command": "npm --prefix mcp-server run typecheck"
+              },
+              {
+                "exitCode": 0,
+                "ref": "Node 24.21.0",
+                "command": "npm --prefix mcp-server run build"
+              },
+              {
+                "exitCode": 0,
+                "ref": "281/281，无跳过",
+                "command": "npm --prefix mcp-server test"
+              },
+              {
+                "exitCode": 0,
+                "ref": "16/16，评分、尺度、未知、同分、跨片分摊、共钻去重及五片完整性",
+                "command": "node --test mcp-server/test/miningRankingProfiles.test.mjs"
+              },
+              {
+                "exitCode": 0,
+                "ref": "4/4，无跳过",
+                "command": "node --test planning-core/test/rateSpec.test.mjs"
+              },
+              {
+                "exitCode": 0,
+                "ref": "三案借用同一历史冻结，预算 200 铜、占地上限 500 格。5 档目标、4 档保留比例、满供假设与未知两种情形共 40 组均与提测结果一致。未知时四榜不推荐。仅放行评分与跨片计数，未新开游戏，不认定布局质量、实测运量或施工。",
+                "command": "rankMiningProfiles 历史 21 格铜矿三案离线复算及项目所有者本人门 3 放行"
+              },
+              {
+                "exitCode": 0,
+                "ref": "合入后复验",
+                "command": "python -B tools/data/doc_sync_common.py --selftest"
+              },
+              {
+                "exitCode": 0,
+                "ref": "另跑 --check 通过",
+                "command": "python -B tools/data/gen_agent_model_policy.py --selftest --check"
+              },
+              {
+                "exitCode": 0,
+                "ref": "合入后复验",
+                "command": "python -B tools/data/task_dispatch.py --selftest"
+              },
+              {
+                "exitCode": 0,
+                "ref": "合入后复验",
+                "command": "python -B tools/data/task_dispatch.py --check --ready --conflicts"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
+              "docs/plans/l2-multi-cluster-mcp-gate2.md",
+              "docs/standards/l2-planning-ranking-profiles.md"
+            ]
           },
-          "startedAt": "2027-01-01T08:15:26.677665Z",
-          "evidence": null,
           "blocker": null
         }
       ]
