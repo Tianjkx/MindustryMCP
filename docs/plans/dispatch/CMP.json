@@ -1268,6 +1268,61 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-08B",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/mcp-production-balance.md",
+      "reviewDoc": "docs/plans/mcp-production-balance-gate2.md",
+      "goal": "满载配平与资源紧张时的目标用量对照",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "616a20023dbcc6e5cefe76116e608fe106478890:docs/plans/mcp-production-balance-gate2.md#cmp-08b",
+        "approvedPlanBlob": "3bac8bd2ad8ecba68525485247853ca5a49b1818",
+        "approvals": [
+          {
+            "cardId": "CMP-08-02",
+            "writeSetDigest": "d7cea75d796d7d148ff2c9c247b6b8eba8e1d326983a056041a6997e1c572f20"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "CMP-08-02",
+          "title": "MCP 满载配平与目标用量对照",
+          "state": "OPEN",
+          "from": "docs/plans/draft/mcp-production-balance.md",
+          "dependsOn": [
+            "CMP-08-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/cmp/productionDemand.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/productionDemandMcp.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "docs/reference/mcp-tools.md",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
