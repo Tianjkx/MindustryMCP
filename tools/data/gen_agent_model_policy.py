@@ -20,7 +20,10 @@ from typing import List, Optional
 try:
     from devkit.core.io import atomic_write_text_lf, load_json_object
     from devkit.models.policy import (
+        CATEGORY_KEYS,
+        PROVIDER_KEYS,
         REQUIRED_CATEGORY_IDS,
+        TOP_KEYS,
         VALID_POOL_SCOPES,
         render_policy_markdown,
         validate_policy,
@@ -36,6 +39,7 @@ REPO_ROOT = TOOLS_DATA_DIR.parent.parent
 
 DEFAULT_POLICY_PATH = Path("schemas/docs/agent-model-policy.example.json")
 DEFAULT_OUTPUT_DOC = Path("docs/indexes/agent-model-policy.md")
+BROADCAST_KEYS = ("authorityDoc", "callbackConfigPath", "notifyTarget")
 
 __all__ = [
     "TOOLS_DATA_DIR",
@@ -44,6 +48,10 @@ __all__ = [
     "DEFAULT_OUTPUT_DOC",
     "REQUIRED_CATEGORY_IDS",
     "VALID_POOL_SCOPES",
+    "TOP_KEYS",
+    "PROVIDER_KEYS",
+    "CATEGORY_KEYS",
+    "BROADCAST_KEYS",
     "validate_policy",
     "render_policy_markdown",
     "run_selftest",
