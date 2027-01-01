@@ -20,4 +20,12 @@
 
 项目所有者授权在原 11 项之外仅增加 `industrial-lab/test/build.test.mjs`（Existing/update），合计 12 项。原测试排除整厂求解器和评价器，与 J01 要求冲突。改为校验这两项的源文件和构建产物摘要、依赖关系及缺件拒绝，保留矿区目标模块排除、矿区快照缺件拒绝和其余安全检查。原计划版本、J01～J10 验收条件及其他授权边界不变。原会话在原任务分支继续离线验证和本地提交。
 
-<!-- Gate2: BEN-25-01 781dc01274ae499a2125400f27d412fe299b8cc4 7869948275dda7d9583d92e6f8d79705d80b00fdeb13e3ab49d4a2414d9061a5 -->
+#### BQ-107 四线建前同案核验补签（2027-01-01）
+
+[补充设计](draft/industrial-lab-joint-compat.md)经同一独立评审方第二轮通过，补充稿 Git blob 为 `cbf7b25e462fbd8b865bf5e36addfad1d244918e`，原文 SHA-256 为 `35a288ae1accab260449039a147d86308e6aa1592e6e43667911dc0d4cd7ea6a`。项目所有者明确签核 BQ-107 门 2 A。主控仅在本地提交补充稿、本决议、BEN 分片和必要的生成看板变更。保留原计划与 J01 补签，沿用已领取的 BEN-25-01 与原工作树。
+
+- 原分支从 `09eb1901d3ec309c99baa1196f960d65caaaeb94` 续做独立增量。严格限补充设计第 2 节六个既有文件。原卡内仅可改 `industrial-lab/src/build.mjs`、`industrial-lab/src/joint.mjs`、`industrial-lab/test/joint.test.mjs`、`industrial-lab/test/build.test.mjs`、`industrial-lab/README.md`。唯一新增写权为 `mcp-server/src/planning/industrialExecution.ts`，限新增内部只读核验导出并复用已有校验和组票逻辑。禁止改变正式求解、动作行为和公共协议。全卡累计 9 改 4 新，原 12 项保留原模式。原批修复次数不重置。
+- 原 C 版 J09 已获本人离线确认，保留原构建、批次、子批和证据。仅在 K01～K06 全部通过且项目所有者用 D 本人完成离线复核后，方可以 D/v2 替代 J10 的 C 建前输入。在此之前 J10 保持待验。原 C 的 J01～J09 不变，D 单独回归，不得互借成绩。
+- 复用现有依赖，在独占副本隔离测试，按 K01～K06 验证同案、拒绝错案、旧版兼容、隐私及禁路，原分支本地提交并提测。不安装依赖、不启动或连接游戏、不施工、不合入、不推送。保留 J10 的全部实机要求，包括同案建造、实物绑定、持续运行、逐窗入库和本人门 3 放行。现场另批。回退时停用 v2，保留 D 和失败证据。
+
+<!-- Gate2: BEN-25-01 781dc01274ae499a2125400f27d412fe299b8cc4 70a65388b89b4e0d8da204ae5b2d64415f694cfe33ca2b44daf4957966d28c16 -->
