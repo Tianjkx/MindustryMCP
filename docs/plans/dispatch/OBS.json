@@ -546,7 +546,7 @@
         {
           "cardId": "OBS-05-01",
           "title": "观测事实、证据等级与跨端样例",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-industrial-observation-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -571,8 +571,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-OBS-05-01 观测事实、证据等级与跨端样例",
+            "worktree": "t3-obs-05-01-observatio-b57d49926add6334",
+            "branch": "t3/obs-05-01-observation-contract"
+          },
+          "startedAt": "2027-01-01T08:24:44.119429Z",
           "evidence": null,
           "blocker": null
         },
