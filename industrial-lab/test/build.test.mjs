@@ -7,7 +7,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { openBuild, probe, readJson, repo } from "../src/build.mjs";
+import { openBuild, probe, readJson, repo, sha } from "../src/build.mjs";
 
 const temp = mkdtempSync(join(tmpdir(), "lab-build-"));
 const home = join(temp, "数据 A");
@@ -120,6 +120,26 @@ function shadow(tag) {
   cpSync(a.root, image, { recursive: true });
   return { root, image };
 }
+
+test("矿区快照随 Bridge 客户端隔离编译并冻结，缺少该模块时禁止回退", () => {
+  const { sources, files, graph } = a.manifest;
+  const source = "src/planning/miningSnapshot.ts";
+  const module = "mcp-server/dist/planning/miningSnapshot.js";
+  assert.equal(sources[source], sha(readFileSync(join(repo, "mcp-server", source))));
+  assert.equal(files[module], sha(readFileSync(join(a.root, module))));
+  assert.ok(graph.includes("mcp-server/dist/planning/bridgePlanningClient.js -> " + module));
+  assert.equal(existsSync(join(a.root, "mcp-server", source)), false);
+  for (const name of ["miningObjectives", "industrialEvaluator", "industrialSolver"]) {
+    assert.equal(sources["src/planning/" + name + ".ts"], undefined);
+    assert.equal(files["mcp-server/dist/planning/" + name + ".js"], undefined);
+  }
+
+  const { root, image } = shadow("missing-mining-snapshot");
+  rmSync(join(image, module));
+  const error = command(["verify", "--suite", "smoke", "--build", a.id], 2, root);
+  assert.ok(error.message.includes(module), error.message);
+  assert.equal(existsSync(join(root, "batches")), false);
+});
 
 test("独立副本缺模块、依赖变质、样本变版或构建清单损坏时拒绝加载，禁止回退", () => {
   for (const [i, file] of ["mcp-server/dist/planning/industrialPower.js", "mcp-server/node_modules/zod/index.js",

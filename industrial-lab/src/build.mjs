@@ -143,7 +143,7 @@ function copy(source, destination) {
 const core = "@mindustrymcp/planning-core";
 const tools = ["typescript", "@types/node", "undici-types"];
 const sourceNames = ["bridgeClient", "cmp/productionDemand",
-  ...[...Object.keys(entries), "contracts", "industrialContracts", "miningEvaluator",
+  ...[...Object.keys(entries), "contracts", "industrialContracts", "miningEvaluator", "miningSnapshot",
     "logisticsCandidates"].map(name => "planning/" + name)];
 
 function dependencyRoots(deps, lock) {
