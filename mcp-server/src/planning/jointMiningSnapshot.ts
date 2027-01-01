@@ -9,12 +9,17 @@ const id = z.string().min(1).max(128).refine(s => s === s.trim());
 const point = z.object({ x: nat, y: nat }).strict();
 const resource = z.enum(["item:copper", "item:lead"]);
 const seed = point.extend({ resourceId: resource });
+const clusterId = nat.max(4);
+const claim = point.extend({ clusterId });
 const rectangle = point.extend({ width: nat.positive(), height: nat.positive() });
 export const JointMiningRequestSchema = z.object({
-  bounds: rectangle, core: point, products: z.array(resource).min(1).max(2), seeds: z.array(seed).min(1).max(2),
-}).strict().refine(({ bounds: b, core, products, seeds }) =>
-  b.width * b.height <= limits.tiles && products.length === seeds.length
-  && products.every((p, i) => p === seeds[i].resourceId && (!i || p > products[i - 1]))
+  bounds: rectangle, core: point, products: z.array(resource).min(1).max(2), seeds: z.array(seed).min(1).max(5),
+  mode: z.literal("multi_cluster_v1").optional(),
+}).strict().refine(({ bounds: b, core, products, seeds, mode }) =>
+  b.width * b.height <= limits.tiles && (mode
+    ? products.length === 1 && seeds.every(s => s.resourceId === products[0])
+      && new Set(seeds.map(s => s.x + "/" + s.y)).size === seeds.length
+    : products.length === seeds.length && products.every((p, i) => p === seeds[i].resourceId && (!i || p > products[i - 1])))
   && [core, ...seeds].every(p => p.x >= b.x && p.y >= b.y && p.x < b.x + b.width && p.y < b.y + b.height));
 export type JointMiningRequest = z.infer<typeof JointMiningRequestSchema>;
 
@@ -52,7 +57,8 @@ const factsSchema = readonlyFields.extend({
     size: nat.positive(), tier: nat.optional(), blockedItems: z.array(id).optional() }).passthrough()),
   transportProfiles: z.array(z.record(z.unknown())), reservations: z.array(z.record(z.unknown())), drillSiteCount: nat,
   scan: z.object({ status: z.literal("COMPLETE"), scanComplete: z.literal(true), truncated: z.literal(false),
-    scannedCount: nat, clusters: z.array(z.object({ seed, scannedCount: nat.positive() }).strict()) }).strict(),
+    minimumBounds: rectangle.optional(), previewReasons: z.array(id).optional(),
+    scannedCount: nat, clusters: z.array(z.object({ seed, clusterId: clusterId.optional(), scannedCount: nat.positive() }).strict()).min(1).max(5) }).strict(),
 }).passthrough();
 const manifest = z.object({
   schemaVersion: z.literal(3), freezeId: id, frame, request: JointMiningRequestSchema, facts: factsSchema,
@@ -67,7 +73,7 @@ const page = z.object({
   buildings: z.array(point.extend({ id: nat, team: id, block: id, neighborIds: z.array(nat) }).passthrough()),
   drillSites: z.array(point.extend({ drillBlockId: z.enum(["mechanical-drill", "pneumatic-drill"]), resourceId: id,
     footprint: z.object({ minX: nat, minY: nat, maxX: nat, maxY: nat, size: nat, offset: z.literal(0) }).strict(),
-    hardness: nat, effectiveOreCount: nat.positive(), effectiveOreTiles: z.array(point).min(1).max(4) }).passthrough()), oreTiles: z.array(seed),
+    hardness: nat, effectiveOreCount: nat.positive(), effectiveOreTiles: z.array(point).min(1).max(4) }).passthrough()), oreTiles: z.array(seed.extend({ clusterId: clusterId.optional() })),
 }).strict();
 type Page = z.infer<typeof page>;
 type Ref = z.infer<typeof MiningFreezeRefSchema>;
@@ -108,12 +114,49 @@ function immutable<T>(value: T): T {
   return value;
 }
 
-function verifyClusters(f: z.infer<typeof factsSchema>, request: JointMiningRequest, tiles: Page["tiles"], ore: Page["oreTiles"]) {
+// 官方 160.9 原版核心。尺寸独立于回包，防止同步缩小足迹、实体和联合下界。
+const coreSizes = new Map<string, number>([
+  ["core-shard", 3], ["core-foundation", 4], ["core-nucleus", 5],
+  ["core-bastion", 4], ["core-citadel", 5], ["core-acropolis", 6],
+]);
+
+function verifyCoreFootprint(core: z.infer<typeof factsSchema>["core"], buildings: Page["buildings"], tiles: Page["tiles"]) {
+  const entity = buildings.find(b => b.id === core.id);
+  const size = coreSizes.get(entity?.block ?? "");
+  requireFact(entity && size && entity.size === size && entity.block === core.blockId && core.facilityId === "core",
+    "核心方块或尺寸不符");
+  // 对齐 BlueprintPreflight.computeFootprint，偶数边长向正坐标多占一格。
+  const offset = -Math.floor((size - 1) / 2);
+  const minX = core.x + offset, minY = core.y + offset;
+  const maxX = minX + size - 1, maxY = minY + size - 1;
+  const expected = { minX, minY, maxX, maxY, size, offset };
+  requireFact(equal(core.footprint, expected) && equal(entity.footprint, expected), "核心足迹不符");
+  let count = 0;
+  for (const { x, y, building } of tiles) {
+    const inside = x >= minX && x <= maxX && y >= minY && y <= maxY;
+    const b = building as Record<string, unknown> | null;
+    const anchored = b?.x === core.x && b?.y === core.y;
+    requireFact(inside === anchored && (!inside || (b?.block === entity.block && b.team === core.team
+      && b.size === size && b.rotation === entity.rotation)), "核心占地格不符");
+    if (inside) count++;
+  }
+  requireFact(count === size * size, "核心占地截断");
+  return expected;
+}
+
+function verifyClusters(f: z.infer<typeof factsSchema>, request: JointMiningRequest, tiles: Page["tiles"],
+  ore: Page["oreTiles"], buildings: Page["buildings"]) {
   const b = request.bounds;
   const index = (x: number, y: number) => (x - b.x) * b.height + y - b.y;
-  const expected = new Map<number, string>();
-  requireFact(equal(f.scan.clusters.map(c => c.seed), request.seeds), "种子不符");
-  for (const { seed, scannedCount } of f.scan.clusters) {
+  const expected = new Map<number, number>();
+  const multi = !!request.mode;
+  const seeds = f.scan.clusters.map(c => c.seed);
+  const order = (a: typeof seeds[number], b: typeof seeds[number]) => a.x - b.x || a.y - b.y;
+  requireFact(multi ? equal(seeds.sort(order), [...request.seeds].sort(order)) : equal(seeds, request.seeds), "种子不符");
+  let previous = -1;
+  for (const [k, { seed, scannedCount, clusterId }] of f.scan.clusters.entries()) {
+    requireFact(clusterId === (multi ? k : undefined), "片号不符");
+    let minimum = Infinity;
     const pending = [index(seed.x, seed.y)];
     const before = expected.size;
     while (pending.length) {
@@ -121,7 +164,8 @@ function verifyClusters(f: z.infer<typeof factsSchema>, request: JointMiningRequ
       if (expected.has(i)) continue;
       const { x, y, oreName } = tiles[i];
       requireFact("item:" + oreName === seed.resourceId, "矿种不符");
-      expected.set(i, seed.resourceId);
+      expected.set(i, k);
+      minimum = Math.min(minimum, i);
       for (const [tx, ty] of [[x-1,y], [x+1,y], [x,y-1], [x,y+1]]) {
         if (tx < 0 || ty < 0 || tx >= f.worldWidth || ty >= f.worldHeight) continue;
         const j = index(tx, ty);
@@ -129,13 +173,31 @@ function verifyClusters(f: z.infer<typeof factsSchema>, request: JointMiningRequ
         if (tiles[j].oreName === oreName) pending.push(j);
       }
     }
-    requireFact(expected.size - before === scannedCount, "分矿扫描数不符");
+    requireFact(expected.size - before === scannedCount && (!multi || minimum > previous), "分矿扫描数或片序不符");
+    previous = minimum;
   }
   requireFact(expected.size === f.scan.scannedCount && expected.size === ore.length, "联合扫描数不符");
   for (const p of ore) {
     const i = index(p.x, p.y);
-    requireFact(expected.get(i) === p.resourceId && expected.delete(i), "矿格重复或越界");
+    const k = expected.get(i);
+    requireFact(k !== undefined && f.scan.clusters[k].seed.resourceId === p.resourceId
+      && p.clusterId === (multi ? k : undefined) && expected.delete(i), "矿格重复、越界或归属错误");
   }
+  if (!multi) {
+    requireFact(!f.scan.minimumBounds && !f.scan.previewReasons, "旧模式混入多片数据");
+    return;
+  }
+  const fp = verifyCoreFootprint(f.core, buildings, tiles);
+  const xs = ore.map(p => p.x), ys = ore.map(p => p.y);
+  const x = Math.max(0, Math.min(fp.minX, ...xs) - 1), y = Math.max(0, Math.min(fp.minY, ...ys) - 1);
+  const width = Math.min(f.worldWidth, Math.max(fp.maxX, ...xs) + 2) - x;
+  const height = Math.min(f.worldHeight, Math.max(fp.maxY, ...ys) + 2) - y;
+  const reasons = [];
+  if (width * height > 4096) reasons.push("MINIMUM_SCOPE_LIMIT");
+  else if (b.width * b.height > 4096) reasons.push("ORIGINAL_SCOPE_LIMIT");
+  if (ore.length > 2048) reasons.push("TOTAL_SCAN_LIMIT");
+  requireFact(x >= b.x && y >= b.y && x + width <= b.x + b.width && y + height <= b.y + b.height
+    && equal(f.scan.minimumBounds, { x, y, width, height }) && equal(f.scan.previewReasons, reasons), "联合下界或预览原因不符");
 }
 
 // 对齐官方 160.9 Drill.canMine 和 countOre。全图每个钻位都独立取足迹，不能按请求种子过滤。
@@ -254,12 +316,43 @@ export async function freezeJointMiningSnapshot(bridge: Transport, input: JointM
     && buildings.some(s => s.id === c.id && s.core === true && s.team === c.team && s.x === c.x && s.y === c.y)
     && request.products.every(p => f.storage.freeByProduct[p] > 0
       && f.storage.freeByProduct[p] === c.storageCapacity - c.inventory[p]), "核心或库存池不符");
-  verifyClusters(f, request, tiles, oreTiles);
+  verifyClusters(f, request, tiles, oreTiles, buildings);
   requireFact(performance.now() - start < limits.ttlMs, "冻结过期");
   return immutable({ ...f, request, freezeRef: ref, tiles, buildings, drillSites, scan: { ...f.scan, oreTiles } });
 }
 
 export type JointMiningSnapshot = Awaited<ReturnType<typeof freezeJointMiningSnapshot>>;
+
+// 归属来自冻结时逐格验证过的原生主矿，不能从出路标签反推。
+function verifyClaims(snapshot: JointMiningSnapshot, drills: JointMiningLayout["placements"], result: {
+  outlets: { sourceId: string; oreClaims?: z.infer<typeof claim>[] }[];
+  canPlace: boolean; reasonCodes: string[];
+}) {
+  if (!snapshot.request.mode) {
+    requireFact(result.outlets.every(o => !o.oreClaims), "旧模式冒领矿格");
+    return;
+  }
+  const owners = new Map(snapshot.scan.oreTiles.map(t => [t.x + "/" + t.y, t.clusterId]));
+  const covered = new Set<number>(), used = new Set<string>();
+  const sites = new Map(snapshot.drillSites.map(s => [[s.x, s.y, s.drillBlockId].join("/"), s]));
+  for (const drill of drills) {
+    const claims = result.outlets.find(o => o.sourceId === drill.facilityId)?.oreClaims;
+    if (drill.reusedExisting) {
+      requireFact(!claims, "复用钻头冒领矿格");
+      continue;
+    }
+    const site = sites.get([drill.position.x, drill.position.y, drill.blockId].join("/"));
+    requireFact(site && site.resourceId === drill.resourceId && claims?.length === site.effectiveOreCount, "钻位或归属数量不符");
+    for (const [i, { x, y }] of site.effectiveOreTiles.entries()) {
+      const key = x + "/" + y, clusterId = owners.get(key);
+      requireFact(clusterId !== undefined && !used.has(key) && equal(claims[i], { x, y, clusterId }), "漏格、重复或跨片冒领");
+      used.add(key);
+      covered.add(clusterId);
+    }
+  }
+  if (covered.size !== snapshot.scan.clusters.length)
+    requireFact(!result.canPlace && result.reasonCodes.includes("CLUSTER_INPUT_MISSING"), "缺片只能诊断");
+}
 
 /** 仅提供原生可放置与物理边证明，运力及施工许可由下游独立判定。 */
 export async function checkJointMiningPlacements(bridge: Transport, snapshot: JointMiningSnapshot,
@@ -272,7 +365,7 @@ export async function checkJointMiningPlacements(bridge: Transport, snapshot: Jo
     proofScope: z.literal("joint_mining_physical_edges_cost_only"), executable: z.literal(false),
     previewOnly: z.boolean(), checkedFrame: frame, sameFrame: z.boolean(), status: z.enum(["CURRENT", "UNKNOWN"]),
     canPlace: z.boolean(), reasonCodes: z.array(id), outlets: z.array(z.object({
-      sourceId: id, resourceId: resource, contactIds: z.array(id).min(1), terminalId: z.literal("core"), terminalBuildingId: nat,
+      sourceId: id, resourceId: resource, oreClaims: z.array(claim).min(1).max(4).optional(), contactIds: z.array(id).min(1), terminalId: z.literal("core"), terminalBuildingId: nat,
     }).strict()), preflight: z.object({
       dryRun: z.literal(true), modifiesWorld: z.literal(false), ignoreUnits: z.literal(false),
       allValid: z.boolean(), materialsSufficient: z.boolean(), itemCount: nat, totalCost: z.record(nat),
@@ -291,6 +384,7 @@ export async function checkJointMiningPlacements(bridge: Transport, snapshot: Jo
       && result.preflight.materialsSufficient) && result.outlets.length === drills.length
     && drills.every(p => result.outlets.some(o => o.sourceId === p.facilityId && o.resourceId === p.resourceId
       && o.terminalBuildingId === snapshot.core.id)), "原生预检或实际终点不符");
+  verifyClaims(snapshot, drills, result);
   if (result.canPlace) {
     const p = result.preflight;
     const items = z.array(z.object({

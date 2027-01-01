@@ -36,6 +36,10 @@ public final class IndustrialSnapshotSelfCheck {
     private IndustrialSnapshotSelfCheck() {}
 
     static void initialize(int width, int height, int cx, int cy) {
+        initialize(width, height, cx, cy, false);
+    }
+
+    static void initialize(int width, int height, int cx, int cy, boolean foundation) {
         Core.app = new MockApplication();
         Core.files = new MockFiles();
         Core.settings = new MockSettings();
@@ -61,7 +65,7 @@ public final class IndustrialSnapshotSelfCheck {
         Vars.state.rules.defaultTeam = team;
         Vars.state.set(GameState.State.playing);
         Vars.state.tick = 80;
-        core = (CoreBlock.CoreBuild) building(Blocks.coreShard, cx, cy);
+        core = (CoreBlock.CoreBuild) building(foundation ? Blocks.coreFoundation : Blocks.coreShard, cx, cy);
         core.health = core.maxHealth = core.block.health;
         core.storageCapacity = 4000;
         for (var item : Vars.content.items()) core.items.set(item, 900);
@@ -115,6 +119,20 @@ public final class IndustrialSnapshotSelfCheck {
         Jval params = request().put("products", JsonUtil.arr().add("item:copper").add("item:lead"))
             .put("seeds", JsonUtil.arr().add(PlanningHandlers.coordinate(2, 5).put("resourceId", "item:copper"))
                 .add(PlanningHandlers.coordinate(3, 5).put("resourceId", "item:lead")));
+        Jval duplicate = only("copper").put("mode", "multi_cluster_v1").put("seeds", JsonUtil.arr()
+            .add(PlanningHandlers.coordinate(2, 5).put("resourceId", "item:copper"))
+            .add(PlanningHandlers.coordinate(2, 6).put("resourceId", "item:copper")));
+        rejected(method, duplicate, "DUPLICATE_CLUSTER");
+        duplicate.get("seeds").asArray().get(1).put("x", 3);
+        rejected(method, duplicate, "ORE_MISMATCH");
+        rejected(method, params.put("mode", "multi_cluster_v1"), "INVALID_PARAMS");
+        params.remove("mode");
+        duplicate.get("seeds").asArray().remove(1);
+        duplicate.get("bounds").put("x", 2).put("width", 14);
+        rejected(method, duplicate, "SCAN_TRUNCATED");
+        for (int i = 0; i < 5; i++) duplicate.get("seeds").add(PlanningHandlers.coordinate(i, 5).put("resourceId", "item:copper"));
+        rejected(method, duplicate, "INVALID_PARAMS");
+        System.out.println("PASS BRG07-SEEDS");
         Jval start = call(method, params);
         Jval header = call("l2_planning.get_joint_mining_manifest", JsonUtil.obj().put("freezeId", start.get("freezeId")));
         Jval facts = JsonUtil.parse(header.getString("manifest")).get("facts");
