@@ -1739,6 +1739,97 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BEN-25",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/industrial-lab-joint.md",
+      "reviewDoc": "docs/plans/industrial-lab-joint-gate2.md",
+      "goal": "铜铅石墨硅联合求解、固定布局断带复评与同额度调度对照",
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "95deb8c444d4e5d2e83194eb289adb03a948f8ea:docs/plans/industrial-lab-joint-gate2.md#ben-25",
+        "approvedPlanBlob": "781dc01274ae499a2125400f27d412fe299b8cc4",
+        "approvals": [
+          {
+            "cardId": "BEN-25-01",
+            "writeSetDigest": "2ba549a24905fe6639854789596a9a4605df54bcd785a7c37a952ce40862bba5"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "cardId": "BEN-25-01",
+          "title": "工业规划实验室 · 四线联合评价与同额度算法对照",
+          "state": "OPEN",
+          "dependsOn": [
+            "BEN-05-02",
+            "CMP-05-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/README.md",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/build.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/cli.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/runner.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/verify.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/regression.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/src/report.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/fixtures/joint.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/src/joint.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/joint.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/jointCli.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null,
+          "from": "docs/plans/draft/industrial-lab-joint.md"
+        }
+      ]
     }
   ]
 }
