@@ -258,7 +258,7 @@
         {
           "cardId": "GOV-03-01",
           "title": "任务派发工作台 v0.1 正式账本只读浏览与建议复制",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/task-dispatch-view.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -303,8 +303,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-GOV-03-01 任务派发工作台与只读账本浏览",
+            "worktree": "t3-gov-03-01-dispatch-v-b908989a779884b6",
+            "branch": "t3/gov-03-01-dispatch-view"
+          },
+          "startedAt": "2027-01-01T11:28:55.811413Z",
           "evidence": null,
           "blocker": null
         }
