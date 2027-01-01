@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 77
+ACTIVE: 6 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 78
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -47,7 +47,7 @@ ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 
 | BEN | BEN-03-01 | 桌面桥容量采样规范与稳定窗口计算 | DONE |  |
 | BEN | BEN-04-01 | 跨地形复测、四线联产与旧基准回归 | BLOCKED_DEP |  |
 | BEN | BEN-05-01 | 工业规划实验室 · 铜与硅四题、隔离构建及离线复跑 | DONE |  |
-| BEN | BEN-05-02 | 工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复 | ACTIVE | t3/ben-05-02-industrial-lab-full |
+| BEN | BEN-05-02 | 工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复 | DONE |  |
 | BEN | BEN-06-01 | 工业规划实验室 · 浏览器只读双图与瓶颈定位 | DONE |  |
 | BEN | BEN-07-01 | 工业规划实验室 · 铜线编辑与真实矿场离线复评 | ACTIVE | t3/ben-07-01-industrial-copper-editor |
 | BEN | BEN-08-01 | 方向、单对与阵列分层校准及批准证据验证 | ACTIVE | t3/ben-08-01-bridge-evidence |

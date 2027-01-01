@@ -902,7 +902,7 @@
         {
           "cardId": "BEN-05-02",
           "title": "工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/industrial-lab-roadmap.md",
           "dependsOn": [
             "BEN-05-01"
@@ -979,13 +979,51 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-BEN-05-02 铅与石墨、旧 M1 回归及批次恢复",
-            "worktree": "t3-ben-05-02-industrial-aa031c8153697e02",
-            "branch": "t3/ben-05-02-industrial-lab-full"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "a2826e8f7b793d22ebf8f690742204a60e3d2646",
+            "commits": [
+              "f99c78751dfa100f02622ae5016bf0c98beaa62a"
+            ],
+            "checks": [
+              {
+                "command": "node --test industrial-lab/test/build.test.mjs industrial-lab/test/pilots.test.mjs industrial-lab/test/replay.test.mjs industrial-lab/test/batch.test.mjs industrial-lab/test/regression.test.mjs industrial-lab/test/m1.test.mjs (38/38)",
+                "exitCode": 0,
+                "ref": "combined-tree:a2826e8"
+              },
+              {
+                "command": "node industrial-lab/src/cli.mjs prepare",
+                "exitCode": 0,
+                "ref": "combined-tree:a2826e8"
+              },
+              {
+                "command": "node industrial-lab/src/cli.mjs verify --suite smoke --build 277b632b196d3b86af0ab4a8cdab037cf0d293245ebe7832863c99e09867b4b2 (4/4)",
+                "exitCode": 0,
+                "ref": "combined-tree:a2826e8"
+              },
+              {
+                "command": "node industrial-lab/src/cli.mjs verify --suite full --build 277b632b196d3b86af0ab4a8cdab037cf0d293245ebe7832863c99e09867b4b2 (8/8 + M1 4/4，离线预期命中，未验游戏交付)",
+                "exitCode": 0,
+                "ref": "combined-tree:a2826e8"
+              },
+              {
+                "command": "node industrial-lab/src/cli.mjs replay --batch 0963a9e4b4736f6f7d9400b0 --case graphite-negative (缺口 1/30)",
+                "exitCode": 0,
+                "ref": "combined-tree:a2826e8"
+              },
+              {
+                "command": "node industrial-lab/src/cli.mjs resume --batch 0963a9e4b4736f6f7d9400b0 (unchanged=true)",
+                "exitCode": 0,
+                "ref": "combined-tree:a2826e8"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/industrial-lab-roadmap.md",
+              "docs/plans/industrial-lab-v01-gate2.md",
+              "industrial-lab/README.md"
+            ]
           },
-          "startedAt": "2027-01-01T12:09:49.399315Z",
-          "evidence": null,
           "blocker": null
         }
       ]
