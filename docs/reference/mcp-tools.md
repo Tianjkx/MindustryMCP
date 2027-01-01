@@ -167,7 +167,7 @@
 | `get_production_stats` | 读取当前世界会话的生产速率窗口、核心库存净变化与覆盖情况（不可用时如实标 `unavailable`） | `windowTicks` (`int`, 可选) | 只读 | Bridge | 总是 |
 | `get_production_chain` | 查询原版资源分类、直接配方、用途反查、最低钻头等级与上游二分依赖图（标注 `planetScope`） | `name` (`string`, 必填), `kind` (`"item"\|"liquid"\|"unit"`, 可选), `planet` (`"serpulo"\|"erekir"\|"all"`, 默认 `"all"`), `maxDepth` (`int 0..16`, 默认 `8`), `maxNodes` (`int 1..512`, 默认 `256`) | 只读 | Bridge | 总是 |
 | `can_place` | 单方块建造前合法性预检（地形/禁令/拟真核心库存缺口 `missingItems`） | `block` (`string`, 必填), `x`/`y` (`int`, 必填), `rotation` (`int 0..3`, 默认 `0`), `team` (`string`, 可选) | 只读 | Bridge | 总是 |
-| `compute_production_demand` | 显式配方单目标求解或多目标共享原料联算，详见 4.4.1 | 必填 `targetResourceId` (`item:`/`liquid:`)、`targetPerSecond` (正数)、`recipes` (数组)。可选 `additionalTargets` (1～7 项)、`maxDepth` (单目标 0..64 默认 16，联算 0..4 默认 4)、`maxBranches` (单目标 1..512 默认 64，联算 1..8 默认 8) | 只读（纯计算） | 纯 TS（`mcp-server/src/cmp/productionDemand.ts`） | 无 |
+| `compute_production_demand` | 显式配方单目标求解或多目标共享原料联算，详见 4.4.1 | 必填 `targetResourceId` (`item:`/`liquid:`)、`targetPerSecond` (正数)、`recipes` (数组)。可选 `balance` (布尔，true 使用联算预算)、`additionalTargets` (1～7 项)、`maxDepth` (单目标 0..64 默认 16，联算 0..4 默认 4)、`maxBranches` (单目标 1..512 默认 64，联算 1..8 默认 8) | 只读（纯计算） | 纯 TS（`mcp-server/src/cmp/productionDemand.ts`） | 无 |
 | `evaluate_drill_layouts` | 矿簇多方案钻头覆盖率评估器（回溯密铺、桥阵晶格、梳状走廊、贪心），只算不建 | `x`/`y` (`int`, 必填), `drill` (`string`, 必填), `item` (`string`, 可选), `maxRadius` (`int 1..24`, 默认 `8`), `team` (`string`, 可选), `maxCandidates` (`int 1..16`, 默认 `6`), `maxDrills` (`int 1..64`, 默认 `24`), `strategy` (`"all"\|"max-coverage-backtracking"\|"bridge-lattice-2x2"\|"comb-sandwich"\|"comb-single"\|"greedy-dense"`, 可选) | 只读（纯计算） | Bridge（`ComputedHandlers`） | 总是 |
 | `preflight_blueprint` | 建筑与蓝图全项合法性预检（地形/禁令/科技/组内重叠/倍率缩放材料缺口），只算不建 | `team` (`string`, 可选), `ignoreUnits` (`boolean`, 可选), `base64` (`string`, 可选), `anchorX`/`anchorY` (兼容 `x`/`y`), `rotation` (`int 0..3`, 默认 `0`), `placements` (`array`, 可选) | 只读（纯计算） | Bridge（`ComputedHandlers`） | 总是 |
 | `analyze_logistics_route` | 物流 A* 寻路与桥道容量分析器，显式返回 `dryRun=true, modifiesWorld=false` | `x1`/`y1`/`x2`/`y2` (`int`, 必填), `team` (`string`, 可选), `belt` (默认 `"conveyor"`), `junction` (默认 `"junction"`), `bridge` (`string`, 可选), `allowJunctions`/`allowBridges`/`mergeGoal` (`boolean`, 可选), `maxNodes` (`int 1..200000`, 默认 `2000`) | 只读（纯计算） | Bridge（`ComputedHandlers`） | 总是 |
@@ -175,7 +175,7 @@
 
 #### 4.4.1 `compute_production_demand` 单目标与联算
 
-此工具仅在 `computed`、`macro` 轨道开放，不连接 Bridge。省略 `additionalTargets` 时沿用单目标返回，读取 `branches[].root`，没有 `mode` 字段。联算前先用 `tools/list` 确认有该参数，再用 `tools/call` 调用。解析返回的 text JSON，必须确认 `mode === "multi"`。旧端可能忽略附加参数。
+此工具仅在 `computed`、`macro` 轨道开放，不连接 Bridge。未请求配平且省略 `additionalTargets` 时沿用单目标返回，读取 `branches[].root`，没有 `mode` 字段。联算前先用 `tools/list` 确认有该参数，再用 `tools/call` 调用。解析返回的 text JSON，必须确认 `mode === "multi"`。旧端可能忽略附加参数。
 
 - 主目标固定为 `primary`，再按顺序追加 1～7 个仅含 `id`、`resourceId`、`targetPerSecond` 的对象。编号为 1～64 个 ASCII 字母、数字、下划线或短横线，区分大小写，全组唯一。所有目标使用 `item:` 或 `liquid:` 加非空无空白名称和有限正速率。可用不同编号为同种原料预留额外消耗，已计入配方的部分不要重复预留。
 - 联算的 `maxDepth` 为上游递归深度，范围 0～4，默认 4。`maxBranches` 同时限制每个目标的候选数和组合数，范围 1～8，默认 8。最多 64 条配方，每条输入、输出各最多 4 项。标识与名称最多 128 个 UTF-16 码元。校验后投影输入的紧凑 UTF-8 JSON 最多 64 KiB，按两空格缩进的 UTF-8 响应最多 2 MiB。超限报错，请缩小请求，工具不会自行裁掉目标或截断 JSON。
@@ -239,6 +239,99 @@
 
 - 同时检查 `targets`、各组合与全局的状态，以及组合和全局的 `issues`。合法预算内的展开截断保留 `DEPTH_LIMIT_REACHED` 或 `BRANCH_LIMIT_REACHED`。后者对应 `branchLimitReached: true`，按资源区分单目标裁剪与 `multi-target` 组合裁剪。缺证、条件、共享配方冲突、循环和截断只能用于诊断。
 - 任一组合中若 `UNKNOWN_RATE` 或 `INVALID_RESOURCE_TYPE` 涉及仍有正需求或正台数的物料，或无法识别非零或未知消耗的物品、液体，整次返回 `MULTI_INCOMPLETE_DEMAND`，避免把部分已知量当成总量。按 `resourceId`、`targetIds` 和 `path` 补齐消耗证据或缩小请求后重试。数值溢出、正需求与正产率算出零台等异常优先报 `MULTI_NUMERIC_RANGE`。两类均返回 `isError: true` 和以原因码开头的 JSON `error`，不发布部分组合。第三例为重复编号错误，同一连接可立即重试第一例。
+
+##### 4.4.1.1 满载配平与紧缺时的目标用量对照
+
+**先看满载配置。** 在已选配方和单台产率固定时，末端用目标产量除以单台产率，再向上取整，每层合并同种需求，再算支撑下游满载的最少整数台数。只有资源紧张时才参考按目标产量连续折算的用量。工具不自动切换方案，不判定库存、成本或实际供给，也不在不同路线间寻找全局最优。
+
+1. 在 MCP 客户端中以隔离构建的项目根目录为工作目录，用 `node mcp-server/dist/index.js` 启动 stdio 服务。通过 MCP 客户端的 `tools/list` 确认 `inputSchema.properties.balance.type` 为 `boolean`。旧端可能静默忽略未知参数。
+2. 用 `tools/call` 调用 `compute_production_demand`，把下方任一 JSON 作为 `arguments`。`balance` 仅接受布尔值。省略或传 `false` 沿用旧结果且不占预算。`true` 计入 64 KiB，单目标也走联算，适用上文所有联算上限，含新增字段的完整响应仍限 2 MiB。单目标省略 `additionalTargets`，显式空数组会被拒绝。
+3. 确认没有 `isError`，解析 text JSON 并核实 `mode="multi"`、`balancePolicy="fullLoad"`。同时检查原状态和 `issues`，每个组合都应有 `balance.status`、`reasons`、`rows`。缺少标记或明细结构时不能采用配平结果。
+
+| 组合的 balance.status | 如何使用 |
+|---|---|
+| `complete` | 已选确定性配方均已验证，原因列表为空。仅表示配方数据足够推算。 |
+| `external` | 只有 `UNKNOWN_PRODUCER`。保留原 `unknown`，外供行只列来源和两种需求，所有依赖单台产率的值均为 `null`。 |
+| `unavailable` | `rows=[]`。按 `reasons` 核查截断、环、条件、未验证、未知电热、概率或互斥产出、共享路线冲突等。一个配方承担多个所需产物时报告 `SHARED_OUTPUT_UNSUPPORTED`，不抵扣副产物。分支或组合超限会停发所有组合的明细。 |
+
+逐组合按 `resourceId`、`targetIds` 读行，顺序与 `resources` 一致。速率单位为件/秒或液体单位/秒，单台产率 p 见 `resources[].outputPerFactoryPerSecond`。不要跨资源或组合加总台数和余量。
+
+| 口径 | 行字段与读法 |
+|---|---|
+| 常规满载 | `fullLoadRequiredPerSecond` 为 D，`fullLoadCount` 为 N，沿用原需求与整数台数。`fullLoadCapacityPerSecond` 为 C=N×p，`fullLoadSparePerSecond` 为 C−D，`fullLoadUtilization` 为 D/C。余量表示供应能力，不能据此推断实际浪费或持续满转。 |
+| 紧缺对照 | `targetRequiredPerSecond` 为 T，只按 T/p 倍单台消耗传给上游。`targetCount` 为 M=⌈T/p⌉，`targetSparePerSecond` 为 M×p−T，`fullLoadShortfallAtTargetCountPerSecond` 为 max(0, D−M×p)，表示用 M 台支撑满载时的理论缺口。 |
+
+两种口径都完整计入显式预留。不得按利用率削减发电燃料或 `utilities` 中的电热峰值。配方必须显式标为 `verified`，工况和可选消耗按上文公开投影处理。未知工况标为 `conditional`。缺证触发原整账错误时仍须补齐证据，极小量下溢、容量矛盾或旧取整容差导致少配时整次报 `MULTI_NUMERIC_RANGE`。
+
+**P2 · 外供煤沙，保留两笔燃料**
+
+```json
+{
+  "balance": true,
+  "targetResourceId": "item:graphite",
+  "targetPerSecond": 0.6,
+  "recipes": [
+    {"id":"press","craftTimeSeconds":1.5,"status":"verified","inputs":[{"resourceId":"item:coal","type":"item","value":2,"basis":"perCraft"}],"outputs":[{"resourceId":"item:graphite","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]},
+    {"id":"smelter","craftTimeSeconds":0.6666666666666666,"status":"verified","inputs":[{"resourceId":"item:coal","type":"item","value":1,"basis":"perCraft"},{"resourceId":"item:sand","type":"item","value":2,"basis":"perCraft"},{"resourceId":"power:electricity","type":"power","value":30,"basis":"perSecond"}],"outputs":[{"resourceId":"item:silicon","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]}
+  ],
+  "additionalTargets": [
+    {"id":"silicon","resourceId":"item:silicon","targetPerSecond":1.2},
+    {"id":"gen1","resourceId":"item:coal","targetPerSecond":0.5},
+    {"id":"gen2","resourceId":"item:coal","targetPerSecond":0.5}
+  ]
+}
+```
+
+两厂各 1 台，硅炉利用率 0.8，电力 30。煤、沙均为外供，满载分别要 23/6、3，目标用量分别为 3.4、2.4。去掉两笔预留后，煤变为 17/6 和 2.4。
+
+**P3 · 补齐假设煤源、沙源**
+
+```json
+{
+  "balance": true,
+  "targetResourceId": "item:graphite",
+  "targetPerSecond": 0.6,
+  "recipes": [
+    {"id":"press","craftTimeSeconds":1.5,"status":"verified","inputs":[{"resourceId":"item:coal","type":"item","value":2,"basis":"perCraft"}],"outputs":[{"resourceId":"item:graphite","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]},
+    {"id":"smelter","craftTimeSeconds":0.6666666666666666,"status":"verified","inputs":[{"resourceId":"item:coal","type":"item","value":1,"basis":"perCraft"},{"resourceId":"item:sand","type":"item","value":2,"basis":"perCraft"},{"resourceId":"power:electricity","type":"power","value":30,"basis":"perSecond"}],"outputs":[{"resourceId":"item:silicon","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]},
+    {"id":"coal-a","craftTimeSeconds":null,"status":"verified","inputs":[],"outputs":[{"resourceId":"item:coal","type":"item","value":3.5,"basis":"perSecond","outputMode":"co_product"}]},
+    {"id":"sand","craftTimeSeconds":null,"status":"verified","inputs":[],"outputs":[{"resourceId":"item:sand","type":"item","value":4,"basis":"perSecond","outputMode":"co_product"}]}
+  ],
+  "additionalTargets": [
+    {"id":"silicon","resourceId":"item:silicon","targetPerSecond":1.2},
+    {"id":"gen1","resourceId":"item:coal","targetPerSecond":0.5},
+    {"id":"gen2","resourceId":"item:coal","targetPerSecond":0.5}
+  ]
+}
+```
+
+这里的产率仅供算例使用。满载配煤源 2 台，能力 7，余量 19/6，利用率 23/42。紧缺时对照 1 台，目标余量 0.1，距满载还差 1/3。沙源两种口径均为 1 台。将 `coal-a` 输出的 `value` 改为 `3.8333333333333335`（23/6），满载变为 1 台，满载余量和缺口均为 0。
+
+**P4 · 两个末端共用中间品和液体原料**
+
+```json
+{
+  "balance": true,
+  "targetResourceId": "item:a",
+  "targetPerSecond": 0.4,
+  "recipes": [
+    {"id":"a","craftTimeSeconds":1,"status":"verified","inputs":[{"resourceId":"item:mid","type":"item","value":1,"basis":"perCraft"}],"outputs":[{"resourceId":"item:a","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]},
+    {"id":"b","craftTimeSeconds":1,"status":"verified","inputs":[{"resourceId":"item:mid","type":"item","value":1,"basis":"perCraft"}],"outputs":[{"resourceId":"item:b","type":"item","value":1,"basis":"perCraft","outputMode":"co_product"}]},
+    {"id":"mid","craftTimeSeconds":1,"status":"verified","inputs":[{"resourceId":"liquid:water","type":"liquid","value":3,"basis":"perCraft"}],"outputs":[{"resourceId":"item:mid","type":"item","value":1.5,"basis":"perCraft","outputMode":"co_product"}]}
+  ],
+  "additionalTargets": [{"id":"b","resourceId":"item:b","targetPerSecond":0.4}]
+}
+```
+
+中间品满载要 2，配 2 台，水要 6。按目标折算中间品 0.8，对照 1 台，水要 1.6。再追加 `{"id":"m","resourceId":"item:mid","targetPerSecond":0.2}`，中间品两种需求变为 2.2 和 1，水变为 6 和 2。交换附加目标顺序后数值不变。
+
+**反例 · 缺少配方验证状态**
+
+```json
+{"balance":true,"targetResourceId":"item:coal","targetPerSecond":1,"recipes":[{"id":"mine","craftTimeSeconds":null,"inputs":[],"outputs":[{"resourceId":"item:coal","type":"item","value":1,"basis":"perSecond","outputMode":"co_product"}]}]}
+```
+
+组合返回 `unavailable`、`UNVERIFIED_RECIPE` 和空明细。仅在核实后补上 `"status":"verified"`。同一连接可立即重试 P3。若停用配平，省略开关即可沿用旧入口。
 
 ### 4.5 `macroModelTools`（11 个）
 
