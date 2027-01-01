@@ -1193,7 +1193,7 @@
         {
           "cardId": "CMP-08-01",
           "title": "MCP 多目标生产需求联算",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/mcp-shared-production-demand.md",
           "dependsOn": [
             "CMP-03-01",
@@ -1216,8 +1216,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-08-01 MCP 多目标生产需求联算",
+            "worktree": "t3-cmp-08-01-shared-pro-0795dfcf472fdeda",
+            "branch": "t3/cmp-08-01-shared-production-demand"
+          },
+          "startedAt": "2027-01-01T03:53:39.182846Z",
           "evidence": null,
           "blocker": null
         }
