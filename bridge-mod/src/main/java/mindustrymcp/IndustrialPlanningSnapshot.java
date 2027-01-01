@@ -125,17 +125,23 @@ final class IndustrialPlanningSnapshot {
         return sample(dispatcher, params, mining).json();
     }
 
-    // 两个四邻遍历只读取同一份矩形投影，边界外未知不能算完整。
+    // 四邻遍历共用冻结投影。互不相交的簇按最小绝对坐标排序，编号与种子顺序无关。
     private static void jointScan(Jval json, Bounds bounds, Jval params, List<String> products, Capture capture) {
-        Jval seeds = array(params, "seeds", 1, 2);
-        require(products.size() == seeds.asArray().size && List.of(List.of("item:copper"), List.of("item:lead"),
+        boolean multi = params.has("mode");
+        Jval seeds = array(params, "seeds", 1, multi ? 5 : 2);
+        List<PlanningHandlers.OreScan> scans = new ArrayList<>();
+        Set<PlanningHandlers.TilePos> visited = new HashSet<>();
+        if (multi) require(products.size() == 1 && Set.of("item:copper", "item:lead").contains(products.get(0)),
+            "INVALID_PARAMS", "多片模式只允许一种铜或铅");
+        else require(products.size() == seeds.asArray().size && List.of(List.of("item:copper"), List.of("item:lead"),
             List.of("item:copper", "item:lead")).contains(products), "INVALID_PARAMS", "按铜、铅顺序逐矿指定种子");
         Jval clusters = arr(), rows = arr();
         int w = Vars.world.width(), h = Vars.world.height();
         for (Jval seed : seeds.asArray()) {
-            String resource = products.get(clusters.asArray().size);
+            String resource = products.get(multi ? 0 : scans.size());
             int x = integer(seed, "x"), y = integer(seed, "y");
             require(bounds.contains(x, y) && resource.equals(text(seed, "resourceId")), "ORE_MISMATCH", resource);
+            require(!multi || !visited.contains(new PlanningHandlers.TilePos(x, y)), "DUPLICATE_CLUSTER", resource);
             var scan = PlanningHandlers.scanOreCluster(bounds, new PlanningHandlers.TilePos(x, y), Math.toIntExact(bounds.area()), w, h,
                 (tx, ty) -> {
                     if (!bounds.contains(tx, ty)) return null;
@@ -147,13 +153,51 @@ final class IndustrialPlanningSnapshot {
             require(!scan.truncated() && !scan.tiles().isEmpty(), "SCAN_TRUNCATED", resource);
             for (var pos : scan.tiles()) {
                 require(bounds.coversNeighbors(pos.x(), pos.y(), pos.x(), pos.y(), w, h), "SCAN_TRUNCATED", resource);
-                rows.add(coordinate(pos.x(), pos.y()).put("resourceId", resource));
+                require(visited.add(pos), "DUPLICATE_CLUSTER", resource);
             }
-            clusters.add(obj().put("seed", coordinate(x, y).put("resourceId", resource)).put("scannedCount", scan.scannedCount()));
+            require(scan.scannedCount() == scan.tiles().size(), "SCAN_TRUNCATED", resource);
+            scans.add(scan);
             capture.budget().check();
         }
-        json.put("scan", obj().put("clusters", clusters).put("oreTiles", rows).put("scannedCount", rows.asArray().size)
+        if (multi) scans.sort(java.util.Comparator.comparing(s -> s.tiles().get(0)));
+        int total = 0;
+        for (var scan : scans) {
+            String resource = "item:" + scan.oreName();
+            int id = clusters.asArray().size;
+            Jval cluster = obj().put("seed", coordinate(scan.seedX(), scan.seedY()).put("resourceId", resource))
+                .put("scannedCount", scan.scannedCount());
+            if (multi) cluster.put("clusterId", id);
+            clusters.add(cluster);
+            total += scan.scannedCount();
+            for (var pos : scan.tiles()) {
+                Jval row = coordinate(pos.x(), pos.y()).put("resourceId", resource);
+                if (multi) row.put("clusterId", id);
+                rows.add(row);
+            }
+        }
+        json.put("scan", obj().put("clusters", clusters).put("oreTiles", rows).put("scannedCount", total)
             .put("scanComplete", true).put("truncated", false).put("status", "COMPLETE"));
+    }
+
+    private static void addScope(Jval scan, Footprint fp, Bounds bounds) {
+        int left = fp.minX(), right = fp.maxX(), bottom = fp.minY(), top = fp.maxY();
+        for (Jval tile : scan.get("oreTiles").asArray()) {
+            int x = integer(tile, "x"), y = integer(tile, "y");
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+            bottom = Math.min(bottom, y);
+            top = Math.max(top, y);
+        }
+        left = Math.max(0, left - 1);
+        bottom = Math.max(0, bottom - 1);
+        int width = Math.min(Vars.world.width(), right + 2) - left;
+        int height = Math.min(Vars.world.height(), top + 2) - bottom;
+        scan.put("minimumBounds", coordinate(left, bottom).put("width", width).put("height", height));
+        Jval reasons = arr();
+        if (width * height > PlanningHandlers.MAX_SCOPE_TILES) reasons.add("MINIMUM_SCOPE_LIMIT");
+        else if (bounds.area() > PlanningHandlers.MAX_SCOPE_TILES) reasons.add("ORIGINAL_SCOPE_LIMIT");
+        if (integer(scan, "scannedCount") > PlanningHandlers.MAX_CLUSTER_TILES) reasons.add("TOTAL_SCAN_LIMIT");
+        scan.put("previewReasons", reasons);
     }
 
     private Frame sample(BridgeDispatcher dispatcher, Jval params, Capture mining) {
@@ -213,6 +257,7 @@ final class IndustrialPlanningSnapshot {
         Footprint fp = computeFootprint(cx, cy, core.block.size);
         require(fp.inside(bounds), "SCAN_TRUNCATED", "核心足迹不完整");
         if (mining != null) require(complete(bounds, fp), "NEIGHBORHOOD_INCOMPLETE", "核心缺少相邻格");
+        if (joint && params.has("mode")) addScope(json.get("scan"), fp, bounds);
         Jval inventory = obj();
         for (Item item : Vars.content.items()) {
             int amount = core.items.get(item);
@@ -861,9 +906,12 @@ final class IndustrialPlanningSnapshot {
         }
         boolean joint = mining && frame.json().get("schemaVersion").asInt() == 3;
         Map<String, String> targets = new HashMap<>();
-        Set<Integer> selected = new HashSet<>();
+        boolean multi = joint && frame.json().get("scan").has("minimumBounds");
+        Map<Integer, Integer> selected = new HashMap<>();
+        Map<String, Jval> claims = new LinkedHashMap<>();
+        Set<Integer> claimed = new HashSet<>();
         if (joint) for (Jval tile : frame.json().get("scan").get("oreTiles").asArray()) {
-            selected.add(Point2.pack(integer(tile, "x"), integer(tile, "y")));
+            selected.put(Point2.pack(integer(tile, "x"), integer(tile, "y")), tile.getInt("clusterId", -1));
         }
         Map<String, Facility> facilities = new LinkedHashMap<>();
         CoreBlock.CoreBuild core = frame.core();
@@ -916,12 +964,22 @@ final class IndustrialPlanningSnapshot {
                 Jval site = existing instanceof Drill.DrillBuild d ? existingDryOre(d) : frame.sites().get(new Site(name, x, y));
                 if (joint) {
                     require(contains(products, ore), "ORE_MISMATCH", id);
+                    Jval cells = arr();
                     Drill drill = (Drill)block;
                     for (int tx = fp.minX(); tx <= fp.maxX(); tx++) for (int ty = fp.minY(); ty <= fp.maxY(); ty++) {
                         Tile tile = Vars.world.tile(tx, ty);
                         if (drill.canMine(tile) && drill.getDrop(tile) != null && ore.equals("item:" + drill.getDrop(tile).name)) {
-                            require(selected.contains(tile.pos()), "ORE_MISMATCH", id);
+                            require(selected.containsKey(tile.pos()), "ORE_MISMATCH", id);
+                            if (multi && !reuse) {
+                                require(claimed.add(tile.pos()), "DUPLICATE_ORE_TILE", id);
+                                cells.add(coordinate(tx, ty).put("clusterId", selected.get(tile.pos()).intValue()));
+                            }
                         }
+                    }
+                    if (multi && !reuse) {
+                        require(site != null && ore.equals(site.getString("resourceId")) && cells.asArray().size > 0
+                            && cells.asArray().size == integer(site, "effectiveOreCount"), "ORE_MISMATCH", id);
+                        claims.put(id, cells);
                     }
                 }
                 if (site == null || site.isNull() || !ore.equals(site.getString("resourceId")) || !ORES.contains(ore)) {
@@ -951,6 +1009,8 @@ final class IndustrialPlanningSnapshot {
                     checkExistingTransport(frame, from, to, edge.resourceId(), direction, reasons);
                 }
             }
+            if (multi) return trace.withMiningClaims(claims, core.id,
+                frame.json().get("scan").get("clusters").asArray().size, reasons);
             return trace.toJson();
         }
         // CMP 硅线固定保留两个独立燃料接收端。供电、负荷和电网连通仍由电力核验负责。

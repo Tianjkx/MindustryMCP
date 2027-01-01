@@ -56,6 +56,24 @@ final class IndustrialOutletTrace {
     record Edge(String from, String to, String resourceId) {}
     record Outlet(String sourceId, String resourceId, List<String> contactIds, String terminalId, Integer terminalBuildingId) {}
     record Result(Set<Edge> edges, List<Outlet> outlets) {
+        // 只给新增钻头分配矿格。复用设施和共享路径不产生额外覆盖。
+        Jval withMiningClaims(Map<String, Jval> claims, int coreId, int count, Set<String> reasons) {
+            Jval rows = toJson();
+            Set<Integer> covered = new HashSet<>();
+            for (Jval row : rows.asArray()) {
+                Jval cells = claims.get(row.getString("sourceId"));
+                if (cells == null) continue;
+                row.put("oreClaims", cells);
+                if (!"core".equals(row.getString("terminalId")) || row.getInt("terminalBuildingId", -1) != coreId) {
+                    reasons.add("CORE_INPUT_MISSING");
+                    continue;
+                }
+                for (Jval cell : cells.asArray()) covered.add(cell.getInt("clusterId", -1));
+            }
+            for (int i = 0; i < count; i++) if (!covered.contains(i)) reasons.add("CLUSTER_INPUT_MISSING");
+            return rows;
+        }
+
         Jval toJson() {
             Jval rows = arr();
             for (Outlet o : outlets) {

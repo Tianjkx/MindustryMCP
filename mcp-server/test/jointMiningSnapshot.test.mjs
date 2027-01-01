@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { freezeJointMiningSnapshot, checkJointMiningPlacements, JointMiningLayoutSchema } from "../dist/planning/jointMiningSnapshot.js";
+import { freezeJointMiningSnapshot, checkJointMiningPlacements, JointMiningLayoutSchema, JointMiningRequestSchema } from "../dist/planning/jointMiningSnapshot.js";
 
 const request = {
   bounds: { x: 0, y: 0, width: 256, height: 64 }, core: { x: 196, y: 24 },
@@ -29,6 +29,15 @@ test("布局拒绝超限、伪造桥及预留项", () => {
     assert.throws(() => JointMiningLayoutSchema.parse({ placements, links: [l] }));
   }
   assert.throws(() => JointMiningLayoutSchema.parse({ placements: [p], links: Array(4097).fill(l) }));
+});
+
+test("同料入口只接受一至五个不同坐标且保持旧模式约束", () => {
+  const seeds = Array.from({ length: 5 }, (_, x) => ({ ...request.seeds[0], x }));
+  const multi = { ...request, mode: "multi_cluster_v1", products: ["item:copper"], seeds };
+  for (let n = 1; n <= 5; n++) JointMiningRequestSchema.parse({ ...multi, seeds: seeds.slice(0, n) });
+  for (const bad of [[], [...seeds, request.seeds[0]], request.seeds, [seeds[0], seeds[0]]])
+    assert.throws(() => JointMiningRequestSchema.parse({ ...multi, seeds: bad }));
+  assert.throws(() => JointMiningRequestSchema.parse({ ...multi, mode: undefined }));
 });
 
 function transport(w) {
@@ -62,6 +71,49 @@ function reseal(w, raw) {
   h.manifest = JSON.stringify(m);
   h.freezeRef.globalDigest = hash("manifest", h.manifest);
   for (const p of w.pages) p.result.freezeRef = h.freezeRef;
+}
+
+if (process.env.MULTI_MINING_WIRE) {
+  const wire = JSON.parse(readFileSync(process.env.MULTI_MINING_WIRE, "utf8"));
+  const read = w => freezeJointMiningSnapshot(transport(w), w.request);
+  test("同料五片乱序种子按绝对坐标编号，跨片混矿只认有效格", async () => {
+    const s = await read(wire);
+    assert.deepEqual(s.scan.clusters.map(c => c.seed.x), [182, 183, 186, 187, 196]);
+    assert.deepEqual(s.scan.previewReasons, ["ORIGINAL_SCOPE_LIMIT"]);
+    assert.deepEqual(s.scan.minimumBounds, { x: 181, y: 19, width: 18, height: 9 });
+    assert.equal(s.scan.scannedCount, 5);
+    const r = await checkJointMiningPlacements(transport(wire), s, wire.layout);
+    assert.ok(r.canPlace && r.previewOnly && !r.executable && r.queuedCount === 0);
+    assert.deepEqual(r.outlets.map(o => o.oreClaims.map(t => t.clusterId)), [[0, 1], [2, 3], [4]]);
+    assert.ok(Object.isFrozen(r.outlets[0].oreClaims[0]));
+    for (const change of [v => v.oreClaims.pop(), v => v.oreClaims[0].clusterId++,
+      v => v.oreClaims[0] = v.oreClaims[1], v => v.oreClaims[0].y++]) {
+      const w = structuredClone(wire);
+      change(w.checked.result.outlets[0]);
+      await assert.rejects(checkJointMiningPlacements(transport(w), s, w.layout), /归属|冒领/);
+    }
+    const w = structuredClone(wire);
+    w.checked.result.previewOnly = false;
+    await assert.rejects(checkJointMiningPlacements(transport(w), s, w.layout), /范围/);
+  });
+  test("重算摘要也拒绝跨片冒领、截断、伪造扫描及下界", async () => {
+    for (const change of [p => p.oreTiles.pop(), p => p.oreTiles[0].clusterId++, p => p.oreTiles.reverse().fill(p.oreTiles[0])]) {
+      const w = structuredClone(wire);
+      const p = JSON.parse(w.pages[2].result.payload);
+      change(p);
+      reseal(w, JSON.stringify(p));
+      await assert.rejects(read(w), /矿格|扫描/);
+    }
+    for (const change of [s => s.scannedCount--, s => s.clusters.reverse(), s => s.minimumBounds.width--,
+      s => s.previewReasons.pop()]) {
+      const w = structuredClone(wire);
+      const m = JSON.parse(w.frozen.result.manifest);
+      change(m.facts.scan);
+      w.frozen.result.manifest = JSON.stringify(m);
+      reseal(w, w.pages[2].result.payload);
+      await assert.rejects(read(w), /扫描|片号|下界/);
+    }
+  });
 }
 
 if (process.env.JOINT_MINING_MIXED_WIRE) {

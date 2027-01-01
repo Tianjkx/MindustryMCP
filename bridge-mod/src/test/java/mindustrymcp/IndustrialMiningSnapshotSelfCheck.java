@@ -49,6 +49,17 @@ public final class IndustrialMiningSnapshotSelfCheck {
         for (int x = 56; x < 71; x++) {
             for (int y = 20; y < 30; y++) Vars.world.tile(x, y).setOverlayQuiet(Blocks.oreCopper);
         }
+        boolean multi = args.length == 1 && args[0].equals("--multi-wire");
+        if (multi || args.length == 0) {
+            Jval result = multiWire();
+            if (multi) {
+                System.out.println(stringifyCompact(result));
+                return;
+            }
+            System.out.println("PASS BRG07-FIVE");
+            verifyLeadOrder();
+            System.out.println("PASS BRG07-LEAD");
+        }
         boolean mixed = args.length == 1 && args[0].equals("--joint-mixed-wire");
         if (mixed) {
             for (int x = 178; x <= 183; x++) {
@@ -105,6 +116,8 @@ public final class IndustrialMiningSnapshotSelfCheck {
         check(core.items.get(Items.copper) == 20000 && Team.sharded.data().plans.isEmpty()
             && Team.sharded.data().buildings.size == 2, "冻结、读页、预检不得写入");
         System.out.println("PASS BRG06-V2");
+        verifyMultiLimit();
+        System.out.println("PASS BRG07-LIMIT");
         System.out.println("IndustrialMiningSnapshotSelfCheck OK assertions=" + checks
             + " request=" + sha256(stringifyCompact(request())) + " layout=" + sha256(stringifyCompact(layout)));
     }
@@ -113,6 +126,110 @@ public final class IndustrialMiningSnapshotSelfCheck {
     private static final String MANIFEST = "l2_planning.get_joint_mining_manifest";
     private static final String READ = "l2_planning.get_joint_mining_page";
     private static final String VERIFY = "l2_planning.check_joint_mining_placements";
+
+    private static void verifyLeadOrder() {
+        int[][] cells = {{1,1}, {1,2}, {2,1}, {2,3}, {60,50}, {100,50}, {200,50}};
+        for (int[] p : cells) Vars.world.tile(p[0], p[1]).setOverlayQuiet(Blocks.oreLead);
+        try {
+            Jval request = request().put("mode", "multi_cluster_v1").put("products", arr().add("item:lead"));
+            request.remove("seed");
+            String first = null;
+            for (int[] order : new int[][]{{2,3,4,5,6}, {6,5,4,3,1}}) {
+                Jval seeds = arr();
+                for (int i : order) seeds.add(coordinate(cells[i][0], cells[i][1]).put("resourceId", "item:lead"));
+                Jval ticket = reply(START, request.put("seeds", seeds)).get("result");
+                Jval header = reply(MANIFEST, obj().put("freezeId", ticket.get("freezeId"))).get("result");
+                Jval scan = parse(header.getString("manifest")).get("facts").get("scan");
+                check(scan.getInt("scannedCount", -1) == 7 && scan.get("clusters").asArray().first().getInt("scannedCount", -1) == 3
+                    && "MINIMUM_SCOPE_LIMIT".equals(scan.get("previewReasons").asArray().first().asString()), "五片铅联合下界");
+                Jval rows = arr();
+                for (int i = 0; i < 4; i++) {
+                    String payload = reply(READ, page(header.get("freezeRef"), i)).get("result").getString("payload");
+                    for (Jval row : parse(payload).get("oreTiles").asArray()) rows.add(row);
+                }
+                if (first == null) first = stringifyCompact(rows);
+                else check(first.equals(stringifyCompact(rows)), "换序和同片换种子不能改变逐格编号");
+            }
+        } finally {
+            for (int[] p : cells) Vars.world.tile(p[0], p[1]).setOverlayQuiet(Blocks.air);
+        }
+    }
+
+    private static Jval multiWire() {
+        Jval request = request().put("mode", "multi_cluster_v1"), seeds = arr(), places = arr(), links = arr();
+        request.remove("seed");
+        request.put("seeds", seeds);
+        int[][] cells = {{196,20}, {187,26}, {182,23}, {186,25}, {183,24}};
+        for (int[] cell : cells) {
+            Vars.world.tile(cell[0], cell[1]).setOverlayQuiet(Blocks.oreCopper);
+            seeds.add(coordinate(cell[0], cell[1]).put("resourceId", "item:copper"));
+        }
+        Vars.world.tile(183, 23).setOverlayQuiet(Blocks.oreLead);
+        var app = Core.app;
+        AtomicLong posts = new AtomicLong();
+        try {
+            Core.app = new MockApplication() {
+                @Override public void post(Runnable task) { posts.incrementAndGet(); task.run(); }
+            };
+            for (int y : new int[]{23, 25}) {
+                int x = y == 23 ? 182 : 186;
+                String last = "drill" + y;
+                places.add(placement(last, y == 23 ? "mechanical-drill" : "pneumatic-drill", x, y)
+                    .put("resourceId", "item:copper"));
+                for (int i = x + 2; i < 195; i++) {
+                    String next = "belt" + i + "-" + y;
+                    places.add(placement(next, "conveyor", i, y));
+                    links.add(link(last, next, "copper"));
+                    last = next;
+                }
+                links.add(link(last, "core", "copper"));
+            }
+            Jval partial = parse(stringifyCompact(obj().put("placements", places).put("links", links)));
+            places.add(placement("third", "mechanical-drill", 196, 20).put("resourceId", "item:copper"));
+            places.add(placement("north", "conveyor", 196, 22).put("rotation", 1));
+            links.add(link("third", "north", "copper")).add(link("north", "core", "copper"));
+            Jval layout = obj().put("placements", places).put("links", links);
+            Jval start = reply(START, request);
+            Jval frozen = reply(MANIFEST, obj().put("freezeId", start.get("result").get("freezeId")));
+            Jval ref = frozen.get("result").get("freezeRef"), pages = arr();
+            for (int i = 0; i < 4; i++) pages.add(reply(READ, page(ref, i)));
+            check(posts.get() == 1, "同料五片一次主线程采集");
+            Jval checked = reply(VERIFY, withRef(ref, layout));
+            accepted(checked, places.asArray().size);
+            check(posts.get() == 2, "一次整案预检");
+            Set<Integer> owners = new HashSet<>();
+            for (Jval row : checked.get("result").get("outlets").asArray()) {
+                for (Jval cell : row.get("oreClaims").asArray()) check(owners.add(cell.getInt("clusterId", -1)), "重复归属");
+            }
+            check(owners.equals(Set.of(0, 1, 2, 3, 4)), "五片全部归属");
+            reject(VERIFY, withRef(ref, partial), "CLUSTER_INPUT_MISSING");
+            Jval bad = parse(stringifyCompact(layout));
+            bad.get("placements").asArray().first().put("oreClaims", arr());
+            reject(VERIFY, withRef(ref, bad), "INVALID_PARAMS");
+            Jval small = parse(stringifyCompact(request)).put("bounds", Jval.read("{x:175,y:16,width:29,height:18}"));
+            Jval ticket = reply(START, small).get("result");
+            Jval fresh = reply(MANIFEST, obj().put("freezeId", ticket.get("freezeId"))).get("result").get("freezeRef");
+            reject(VERIFY, withRef(ref, layout), "FREEZE_MISMATCH");
+            Jval ok = reply(VERIFY, withRef(fresh, layout)).get("result");
+            check(ok.getBool("canPlace", false) && !ok.getBool("previewOnly", true)
+                && !ok.getBool("executable", true) && ok.getInt("queuedCount", -1) == 0, "范围内仍只读");
+            verifyJointLifecycle(small, layout);
+            Jval overlap = parse(stringifyCompact(layout));
+            overlap.get("placements").add(placement("double", "mechanical-drill", 182, 23).put("resourceId", "item:copper"));
+            reject(VERIFY, withRef(fresh, overlap), "DUPLICATE_ORE_TILE");
+            small.get("seeds").asArray().remove(4);
+            ticket = reply(START, small).get("result");
+            fresh = reply(MANIFEST, obj().put("freezeId", ticket.get("freezeId"))).get("result").get("freezeRef");
+            reject(VERIFY, withRef(fresh, layout), "ORE_MISMATCH");
+            check(Team.sharded.data().plans.isEmpty() && core.items.get(Items.copper) == 20000, "零入队零扣料");
+            return obj().put("start", start).put("request", request).put("frozen", frozen)
+                .put("pages", pages).put("layout", layout).put("checked", checked);
+        } finally {
+            Core.app = app;
+            for (int[] cell : cells) Vars.world.tile(cell[0], cell[1]).setOverlayQuiet(Blocks.air);
+            Vars.world.tile(183, 23).setOverlayQuiet(Blocks.air);
+        }
+    }
 
     private static Jval jointWire() {
         Jval request = request();
@@ -238,6 +355,36 @@ public final class IndustrialMiningSnapshotSelfCheck {
         String manifest = wire.get("frozen").get("result").getString("manifest");
         check(parse(manifest).get("facts").get("scan").get("scannedCount").asInt() == count, "密集矿簇格数");
         return wire;
+    }
+
+    // 接续 2049 格旧案，第一片保留 2047 格，第二片从一格增至两格。
+    private static void verifyMultiLimit() {
+        Vars.world.tile(183, 16).setOverlayQuiet(Blocks.air);
+        Vars.world.tile(182, 31).setOverlayQuiet(Blocks.air);
+        Jval request = request().put("mode", "multi_cluster_v1").put("bounds", Jval.read("{x:50,y:13,width:153,height:22}"));
+        request.put("seeds", arr().add(request.get("seed")).add(coordinate(190, 25).put("resourceId", "item:copper")));
+        request.remove("seed");
+        Jval layout = lines(23);
+        layout.get("placements").add(placement("extra", "mechanical-drill", 190, 25).put("resourceId", "item:copper"));
+        String last = "extra";
+        for (int x = 192; x <= 194; x++) {
+            String next = "extra" + x;
+            layout.get("placements").add(placement(next, "conveyor", x, 25));
+            layout.get("links").add(link(last, next, "copper"));
+            last = next;
+        }
+        layout.get("links").add(link(last, "core", "copper"));
+        for (int i = 0; i <= 1; i++) {
+            Vars.world.tile(190 + i, 25).setOverlayQuiet(Blocks.oreCopper);
+            Jval ticket = reply(START, request).get("result");
+            Jval header = reply(MANIFEST, obj().put("freezeId", ticket.get("freezeId"))).get("result");
+            Jval scan = parse(header.getString("manifest")).get("facts").get("scan");
+            check(scan.getInt("scannedCount", -1) == 2048 + i && scan.get("previewReasons").asArray().size == i,
+                "逐片累计不得按钻位缩数");
+            Jval result = reply(VERIFY, withRef(header.get("freezeRef"), layout)).get("result");
+            check(result.getBool("canPlace", false) && result.getBool("previewOnly", false) == (i == 1)
+                && !result.getBool("executable", true) && result.getInt("queuedCount", -1) == 0, "联合扫描上限");
+        }
     }
 
     private static Jval withRef(Jval ref, Jval layout) {

@@ -115,6 +115,20 @@ public final class IndustrialSnapshotSelfCheck {
         Jval params = request().put("products", JsonUtil.arr().add("item:copper").add("item:lead"))
             .put("seeds", JsonUtil.arr().add(PlanningHandlers.coordinate(2, 5).put("resourceId", "item:copper"))
                 .add(PlanningHandlers.coordinate(3, 5).put("resourceId", "item:lead")));
+        Jval duplicate = only("copper").put("mode", "multi_cluster_v1").put("seeds", JsonUtil.arr()
+            .add(PlanningHandlers.coordinate(2, 5).put("resourceId", "item:copper"))
+            .add(PlanningHandlers.coordinate(2, 6).put("resourceId", "item:copper")));
+        rejected(method, duplicate, "DUPLICATE_CLUSTER");
+        duplicate.get("seeds").asArray().get(1).put("x", 3);
+        rejected(method, duplicate, "ORE_MISMATCH");
+        rejected(method, params.put("mode", "multi_cluster_v1"), "INVALID_PARAMS");
+        params.remove("mode");
+        duplicate.get("seeds").asArray().remove(1);
+        duplicate.get("bounds").put("x", 2).put("width", 14);
+        rejected(method, duplicate, "SCAN_TRUNCATED");
+        for (int i = 0; i < 5; i++) duplicate.get("seeds").add(PlanningHandlers.coordinate(i, 5).put("resourceId", "item:copper"));
+        rejected(method, duplicate, "INVALID_PARAMS");
+        System.out.println("PASS BRG07-SEEDS");
         Jval start = call(method, params);
         Jval header = call("l2_planning.get_joint_mining_manifest", JsonUtil.obj().put("freezeId", start.get("freezeId")));
         Jval facts = JsonUtil.parse(header.getString("manifest")).get("facts");

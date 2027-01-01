@@ -77,6 +77,13 @@ public final class IndustrialOutletSelfCheck {
         var result = IndustrialOutletTrace.traceJoint(Team.sharded, bounds, layout, targets);
         check(result.outlets().size() == 2 && result.edges().size() == 10
             && result.outlets().stream().allMatch(o -> o.terminalBuildingId() == f.core.id), "两发端共用同一落带和真实核心");
+        var reasons = new java.util.TreeSet<String>();
+        var claims = Map.of("a", JsonUtil.arr().add(JsonUtil.obj().put("clusterId", 0)).add(JsonUtil.obj().put("clusterId", 1)));
+        result.withMiningClaims(claims, f.core.id, 2, reasons);
+        check(reasons.isEmpty(), "同钻跨两片可共用一条真实路径");
+        result.withMiningClaims(claims, f.core.id, 3, reasons);
+        check(reasons.equals(java.util.Set.of("CLUSTER_INPUT_MISSING")), "第二出路不得冒领缺片");
+        System.out.println("PASS BRG07-SHARED");
         for (String reason : List.of("MIXED_PATH", "INVALID_BRIDGE", "AMBIGUOUS_OUTLET", "BRIDGE_DIRECTION_MISMATCH")) {
             var bad = new ArrayList<>(layout);
             switch (reason) {

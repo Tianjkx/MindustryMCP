@@ -88,10 +88,14 @@ final class IndustrialMiningSnapshot {
     // 主线程仅采集一次，网络线程接管脱离世界的投影并完成分页摘要。
     private Jval begin(BridgeDispatcher dispatcher, IndustrialPlanningSnapshot industrial, Jval params) {
         Budget budget = new Budget(nanos, nanos.getAsLong(), workNanos);
-        keys(params, "bounds", "core", "seeds", "products");
+        if (params.has("mode")) {
+            keys(params, "bounds", "core", "seeds", "products", "mode");
+            require(params.get("mode").isString() && "multi_cluster_v1".equals(params.getString("mode")),
+                "INVALID_PARAMS", "未知联合采矿模式");
+        } else keys(params, "bounds", "core", "seeds", "products");
         keys(params.get("bounds"), "x", "y", "width", "height");
         keys(params.get("core"), "x", "y");
-        require(params.get("seeds").isArray() && params.get("seeds").asArray().size <= 2, "INVALID_PARAMS", "缺少矿种");
+        require(params.get("seeds").isArray() && params.get("seeds").asArray().size <= (params.has("mode") ? 5 : 2), "INVALID_PARAMS", "种子数量超限");
         for (Jval seed : params.get("seeds").asArray()) keys(seed, "x", "y", "resourceId");
         SessionContext session = dispatcher.captureSessionContext();
         Capture capture = new Capture(UUID.randomUUID().toString(), Stamp.current(), budget);
