@@ -62,6 +62,7 @@ public final class IndustrialSnapshotSelfCheck {
         Vars.state.set(GameState.State.playing);
         Vars.state.tick = 80;
         core = (CoreBlock.CoreBuild) building(Blocks.coreShard, cx, cy);
+        core.health = core.maxHealth = core.block.health;
         core.storageCapacity = 4000;
         for (var item : Vars.content.items()) core.items.set(item, 900);
         team.data().cores.add(core);
@@ -100,10 +101,30 @@ public final class IndustrialSnapshotSelfCheck {
         check(snapshot.getString("status").equals("CURRENT"), "原生快照未完成");
         check(snapshot.get("readOnly").asBool() && !snapshot.get("modifiesWorld").asBool(), "快照必须只读");
         check(bridge.listMethods().contains(CHECK), "未注册原生预检");
+        checkJointBounds();
+        System.out.println("PASS BRG06-BOUNDS");
         checkReadOnly(snapshot);
         checkPreflight();
         checkSilicon();
+        System.out.println("PASS BRG06-INDUSTRIAL");
         System.out.println("IndustrialSnapshotSelfCheck OK assertions=" + checks);
+    }
+
+    private static void checkJointBounds() {
+        String method = "l2_planning.freeze_joint_mining_snapshot";
+        Jval params = request().put("products", JsonUtil.arr().add("item:copper").add("item:lead"))
+            .put("seeds", JsonUtil.arr().add(PlanningHandlers.coordinate(2, 5).put("resourceId", "item:copper"))
+                .add(PlanningHandlers.coordinate(3, 5).put("resourceId", "item:lead")));
+        Jval start = call(method, params);
+        Jval header = call("l2_planning.get_joint_mining_manifest", JsonUtil.obj().put("freezeId", start.get("freezeId")));
+        Jval facts = JsonUtil.parse(header.getString("manifest")).get("facts");
+        check(facts.get("scan").get("scannedCount").asInt() == 4
+            && find(facts.get("blockFacts"), "blockId", "bridge-conveyor").get("range").asInt() > 0, "双簇与桥事实");
+        params.get("seeds").asArray().get(1).put("x", 2);
+        rejected(method, params, "ORE_MISMATCH");
+        params.get("seeds").asArray().get(1).put("x", 3);
+        params.get("bounds").put("x", 2).put("width", 14);
+        rejected(method, params, "SCAN_TRUNCATED");
     }
 
     private static Jval only(String name) {

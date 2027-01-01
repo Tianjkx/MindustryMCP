@@ -21,6 +21,8 @@ import mindustrymcp.IndustrialMeterSelfCheck.Products;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import mindustrymcp.IndustrialOutletTrace.Facility;
 import java.util.function.Consumer;
 
 import static mindustrymcp.IndustrialMeterSelfCheck.building;
@@ -36,6 +38,8 @@ public final class IndustrialOutletSelfCheck {
 
     public static void main(String[] args) {
         IndustrialMeterSelfCheck.initialize();
+        checkJointBridges();
+        System.out.println("PASS BRG06-BRIDGES");
         List<String> missed = new ArrayList<>();
         for (boolean frame : new boolean[]{false, true}) {
             checkRejections(frame, missed);
@@ -53,7 +57,41 @@ public final class IndustrialOutletSelfCheck {
         }
         check(missed.isEmpty(), "计量器误收或拒因不符 " + missed);
         checkDelayedAdmission();
+        System.out.println("PASS BRG06-OUTLETS");
         System.out.println("INDUSTRIAL_OUTLET_SELF_CHECK_OK assertions=" + assertions);
+    }
+
+    private static void checkJointBridges() {
+        Fixture f = new Fixture(40, 40, 10, 15);
+        var bounds = new PlanningHandlers.Bounds(0, 0, 40, 40, 0, 0, 40, 40, false);
+        Map<String, String> targets = Map.of("east", "recv", "south", "recv");
+        List<Facility> layout = new ArrayList<>(List.of(
+            new Facility("core", f.core.block, 10, 15, f.core.rotation, null, f.core.id),
+            new Facility("a", Blocks.mechanicalDrill, 20, 15, 0, "item:copper", null),
+            new Facility("b", Blocks.mechanicalDrill, 15, 9, 0, "item:copper", null),
+            new Facility("east", Blocks.itemBridge, 19, 15, 0, null, null),
+            new Facility("south", Blocks.itemBridge, 16, 12, 0, null, null),
+            new Facility("recv", Blocks.itemBridge, 16, 15, 0, null, null),
+            new Facility("in", Blocks.conveyor, 16, 11, 1, null, null)));
+        for (int x = 12; x <= 15; x++) layout.add(new Facility("belt" + x, Blocks.conveyor, x, 15, 2, null, null));
+        var result = IndustrialOutletTrace.traceJoint(Team.sharded, bounds, layout, targets);
+        check(result.outlets().size() == 2 && result.edges().size() == 10
+            && result.outlets().stream().allMatch(o -> o.terminalBuildingId() == f.core.id), "两发端共用同一落带和真实核心");
+        for (String reason : List.of("MIXED_PATH", "INVALID_BRIDGE", "AMBIGUOUS_OUTLET", "BRIDGE_DIRECTION_MISMATCH")) {
+            var bad = new ArrayList<>(layout);
+            switch (reason) {
+                case "MIXED_PATH" -> bad.set(2, new Facility("b", Blocks.mechanicalDrill, 15, 9, 0, "item:lead", null));
+                case "INVALID_BRIDGE" -> bad.set(3, new Facility("east", Blocks.itemBridge, 19, 16, 0, null, null));
+                case "AMBIGUOUS_OUTLET" -> bad.add(new Facility("extra", Blocks.conveyor, 16, 16, 1, null, null));
+                default -> bad.set(1, new Facility("a", Blocks.mechanicalDrill, 17, 15, 0, "item:copper", null));
+            }
+            try {
+                IndustrialOutletTrace.traceJoint(Team.sharded, bounds, bad, targets);
+                throw new AssertionError("误收 " + reason);
+            } catch (BridgeDispatcher.BridgeException e) {
+                check(reason.equals(e.code), reason + " 实际 " + e.code);
+            }
+        }
     }
 
     private static Fixture fixture(boolean frame) {

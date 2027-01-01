@@ -49,6 +49,22 @@ public final class IndustrialMiningSnapshotSelfCheck {
         for (int x = 56; x < 71; x++) {
             for (int y = 20; y < 30; y++) Vars.world.tile(x, y).setOverlayQuiet(Blocks.oreCopper);
         }
+        boolean mixed = args.length == 1 && args[0].equals("--joint-mixed-wire");
+        if (mixed) {
+            for (int x = 178; x <= 183; x++) {
+                for (int y = 19; y <= 26; y++) Vars.world.tile(x, y).setOverlayQuiet(y < 25 ? Blocks.oreCopper : Blocks.oreLead);
+            }
+        }
+        boolean jointWire = mixed || args.length == 1 && args[0].equals("--joint-wire");
+        if (jointWire) Vars.state.updateId = 9007199254740993L;
+        if (!wireMode) {
+            Jval wire = jointWire();
+            if (jointWire) {
+                System.out.println(stringifyCompact(wire));
+                return;
+            }
+            System.out.println("PASS BRG06-JOINT");
+        }
         Building press = building(Blocks.graphitePress, 127, 35);
         Jval frozen = reply(FREEZE, request());
         Jval ref = frozen.get("result").get("freezeRef");
@@ -88,8 +104,102 @@ public final class IndustrialMiningSnapshotSelfCheck {
         }
         check(core.items.get(Items.copper) == 20000 && Team.sharded.data().plans.isEmpty()
             && Team.sharded.data().buildings.size == 2, "冻结、读页、预检不得写入");
+        System.out.println("PASS BRG06-V2");
         System.out.println("IndustrialMiningSnapshotSelfCheck OK assertions=" + checks
             + " request=" + sha256(stringifyCompact(request())) + " layout=" + sha256(stringifyCompact(layout)));
+    }
+
+    private static final String START = "l2_planning.freeze_joint_mining_snapshot";
+    private static final String MANIFEST = "l2_planning.get_joint_mining_manifest";
+    private static final String READ = "l2_planning.get_joint_mining_page";
+    private static final String VERIFY = "l2_planning.check_joint_mining_placements";
+
+    private static Jval jointWire() {
+        Jval request = request();
+        request.remove("seed");
+        Jval seeds = arr(), placements = arr(), links = arr();
+        request.put("seeds", seeds).put("products", arr().add("item:copper").add("item:lead"));
+        for (int y : new int[]{23, 25}) {
+            String item = y == 23 ? "copper" : "lead";
+            Vars.world.tile(182, y).setOverlayQuiet(y == 23 ? Blocks.oreCopper : Blocks.oreLead);
+            seeds.add(coordinate(182, y).put("resourceId", "item:" + item));
+            placements.add(placement(item, "mechanical-drill", 182, y).put("resourceId", "item:" + item));
+            String last = item;
+            for (int x : new int[]{184, 185, 188, 189, 190, 191, 192, 193, 194}) {
+                String id = item + x;
+                Jval row = placement(id, x == 185 || x == 188 ? "bridge-conveyor" : "conveyor", x, y);
+                if (x == 185) row.put("bridgeTargetId", item + 188);
+                placements.add(row);
+                links.add(link(last, id, item));
+                last = id;
+            }
+            links.add(link(last, "core", item));
+        }
+        Jval layout = obj().put("placements", placements).put("links", links);
+        var app = Core.app;
+        AtomicLong calls = new AtomicLong();
+        try {
+            Core.app = new MockApplication() {
+                @Override public void post(Runnable task) { calls.incrementAndGet(); task.run(); }
+            };
+            Jval start = reply(START, request);
+            Jval ticket = obj().put("freezeId", start.get("result").get("freezeId"));
+            Jval frozen = reply(MANIFEST, ticket), ref = frozen.get("result").get("freezeRef");
+            Jval pages = arr();
+            for (int i = 0; i < 4; i++) pages.add(reply(READ, page(ref, i)));
+            check(calls.get() == 1, "双矿采集只调度一次");
+            Jval checked = reply(VERIFY, withRef(ref, layout));
+            accepted(checked, 20);
+            check(calls.get() == 2 && checked.get("result").get("outlets").asArray().size == 2, "整组一次");
+            reject(CHECK, withRef(ref, layout), "FREEZE_MISMATCH");
+            Jval bad = parse(stringifyCompact(layout));
+            bad.get("placements").asArray().get(2).put("bridgeTargetId", "lead188");
+            reject(VERIFY, withRef(ref, bad), "INVALID_BRIDGE");
+            bad = parse(stringifyCompact(layout));
+            bad.get("links").asArray().remove(0);
+            reject(VERIFY, withRef(ref, bad), "OUTLET_LINK_MISMATCH");
+            core.items.remove(Items.lead, 1);
+            reject(VERIFY, withRef(ref, layout), "STALE");
+            core.items.add(Items.lead, 1);
+            reply(START, request);
+            reject(READ, page(ref, 0), "SNAPSHOT_EXPIRED");
+            reject(MANIFEST, ticket, "SNAPSHOT_EXPIRED");
+            Jval small = parse(stringifyCompact(request)).put("bounds", Jval.read("{x:175,y:16,width:29,height:18}"));
+            core.items.set(Items.lead, 23);
+            Jval fresh = reply(START, small).get("result");
+            Jval smallRef = reply(MANIFEST, obj().put("freezeId", fresh.get("freezeId"))).get("result").get("freezeRef");
+            reject(VERIFY, withRef(smallRef, layout), "INSUFFICIENT_RESOURCES");
+            core.items.set(Items.lead, 20000);
+            var queue = new mindustry.game.Teams.BlockPlan(185, 23, (short)0, Blocks.itemBridge, null);
+            Team.sharded.data().plans.addLast(queue);
+            fresh = reply(START, small).get("result");
+            smallRef = reply(MANIFEST, obj().put("freezeId", fresh.get("freezeId"))).get("result").get("freezeRef");
+            reject(VERIFY, withRef(smallRef, layout), "BUILD_QUEUE_CONFLICT");
+            check(Team.sharded.data().plans.removeFirst() == queue, "只读联合预检");
+            verifyJointLifecycle(small, layout);
+            return obj().put("start", start).put("request", request).put("frozen", frozen)
+                .put("pages", pages).put("layout", layout).put("checked", checked);
+        } finally {
+            Core.app = app;
+            for (int y : new int[]{23, 25}) Vars.world.tile(182, y).setOverlayQuiet(Blocks.air);
+        }
+    }
+
+    private static void verifyJointLifecycle(Jval request, Jval layout) {
+        AtomicLong nanos = new AtomicLong();
+        BridgeDispatcher d = new BridgeDispatcher(false, 5000, nanos::get);
+        PlanningHandlers.registerAll(d);
+        d.updateSessionSnapshot();
+        Jval id = Jval.valueOf(1);
+        Jval ticket = d.dispatch(id, START, request).get("result");
+        Jval ref = d.dispatch(id, MANIFEST, obj().put("freezeId", ticket.get("freezeId"))).get("result").get("freezeRef");
+        Jval checked = d.dispatch(id, VERIFY, withRef(ref, layout)).get("result");
+        check(checked.get("canPlace").asBool() && !checked.get("previewOnly").asBool() && !checked.get("executable").asBool(),
+            "小范围也不能用预检执行");
+        nanos.set(TimeUnit.SECONDS.toNanos(60));
+        check("SNAPSHOT_EXPIRED".equals(d.dispatch(id, READ, page(ref, 0)).get("error").getString("code")), "联合冻结过期");
+        d.invalidateWorldSession();
+        check("WORLD_SESSION_CHANGED".equals(d.dispatch(id, READ, page(ref, 0)).get("error").getString("code")), "换局失效");
     }
 
     private static Jval request() {

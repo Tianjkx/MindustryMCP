@@ -12,6 +12,7 @@ import mindustry.type.Item;
 import mindustry.world.Block;
 import mindustry.world.blocks.distribution.Conveyor;
 import mindustry.world.blocks.distribution.Junction;
+import mindustry.world.blocks.distribution.ItemBridge;
 import mindustry.world.blocks.production.Drill;
 import mindustry.world.blocks.production.GenericCrafter;
 import mindustry.world.blocks.storage.CoreBlock;
@@ -41,7 +42,8 @@ final class IndustrialOutletTrace {
         Building existing() { return buildingId == null ? null : Vars.world.build(x, y); }
         boolean belt() { return block == Blocks.conveyor; }
         boolean junction() { return block == Blocks.junction; }
-        boolean transport() { return belt() || junction(); }
+        boolean bridge() { return block == Blocks.itemBridge; }
+        boolean transport() { return belt() || junction() || bridge(); }
         String output() {
             return switch (block.name) {
                 case "graphite-press" -> "item:graphite";
@@ -67,6 +69,9 @@ final class IndustrialOutletTrace {
 
     private record Lane(String id, int axis) {}
     private record Suffix(int direction, String item, Facility terminal) {}
+    private final Map<Facility, Facility> sends = new HashMap<>();
+    private final Map<Facility, Set<Integer>> arrivals = new HashMap<>();
+    private boolean joint;
     private final Team team;
     private final Bounds bounds;
     private final Map<Integer, Facility> cells = new HashMap<>();
@@ -85,17 +90,23 @@ final class IndustrialOutletTrace {
     }
 
     static Result trace(Team team, Bounds bounds, Collection<Facility> layout) {
+        return traceJoint(team, bounds, layout, null);
+    }
+
+    static Result traceJoint(Team team, Bounds bounds, Collection<Facility> layout, Map<String, String> targets) {
         if (layout.isEmpty() || layout.size() > IndustrialMiningSnapshot.MAX_PLACEMENTS + 1
             || bounds.area() <= 0 || bounds.area() > IndustrialMiningSnapshot.MAX_TILES) {
             throw new BridgeDispatcher.BridgeException("LAYOUT_LIMIT_EXCEEDED", "出料追踪规模超界");
         }
         IndustrialOutletTrace graph = new IndustrialOutletTrace(team, bounds);
+        graph.joint = targets != null;
         Set<String> ids = new HashSet<>();
         Set<Integer> existing = new HashSet<>();
         for (Facility f : layout) {
             require(ids.add(f.id()) && (f.buildingId() == null || existing.add(f.buildingId())), "DUPLICATE_FACILITY", f);
             graph.index(f);
         }
+        if (graph.joint) graph.bindBridges(layout, targets);
         List<Outlet> outlets = new ArrayList<>();
         for (Facility f : layout) if (f.output() != null) outlets.add(graph.outlet(f));
         for (Facility f : layout) {
@@ -105,7 +116,58 @@ final class IndustrialOutletTrace {
         return new Result(Set.copyOf(graph.edges), List.copyOf(outlets));
     }
 
+    private static int direction(Facility from, Facility to) {
+        return from.x() == to.x() ? (to.y() > from.y() ? 1 : 3) : (to.x() > from.x() ? 0 : 2);
+    }
+
+    // 未建桥不得改写真实 Tile 试连。使用原生 positionsValid，并按接收端汇总所有禁落方向。
+    private void bindBridges(Collection<Facility> layout, Map<String, String> targets) {
+        Map<String, Facility> byId = new HashMap<>();
+        for (Facility f : layout) byId.put(f.id(), f);
+        for (var entry : targets.entrySet()) {
+            Facility from = byId.get(entry.getKey()), to = byId.get(entry.getValue());
+            if (from == null || !from.bridge() || to == null || !to.bridge() || from == to
+                || targets.containsKey(to.id()) || !((ItemBridge)from.block()).positionsValid(from.x(), from.y(), to.x(), to.y())) {
+                throw new BridgeDispatcher.BridgeException("INVALID_BRIDGE", entry.getKey());
+            }
+            sends.put(from, to);
+            arrivals.computeIfAbsent(to, ignored -> new HashSet<>()).add(direction(to, from));
+        }
+        for (Facility f : layout) if (f.bridge()) {
+            require(sends.containsKey(f) || arrivals.containsKey(f), "INVALID_BRIDGE", f);
+            int range = ((ItemBridge)f.block()).range;
+            for (int side = 0; side < 4; side++) for (int n = 1; n <= range; n++) {
+                int x = f.x() + n * Geometry.d4x(side), y = f.y() + n * Geometry.d4y(side);
+                if (Vars.world.tile(x, y) == null) continue;
+                require(bounds.contains(x, y), "NEIGHBORHOOD_INCOMPLETE", f);
+                Building old = Vars.world.build(x, y);
+                require(!(old instanceof ItemBridge.ItemBridgeBuild b && b.team == team
+                    && b.link == Point2.pack(f.x(), f.y())), "EXTERNAL_INPUT", f);
+            }
+        }
+    }
+
+    private Facility landing(Facility receiver, Item item) {
+        Facility exit = null;
+        for (int side = 0; side < 4; side++) {
+            if (arrivals.get(receiver).contains(side)) continue;
+            int x = receiver.x() + Geometry.d4x(side), y = receiver.y() + Geometry.d4y(side);
+            Facility neighbor = cells.get(Point2.pack(x, y));
+            if (neighbor == null) {
+                Building old = Vars.world.build(x, y);
+                require(old == null || old.team != team || !mayReceive(old.block, old.rotation, item, (side + 2) & 3),
+                    "UNDECLARED_OUTLET", receiver);
+            } else if (mayReceive(neighbor.block(), neighbor.rotation(), item, (side + 2) & 3)) {
+                require(exit == null && neighbor.belt() && neighbor.rotation() == side, "AMBIGUOUS_OUTLET", receiver);
+                exit = neighbor;
+            }
+        }
+        require(exit != null, "OPEN_OUTPUT_PATH", receiver);
+        return exit;
+    }
+
     private void index(Facility f) {
+        require(!f.bridge() || joint && f.buildingId() == null, "INVALID_PLACEMENT", f);
         require(f.id() != null && !f.id().isBlank() && f.rotation() >= 0 && f.rotation() <= 3, "INVALID_PLACEMENT", f);
         require(f.block() instanceof CoreBlock || f.block() == Blocks.mechanicalDrill || f.block() == Blocks.pneumaticDrill
             || f.transport() || f.block() == Blocks.graphitePress || f.block() == Blocks.siliconSmelter
@@ -164,7 +226,7 @@ final class IndustrialOutletTrace {
             terminal = receiver;
         }
         List<Facility> ordered = new ArrayList<>(contacts.keySet());
-        if (ordered.size() > 1) {
+        if (!joint && ordered.size() > 1) {
             int direction = ordered.get(0).rotation();
             int dx = Geometry.d4x(direction), dy = Geometry.d4y(direction);
             require(source.block() instanceof Drill && ordered.stream().allMatch(f -> f.belt() && f.rotation() == direction),
@@ -181,6 +243,7 @@ final class IndustrialOutletTrace {
     /** 不以此刻 acceptItem=false 排除暂满的邻居。只排除方向、物料过滤或类型上确定不能接收的情况。 */
     private static boolean mayReceive(Block block, int rotation, Item item, int inbound) {
         if (block instanceof Drill) return false;
+        if (block instanceof ItemBridge) return true;
         if (block instanceof Conveyor) return rotation != inbound;
         if (block instanceof Junction || block instanceof StorageBlock || block instanceof Unloader) return true;
         if (block instanceof GenericCrafter || block == Blocks.combustionGenerator) return block.consumesItem(item);
@@ -192,7 +255,20 @@ final class IndustrialOutletTrace {
         String resource = source.output();
         Map<Lane, Integer> path = new LinkedHashMap<>();
         edges.add(new Edge(source.id(), next.id(), resource));
+        Facility previous = source;
         while (next.transport()) {
+            Facility remote = null;
+            if (next.bridge()) {
+                Facility target = sends.get(next);
+                if (target != null) {
+                    require(direction(next, target) != ((direction + 2) & 3), "BRIDGE_DIRECTION_MISMATCH", next);
+                    remote = target;
+                } else {
+                    require(!path.isEmpty() && sends.get(previous) == next, "BRIDGE_DIRECTION_MISMATCH", next);
+                    remote = landing(next, item);
+                }
+                direction = direction(next, remote);
+            }
             if (next.belt()) {
                 require(next.rotation() != ((direction + 2) & 3), "BELT_DIRECTION_MISMATCH", next);
                 direction = next.rotation();
@@ -209,7 +285,8 @@ final class IndustrialOutletTrace {
             checkCargo(next, direction, item);
             checkExternalInput(next, direction);
             Facility from = next;
-            next = cells.get(Point2.pack(from.x() + Geometry.d4x(direction), from.y() + Geometry.d4y(direction)));
+            previous = from;
+            next = remote != null ? remote : cells.get(Point2.pack(from.x() + Geometry.d4x(direction), from.y() + Geometry.d4y(direction)));
             require(next != null, "OPEN_OUTPUT_PATH", from);
             edges.add(new Edge(from.id(), next.id(), resource));
         }
@@ -245,7 +322,7 @@ final class IndustrialOutletTrace {
 
     private void checkExternalInput(Facility receiver, int direction) {
         for (int side = 0; side < 4; side++) {
-            if (side == direction || receiver.junction() && (direction & 1) != (side & 1)) continue;
+            if (!receiver.bridge() && side == direction || receiver.junction() && (direction & 1) != (side & 1)) continue;
             int x = receiver.x() + Geometry.d4x(side), y = receiver.y() + Geometry.d4y(side);
             if (!bounds.contains(x, y) || cells.containsKey(Point2.pack(x, y))) continue;
             Building old = Vars.world.build(x, y);
