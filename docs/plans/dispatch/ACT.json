@@ -441,30 +441,17 @@
     {
       "pkgId": "ACT-04",
       "subsetId": "ACT-EXEC",
-      "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+      "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
       "reviewDoc": null,
-      "goal": "铜铅同案施工、重试对账与公开 MCP 接入",
-      "gateStatus": "GATE2_APPROVED",
-      "gate2": {
-        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#act-04",
-        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
-        "approvals": [
-          {
-            "cardId": "ACT-04-01",
-            "writeSetDigest": "fec7c41b07341cc7d0afaec383234086477c1a6c38cb97f864cfa63c486aec48"
-          },
-          {
-            "cardId": "ACT-04-02",
-            "writeSetDigest": "1515c673f62329313aa000aa4b49e89d9f2ba38ad46c063c4665a1e158e772bf"
-          }
-        ]
-      },
+      "goal": "五片矿规划、确认施工及公开查验",
+      "gateStatus": "DRAFT",
+      "gate2": null,
       "cards": [
         {
           "cardId": "ACT-04-01",
-          "title": "同案重建、桥与施工对账",
+          "title": "多片方案重建、榜单确认与分段施工对账",
           "state": "OPEN",
-          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "CMP-09-01",
             "OBS-04-02",
@@ -505,9 +492,9 @@
         },
         {
           "cardId": "ACT-04-02",
-          "title": "公开 MCP 与游玩引导",
+          "title": "公开三入口、四榜选择与游玩引导",
           "state": "OPEN",
-          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "ACT-04-01"
           ],

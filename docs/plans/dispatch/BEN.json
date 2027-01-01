@@ -1329,10 +1329,6 @@
           {
             "cardId": "BEN-08-03",
             "writeSetDigest": "7d78a0fafe9168215dcf5feff57486f649d72641cecee51b31ae8ed31b4b47cf"
-          },
-          {
-            "cardId": "BEN-08-04",
-            "writeSetDigest": "e775001dffe096a92c41c85580a017e8c9c70f5ca74a8c437816c8bc70a02281"
           }
         ]
       },
@@ -1461,12 +1457,23 @@
           "startedAt": null,
           "evidence": null,
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-08B",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
+      "reviewDoc": null,
+      "goal": "完整版五片四榜实建与铜铅联产回归",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
         {
           "cardId": "BEN-08-04",
-          "title": "独占聚合自检与公开端到端验收",
+          "title": "完整版五片四榜实建与铜铅联产回归",
           "state": "OPEN",
-          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "ACT-04-02",
             "BEN-08-02"

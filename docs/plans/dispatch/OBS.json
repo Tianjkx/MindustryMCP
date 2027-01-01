@@ -431,10 +431,6 @@
           {
             "cardId": "OBS-04-01",
             "writeSetDigest": "81a78a03712f34a1881a5923c80dc9c3cef1e95b63dfbd6b310ce3ba559ae283"
-          },
-          {
-            "cardId": "OBS-04-02",
-            "writeSetDigest": "90a8d94fb83539aeca92a7d907ef590c769f9d4233cac3101013e23256fcb16b"
           }
         ]
       },
@@ -465,15 +461,27 @@
           "startedAt": "2027-01-01T06:34:03.606104Z",
           "evidence": null,
           "blocker": null
-        },
+        }
+      ]
+    },
+    {
+      "pkgId": "OBS-04B",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
+      "reviewDoc": null,
+      "goal": "多片矿源、桥内守恒和实际入核计量",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
         {
           "cardId": "OBS-04-02",
-          "title": "有桥线路闭合守恒计量",
+          "title": "多片矿源、桥内守恒和实际入核计量",
           "state": "OPEN",
-          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "OBS-04-01",
-            "BRG-06-01"
+            "BRG-06-01",
+            "BRG-07-01"
           ],
           "exactWriteSet": [
             {

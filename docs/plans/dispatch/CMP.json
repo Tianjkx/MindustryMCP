@@ -1378,30 +1378,23 @@
     {
       "pkgId": "CMP-09",
       "subsetId": "CMP-ROUTE",
-      "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+      "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
       "reviewDoc": null,
-      "goal": "铜铅整矿六策略与联合规划",
-      "gateStatus": "GATE2_APPROVED",
-      "gate2": {
-        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#cmp-09",
-        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
-        "approvals": [
-          {
-            "cardId": "CMP-09-01",
-            "writeSetDigest": "4394e91c2fa89f18dee7cd338a7908d35de10f66246f3c4f69e5a188b0862423"
-          }
-        ]
-      },
+      "goal": "五片联合排布、六法同池与四榜比较",
+      "gateStatus": "DRAFT",
+      "gate2": null,
       "cards": [
         {
           "cardId": "CMP-09-01",
-          "title": "铜铅专用六策略与联合排布",
+          "title": "五片联合排布、六法同池与四榜比较",
           "state": "OPEN",
-          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "BRG-06-01",
             "BEN-08-01",
-            "CMP-06-02"
+            "CMP-06-02",
+            "BRG-07-01",
+            "CMP-07-01"
           ],
           "exactWriteSet": [
             {
@@ -1442,6 +1435,42 @@
             {
               "mode": "New",
               "ref": "mcp-server/test/miningPlanProjection.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-07",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
+      "reviewDoc": null,
+      "goal": "四倾向统一评分与跨片有效覆盖",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-07-01",
+          "title": "四倾向统一评分与跨片有效覆盖",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
+          "dependsOn": [
+            "CMP-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningRankingProfiles.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningRankingProfiles.test.mjs",
               "result": "create"
             }
           ],

@@ -720,6 +720,72 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BRG-07",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
+      "reviewDoc": null,
+      "goal": "同料五片联合冻结、矿格归属与预检",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-07-01",
+          "title": "同料五片联合冻结、矿格归属与预检",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
+          "dependsOn": [
+            "BRG-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialMiningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialOutletTrace.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialMiningSnapshotSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialSnapshotSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialOutletSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/jointMiningSnapshot.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/jointMiningSnapshot.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
