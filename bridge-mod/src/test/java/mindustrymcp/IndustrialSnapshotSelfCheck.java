@@ -36,6 +36,10 @@ public final class IndustrialSnapshotSelfCheck {
     private IndustrialSnapshotSelfCheck() {}
 
     static void initialize(int width, int height, int cx, int cy) {
+        initialize(width, height, cx, cy, false);
+    }
+
+    static void initialize(int width, int height, int cx, int cy, boolean foundation) {
         Core.app = new MockApplication();
         Core.files = new MockFiles();
         Core.settings = new MockSettings();
@@ -61,7 +65,7 @@ public final class IndustrialSnapshotSelfCheck {
         Vars.state.rules.defaultTeam = team;
         Vars.state.set(GameState.State.playing);
         Vars.state.tick = 80;
-        core = (CoreBlock.CoreBuild) building(Blocks.coreShard, cx, cy);
+        core = (CoreBlock.CoreBuild) building(foundation ? Blocks.coreFoundation : Blocks.coreShard, cx, cy);
         core.health = core.maxHealth = core.block.health;
         core.storageCapacity = 4000;
         for (var item : Vars.content.items()) core.items.set(item, 900);

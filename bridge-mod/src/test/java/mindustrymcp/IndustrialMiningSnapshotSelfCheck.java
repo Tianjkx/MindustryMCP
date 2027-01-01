@@ -38,7 +38,8 @@ public final class IndustrialMiningSnapshotSelfCheck {
     private IndustrialMiningSnapshotSelfCheck() {}
 
     public static void main(String[] args) {
-        initialize(256, 64, 196, 24);
+        boolean foundation = args.length == 1 && args[0].equals("--foundation-wire");
+        initialize(256, 64, 196, 24, foundation);
         check(mindustry.core.Version.build == 160 && mindustry.core.Version.revision == 9
             && "official".equals(mindustry.core.Version.type), "只接受官方 160.9 依赖");
         core.storageCapacity = 30000;
@@ -49,7 +50,7 @@ public final class IndustrialMiningSnapshotSelfCheck {
         for (int x = 56; x < 71; x++) {
             for (int y = 20; y < 30; y++) Vars.world.tile(x, y).setOverlayQuiet(Blocks.oreCopper);
         }
-        boolean multi = args.length == 1 && args[0].equals("--multi-wire");
+        boolean multi = foundation || args.length == 1 && args[0].equals("--multi-wire");
         if (multi || args.length == 0) {
             Jval result = multiWire();
             if (multi) {

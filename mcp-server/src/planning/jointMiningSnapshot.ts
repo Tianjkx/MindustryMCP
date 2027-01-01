@@ -114,7 +114,38 @@ function immutable<T>(value: T): T {
   return value;
 }
 
-function verifyClusters(f: z.infer<typeof factsSchema>, request: JointMiningRequest, tiles: Page["tiles"], ore: Page["oreTiles"]) {
+// 官方 160.9 原版核心。尺寸独立于回包，防止同步缩小足迹、实体和联合下界。
+const coreSizes = new Map<string, number>([
+  ["core-shard", 3], ["core-foundation", 4], ["core-nucleus", 5],
+  ["core-bastion", 4], ["core-citadel", 5], ["core-acropolis", 6],
+]);
+
+function verifyCoreFootprint(core: z.infer<typeof factsSchema>["core"], buildings: Page["buildings"], tiles: Page["tiles"]) {
+  const entity = buildings.find(b => b.id === core.id);
+  const size = coreSizes.get(entity?.block ?? "");
+  requireFact(entity && size && entity.size === size && entity.block === core.blockId && core.facilityId === "core",
+    "核心方块或尺寸不符");
+  // 对齐 BlueprintPreflight.computeFootprint，偶数边长向正坐标多占一格。
+  const offset = -Math.floor((size - 1) / 2);
+  const minX = core.x + offset, minY = core.y + offset;
+  const maxX = minX + size - 1, maxY = minY + size - 1;
+  const expected = { minX, minY, maxX, maxY, size, offset };
+  requireFact(equal(core.footprint, expected) && equal(entity.footprint, expected), "核心足迹不符");
+  let count = 0;
+  for (const { x, y, building } of tiles) {
+    const inside = x >= minX && x <= maxX && y >= minY && y <= maxY;
+    const b = building as Record<string, unknown> | null;
+    const anchored = b?.x === core.x && b?.y === core.y;
+    requireFact(inside === anchored && (!inside || (b?.block === entity.block && b.team === core.team
+      && b.size === size && b.rotation === entity.rotation)), "核心占地格不符");
+    if (inside) count++;
+  }
+  requireFact(count === size * size, "核心占地截断");
+  return expected;
+}
+
+function verifyClusters(f: z.infer<typeof factsSchema>, request: JointMiningRequest, tiles: Page["tiles"],
+  ore: Page["oreTiles"], buildings: Page["buildings"]) {
   const b = request.bounds;
   const index = (x: number, y: number) => (x - b.x) * b.height + y - b.y;
   const expected = new Map<number, number>();
@@ -156,9 +187,7 @@ function verifyClusters(f: z.infer<typeof factsSchema>, request: JointMiningRequ
     requireFact(!f.scan.minimumBounds && !f.scan.previewReasons, "旧模式混入多片数据");
     return;
   }
-  const fp = z.object({ minX: nat, minY: nat, maxX: nat, maxY: nat, size: nat.positive() }).parse(f.core.footprint);
-  requireFact(fp.size % 2 === 1 && fp.minX + fp.maxX === 2 * request.core.x && fp.minY + fp.maxY === 2 * request.core.y
-    && fp.maxX - fp.minX + 1 === fp.size && fp.maxY - fp.minY + 1 === fp.size, "核心足迹不符");
+  const fp = verifyCoreFootprint(f.core, buildings, tiles);
   const xs = ore.map(p => p.x), ys = ore.map(p => p.y);
   const x = Math.max(0, Math.min(fp.minX, ...xs) - 1), y = Math.max(0, Math.min(fp.minY, ...ys) - 1);
   const width = Math.min(f.worldWidth, Math.max(fp.maxX, ...xs) + 2) - x;
@@ -287,7 +316,7 @@ export async function freezeJointMiningSnapshot(bridge: Transport, input: JointM
     && buildings.some(s => s.id === c.id && s.core === true && s.team === c.team && s.x === c.x && s.y === c.y)
     && request.products.every(p => f.storage.freeByProduct[p] > 0
       && f.storage.freeByProduct[p] === c.storageCapacity - c.inventory[p]), "核心或库存池不符");
-  verifyClusters(f, request, tiles, oreTiles);
+  verifyClusters(f, request, tiles, oreTiles, buildings);
   requireFact(performance.now() - start < limits.ttlMs, "冻结过期");
   return immutable({ ...f, request, freezeRef: ref, tiles, buildings, drillSites, scan: { ...f.scan, oreTiles } });
 }

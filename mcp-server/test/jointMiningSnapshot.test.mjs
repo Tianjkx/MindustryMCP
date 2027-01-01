@@ -61,16 +61,66 @@ function transport(w) {
 }
 
 // 只消费离线自检导出的真实回包，不发现或连接游戏。
-function reseal(w, raw) {
+function reseal(w, raw, index = 2) {
   const hash = (kind, text) => createHash("sha256").update("joint-mining-" + kind + "-v3\n" + text).digest("hex");
-  const h = w.frozen.result, m = JSON.parse(h.manifest), d = m.pages[2];
-  w.pages[2].result.payload = raw;
+  const h = w.frozen.result, m = JSON.parse(h.manifest), d = m.pages[index];
+  w.pages[index].result.payload = raw;
   m.pageBytes += Buffer.byteLength(raw) - d.bytes;
   d.bytes = Buffer.byteLength(raw);
   d.digest = hash("page", raw);
   h.manifest = JSON.stringify(m);
   h.freezeRef.globalDigest = hash("manifest", h.manifest);
   for (const p of w.pages) p.result.freezeRef = h.freezeRef;
+}
+
+for (const [path, block, size] of [
+  [process.env.MULTI_MINING_WIRE, "core-shard", 3],
+  [process.env.MULTI_FOUNDATION_WIRE, "core-foundation", 4],
+]) {
+  if (!path) continue;
+  const wire = JSON.parse(readFileSync(path, "utf8"));
+  const read = w => freezeJointMiningSnapshot(transport(w), w.request);
+  test(block + " 原生足迹、下界和整案预检", async () => {
+    const s = await read(wire);
+    assert.equal(s.core.blockId, block);
+    assert.deepEqual(s.core.footprint, { minX: 195, minY: 23, maxX: 194 + size, maxY: 22 + size, size, offset: -1 });
+    assert.deepEqual(s.scan.minimumBounds, { x: 181, y: 19, width: 15 + size, height: 9 });
+    const result = await checkJointMiningPlacements(transport(wire), s, wire.layout);
+    assert.ok(result.canPlace && !result.executable && result.queuedCount === 0);
+  });
+  test(block + " 重算摘要后仍拒绝伪造核心和下界", async () => {
+    const changes = [
+      f => f.core.footprint.offset--, f => f.core.x++, f => f.core.footprint.minY++,
+      f => f.core.footprint.maxX--, f => f.scan.minimumBounds.width--, f => f.scan.minimumBounds.y++,
+      f => f.core.blockId = "core-bastion",
+    ];
+    if (size === 4) changes.unshift(f => {
+      const fp = f.core.footprint;
+      fp.size--;
+      fp.maxX--;
+      fp.maxY--;
+      f.scan.minimumBounds.width--;
+    });
+    for (const change of changes) {
+      const w = structuredClone(wire);
+      const m = JSON.parse(w.frozen.result.manifest);
+      change(m.facts);
+      w.frozen.result.manifest = JSON.stringify(m);
+      reseal(w, w.pages[2].result.payload);
+      await assert.rejects(read(w), { code: "INVALID_JOINT_SNAPSHOT" }, String(change));
+    }
+  });
+  test(block + " 实体和逐格占地须与核心一致", async () => {
+    for (const change of [b => b.size++, b => b.footprint.maxY--, b => b.block = "core-bastion",
+      (b, t) => t.building.x++, (b, t) => t.building = null, (b, t, outside) => outside.building = t.building]) {
+      const w = structuredClone(wire);
+      const page = JSON.parse(w.pages[3].result.payload);
+      const at = (x, y) => page.tiles.find(t => t.x === x && t.y === y);
+      change(page.buildings.find(b => b.core), at(194 + size, 22 + size), at(200, 24));
+      reseal(w, JSON.stringify(page), 3);
+      await assert.rejects(read(w), { code: "INVALID_JOINT_SNAPSHOT" }, String(change));
+    }
+  });
 }
 
 if (process.env.MULTI_MINING_WIRE) {
