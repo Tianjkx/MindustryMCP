@@ -604,15 +604,62 @@ function follows(previous: Execution, current: Execution): boolean {
   });
 }
 
+// 写前只有 PREVIEW 能发确认，已确认且无在途项时只能发 nextSegment。
+// 首次回包和之后每次对账都以同一份写前账目为准，不能把一次只读查询当成写入证据。
+function checkedWriteOutcome(before: Execution, result: Execution) {
+  requireFact(follows(before, result), "OPERATION_DRIFT");
+  const r = before.receipt, after = result.receipt;
+  if (after.status === "FAILED" || after.status === "UNKNOWN") return result;
+  requireFact(after.confirmationDigest === before.planDigest, "CONFIRMATION_UNPROVEN");
+  if (r.status === "PREVIEW") return result;
+
+  const index = r.nextSegment;
+  requireFact(index !== null && !r.items.some(i => i.operationId && !i.verified), "SEGMENT_UNPROVEN");
+  for (const [i, s] of r.segments.entries()) {
+    const ids = after.segments[i].operationIds;
+    requireFact(s.operationIds.every((id, j) => ids[j] === id)
+      && (i === index || ids.length === s.operationIds.length), "OPERATION_DRIFT");
+  }
+  const added = after.segments[index].operationIds.length - r.segments[index].operationIds.length;
+  // 直接写回包与请求对应。查账时只有本段新增操作号或新进入节流可作证，等待时长不作证。
+  const throttle = after.status === "THROTTLED" && after.nextSegment === index
+    && (!after.readOnly || r.status !== "THROTTLED");
+  requireFact((added > 0 || throttle) && added >= after.newAcceptedCount, "SEGMENT_UNPROVEN");
+  return result;
+}
+
 async function execute(action: IndustrialAction, ticket: Ticket, options: IndustrialOptions, connection: Connection, input: Json) {
   const { plan: p, planDigest } = ticket;
   const key = { projectId: p.projectId, planVersion: p.planVersion, planDigest, worldSessionId: world(p) };
   const read = async () => checkedExecution(ticket,
     await connection.callWithEnvelope("l2_planning.get_industrial_status", key));
-  let previous: Execution | undefined;
-  const unknown = (errorCode: string) => ({ ...ticket, status: "UNKNOWN", errorCode,
+  const unknown = (errorCode: string, previous?: Execution) => ({ ...ticket, status: "UNKNOWN", errorCode,
     outcomeUnknown: true, reconciledAfterLoss: false, retryAllowed: false,
     ...(previous && { lastKnownReceipt: previous.receipt, lastKnownSession: previous.executionSession }) });
+  const pending = (code: string, before: Execution, lastObservedTick = before.executionSession.tick) =>
+    ({ ...unknown(code, before), pendingWrite: { lastObservedTick } });
+  async function reconcile(before: Execution, lastObservedTick = before.executionSession.tick) {
+    try {
+      const current = await read();
+      // 新的查询时间只能防止后续查询倒退，不能代替本段的受理凭据。
+      requireFact(current.executionSession.tick >= lastObservedTick, "OPERATION_DRIFT");
+      lastObservedTick = current.executionSession.tick;
+      const result = checkedWriteOutcome(before, current);
+      if (result.receipt.outcomeUnknown) return pending(result.receipt.errorCode!, result);
+      return { ...result, reconciledAfterLoss: true };
+    } catch {
+      return pending("RECONCILIATION_FAILED", before, lastObservedTick);
+    }
+  }
+  // 旧版的丢回执结果只有 RECONCILIATION_FAILED。未决请求允许反复只读查账，原始凭据不可被旧状态覆盖。
+  if (input.pendingWrite !== undefined || input.errorCode === "RECONCILIATION_FAILED") {
+    requireFact(action === "status" && input.retryAllowed === false, "RECONCILIATION_REQUIRED");
+    const progress = z.object({ lastObservedTick: nat }).strict().optional().parse(input.pendingWrite);
+    const before = checkedExecution(ticket, {
+      result: input.lastKnownReceipt, session: envelope.parse(input.lastKnownSession),
+    });
+    return reconcile(before, progress?.lastObservedTick);
+  }
   let current: Execution;
   try {
     current = await read();
@@ -624,10 +671,9 @@ async function execute(action: IndustrialAction, ticket: Ticket, options: Indust
   const saved = input.receipt ?? input.lastKnownReceipt;
   const session = input.executionSession ?? input.lastKnownSession;
   if (saved !== undefined || session !== undefined) {
-    previous = checkedExecution(ticket, { result: saved, session: envelope.parse(session) }, (saved as Json)?.readOnly === false);
-    if (!follows(previous, current)) return unknown("OPERATION_DRIFT");
+    const previous = checkedExecution(ticket, { result: saved, session: envelope.parse(session) }, (saved as Json)?.readOnly === false);
+    if (!follows(previous, current)) return unknown("OPERATION_DRIFT", previous);
   }
-  previous = current;
   if (action === "status") return current;
   const r = current.receipt;
   if (action === "start-meter" || action === "get-meter" || action === "stop-meter") {
@@ -645,43 +691,23 @@ async function execute(action: IndustrialAction, ticket: Ticket, options: Indust
   }
   // 只有确认过、无在途项、且轮到本段时才发一次写请求。丢回执后永远只读，不在本次调用补单。
   const method = confirm ? "l2_planning.confirm_industrial" : "l2_planning.execute_industrial_segment";
-  function confirmOutcome(result: Execution) {
-    requireFact(follows(current, result), "OPERATION_DRIFT");
-    const after = result.receipt;
-    if (after.status === "FAILED" || after.status === "UNKNOWN") return result;
-    requireFact(after.confirmationDigest === planDigest, "CONFIRMATION_UNPROVEN");
-    if (!confirm) {
-      const index = options.segment!;
-      for (const [i, s] of r.segments.entries()) {
-        const ids = after.segments[i].operationIds;
-        requireFact(s.operationIds.every((id, j) => ids[j] === id)
-          && (i === index || ids.length === s.operationIds.length), "OPERATION_DRIFT");
-      }
-      const added = after.segments[index].operationIds.length - r.segments[index].operationIds.length;
-      requireFact((added > 0 || after.status === "THROTTLED") && added >= after.newAcceptedCount,
-        "SEGMENT_UNPROVEN");
-    }
-    return result;
-  }
   try {
     const reply = await connection.callWithEnvelope(method,
       { ...key, confirmationDigest: planDigest, ...(!confirm && { segment: options.segment }) });
-    return confirmOutcome(checkedExecution(ticket, reply, !confirm));
+    return checkedWriteOutcome(current, checkedExecution(ticket, reply, !confirm));
   } catch (error) {
     if (error instanceof PlannerInputError && ["WORLD_SESSION_CHANGED", "BRIDGE_IDENTITY_CHANGED"].includes(error.code)) {
-      return unknown(error.code);
+      return pending(error.code, current);
     }
+    // BridgeClient 在建立连接失败时尚未发送该请求。超时、断线和写失败均无此保证。
+    if (error instanceof BridgeRpcError && error.source === "client" && error.method === method
+      && error.code === "CONNECT_FAILED") throw error;
     if (error instanceof BridgeRpcError && error.source === "bridge") {
-      if (["WORLD_SESSION_CHANGED", "PLAN_NOT_FOUND", "NO_WORLD"].includes(error.code)) return unknown(error.code);
+      if (["WORLD_SESSION_CHANGED", "PLAN_NOT_FOUND", "NO_WORLD"].includes(error.code)) return pending(error.code, current);
       // 主线程已开始执行后同样可能返回 TIMEOUT，不能据此认定零受理。
       if (error.code !== "TIMEOUT" && error.code !== "INTERNAL_ERROR") throw error;
     }
-    try {
-      // 残缺回包等同于丢失回包。再次读到原来的 CONFIRMED 也不能证明本次写入的结果。
-      return { ...confirmOutcome(await read()), reconciledAfterLoss: true };
-    } catch {
-      return unknown("RECONCILIATION_FAILED");
-    }
+    return reconcile(current);
   }
 }
 

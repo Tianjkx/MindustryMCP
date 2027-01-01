@@ -35,7 +35,8 @@ function industrialHelp() {
     notes: [
       "连接前明确指定隔离桌面局的 MINDUSTRY_MCP_BRIDGE_FILE。离线 preview 需要把原 review.snapshot 放入输入的 snapshot 字段，只能回放。",
       "按实际地图调整范围、核心、目标和预算，重新规划要提高 planVersion。先审查预览返回的 plan、逐边 flowRates 和 review，再明确传入 planDigest。",
-      "确认和施工均读取原预览回包。每次 execute 只申请一段。用 status 核对 nextSegment、受理明细及在途队列。UNKNOWN 停发，丢回执先查账。",
+      "首次确认使用预览回包。每次 execute 只申请一段。用 status 核对 nextSegment、受理明细及在途队列。",
+      "后续 --fixture 传最新完整回包。遇到 UNKNOWN 或 retryAllowed=false 时只用 status 查账，查询失败保留上次回包，切勿改用旧预览重发。",
       "全员完工且队列清空后才能开始计量。默认 exact，frame 需每步显式选定，换模式先按原编号停止。verify-meter 只回放完整计量回包。",
       "ok 只表示命令得到结果。施工检查 receipt.verified，交付检查 assessment.status 与逐窗 deliveries，离线结果不代表实机验收。",
     ],

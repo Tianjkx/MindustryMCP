@@ -72,8 +72,9 @@ const reason = code => e => e.code === code;
 test("CLI 帮助的输入示例可解析，非法参数、重复授权与离线 V2 不能发现 Bridge", () => {
   const help = spawnSync(process.execPath, [cliPath, "--industrial", "help"], { encoding: "utf8" });
   assert.equal(help.status, 0);
-  const { example, commands } = JSON.parse(help.stdout).result;
+  const { example, commands, notes } = JSON.parse(help.stdout).result;
   assert.ok(commands.length >= 9);
+  assert.ok(notes.some(note => note.includes("最新完整回包") && note.includes("status") && note.includes("retryAllowed=false")));
   assert.equal(cli("preview", example, "--live").error.code, "EXPLICIT_BRIDGE_REQUIRED");
   for (const flags of [["--live", "--live"], ["--segment", "1"], ["--confirm", "0"], ["--benchmark"]]) {
     assert.equal(cli("preview", example, ...flags).error.code, "INVALID_ARGUMENT");
@@ -621,16 +622,81 @@ function readyJoint() {
   return data;
 }
 
+function throttle(r) {
+  Object.assign(r, { status: "THROTTLED", retryAfterMs: 123, errorCode: "THROTTLED" });
+  r.segments[r.nextSegment].status = "THROTTLED";
+}
+
+const statusMethod = "l2_planning.get_industrial_status";
+const executeMethod = "l2_planning.execute_industrial_segment";
+const confirmMethod = "l2_planning.confirm_industrial";
+
+for (const source of ["client", "bridge"]) for (const before of ["THROTTLED", "CONFIRMED", "PREVIEW"]) {
+  test(`丢回执 ${source} TIMEOUT 后旧 ${before} 跨多次 status 仍须阻止重发`, async () => {
+    const data = readyJoint(), confirming = before === "PREVIEW";
+    if (before === "THROTTLED") throttle(data.receipt);
+    if (confirming) Object.assign(data.receipt, { status: before, confirmationDigest: null });
+    const transport = mockTransport(data, method => {
+      if (method !== statusMethod) throw new BridgeRpcError("TIMEOUT", "private-value", source);
+    });
+    const options = { ...live, confirmationDigest: data.planDigest, ...(!confirming && { segment: 0 }) };
+    const write = input => runIndustrialAction(confirming ? "confirm" : "execute", input, options, transport);
+    const method = confirming ? confirmMethod : executeMethod;
+    let result = await write(data);
+    assert.deepEqual(transport.calls, [statusMethod, method, statusMethod]);
+    const counts = [1];
+    for (let i = 0; i <= 3; i++) {
+      // 和 CLI 一样只传上次完整 JSON。更新信封时间或等待时间，均不产生新的操作凭据。
+      if (i) {
+        if (i >= 2) data.executionSession.tick++;
+        if (i === 3 && before === "THROTTLED") data.receipt.retryAfterMs++;
+        result = await runIndustrialAction("status", JSON.parse(JSON.stringify({ ok: true, result })), live, transport);
+      }
+      const code = await write(result).then(() => "RESENT", error => error.code);
+      counts.push(transport.calls.filter(m => m === method).length);
+      assert.deepEqual(
+        { status: result.status, reconciled: result.reconciledAfterLoss,
+          unknown: result.outcomeUnknown, retry: result.retryAllowed, code, counts },
+        { status: "UNKNOWN", reconciled: false, unknown: true, retry: false, code: "RECONCILIATION_REQUIRED",
+          counts: Array(i + 2).fill(1) });
+      assert.equal(result.lastKnownReceipt.status, before);
+    }
+    assert.deepEqual(transport.calls, [statusMethod, method, ...Array(4).fill(statusMethod)]);
+  });
+}
+
+test("丢回执的旧版未决结果经 CLI 往返仍拦截确认和施工，不能用较早的查询解锁", async () => {
+  const data = readyJoint(), options = { ...live, segment: 0, confirmationDigest: data.planDigest };
+  const b = mockTransport(data, method => {
+    if (method === executeMethod) throw new BridgeRpcError("TIMEOUT", "lost", "bridge");
+  });
+  const legacy = await runIndustrialAction("execute", data, options, b);
+  delete legacy.pendingWrite;
+  data.executionSession.tick += 10;
+  const locked = await runIndustrialAction("status", legacy, live, b);
+  assert.equal(locked.retryAllowed, false);
+  for (const action of ["confirm", "execute"]) {
+    const args = action === "execute" ? ["--segment", "0"] : [];
+    const denied = cli(action, { ok: true, result: locked }, "--live", "--confirm", data.planDigest, ...args);
+    assert.equal(denied.status, 2);
+    assert.equal(denied.error.code, "RECONCILIATION_REQUIRED");
+  }
+  throttle(data.receipt);
+  data.executionSession.tick--;
+  const older = await runIndustrialAction("status", locked, live, b);
+  assert.equal(older.retryAllowed, false);
+  data.executionSession.tick++;
+  assert.equal((await runIndustrialAction("status", older, live, b)).reconciledAfterLoss, true);
+  assert.deepEqual(b.calls.filter(m => m !== statusMethod), [executeMethod]);
+});
+
 test("执行回执丢失或主线程执行途中超时都先查询，二次失联锁为未知", async () => {
   for (const source of ["client", "bridge"]) for (const lost of [true, false]) {
     const data = readyJoint();
     const transport = mockTransport(data, (method, _, i) => {
       if (i === 2) {
         assert.equal(method, "l2_planning.execute_industrial_segment");
-        if (!lost) {
-          Object.assign(data.receipt, { status: "THROTTLED", retryAfterMs: 123, errorCode: "THROTTLED" });
-          data.receipt.segments[0].status = "THROTTLED";
-        }
+        if (!lost) throttle(data.receipt);
         throw new BridgeRpcError("TIMEOUT", "private-value", source);
       }
       if (i === 3 && lost) throw new BridgeRpcError("CONNECTION_LOST", "private-value");
@@ -647,6 +713,122 @@ test("执行回执丢失或主线程执行途中超时都先查询，二次失�
     } else assert.equal(result.receipt.status, "THROTTLED");
     assert.doesNotMatch(JSON.stringify(result), /private-/);
   }
+});
+
+test("丢回执后新节流可恢复，直接写回包即使再次同值节流也可核实", async () => {
+  const data = readyJoint(), options = { ...live, segment: 0, confirmationDigest: data.planDigest };
+  const b = mockTransport(data, (method, _, i) => {
+    if (method !== executeMethod) return;
+    if (i === 2) throw new BridgeRpcError("TIMEOUT", "lost");
+    return { result: { ...data.receipt, readOnly: false }, session: data.executionSession };
+  });
+  const lost = await runIndustrialAction("execute", data, options, b);
+  assert.equal(lost.retryAllowed, false);
+  throttle(data.receipt);
+  const fresh = await runIndustrialAction("status", lost, live, b);
+  assert.equal(fresh.reconciledAfterLoss, true);
+  assert.equal(fresh.receipt.status, "THROTTLED");
+  const direct = await runIndustrialAction("execute", fresh, options, b);
+  assert.equal(direct.receipt.status, "THROTTLED");
+  assert.equal(direct.receipt.readOnly, false);
+  assert.deepEqual(b.calls, [statusMethod, executeMethod, statusMethod, statusMethod, statusMethod, executeMethod]);
+});
+
+test("确认丢回执后只有读到已绑定的确认才恢复，重复确认只读", async () => {
+  for (const delayed of [true, false]) {
+    const data = readyJoint(), confirmed = data.receipt;
+    data.receipt = { ...confirmed, status: "PREVIEW", confirmationDigest: null };
+    const options = { ...live, confirmationDigest: data.planDigest };
+    const b = mockTransport(data, method => {
+      if (method !== confirmMethod) return;
+      if (!delayed) data.receipt = confirmed;
+      throw new BridgeRpcError("TIMEOUT", "lost", "bridge");
+    });
+    let result = await runIndustrialAction("confirm", data, options, b);
+    if (delayed) {
+      assert.equal(result.retryAllowed, false);
+      data.receipt = confirmed;
+      result = await runIndustrialAction("status", result, live, b);
+    }
+    assert.equal(result.reconciledAfterLoss, true);
+    assert.equal(result.receipt.confirmationDigest, data.planDigest);
+    assert.equal((await runIndustrialAction("confirm", result, options, b)).receipt.status, "CONFIRMED");
+    assert.deepEqual(b.calls.filter(m => m !== statusMethod), [confirmMethod]);
+  }
+});
+
+test("权威未投递或明确拒绝不自动重试，恢复后允许显式执行", async () => {
+  for (const [source, code] of [["client", "CONNECT_FAILED"], ["bridge", "OTHER_PROJECT_IN_FLIGHT"]]) {
+    const data = readyJoint(), options = { ...live, segment: 0, confirmationDigest: data.planDigest };
+    const b = mockTransport(data, (method, _, i) => {
+      if (method !== executeMethod) return;
+      if (i === 2) throw new BridgeRpcError(code, "private-value", source, method);
+      throttle(data.receipt);
+      return { result: { ...data.receipt, readOnly: false }, session: data.executionSession };
+    });
+    await assert.rejects(runIndustrialAction("execute", data, options, b), reason(code));
+    assert.deepEqual(b.calls, [statusMethod, executeMethod]);
+    assert.equal((await runIndustrialAction("execute", data, options, b)).receipt.status, "THROTTLED");
+    assert.deepEqual(b.calls, [statusMethod, executeMethod, statusMethod, executeMethod]);
+  }
+});
+
+test("丢回执后拒绝跨段操作和失联，保留写前凭据直至本段在途或完成", async () => {
+  const data = jointFixture(), done = data.receipt, index = done.segments.length - 1;
+  const options = { ...live, segment: index, confirmationDigest: data.planDigest };
+  const pending = structuredClone(done), segment = pending.segments[index];
+  const rows = pending.items.filter(i => i.segment === index);
+  // 末段已有一项完工并遭节流。读到相同的旧操作号，不足以断定新请求的结果。
+  for (const row of rows.slice(1)) Object.assign(row, { accepted: false, verified: false, status: "NOT_EXECUTED",
+    operationId: null, buildingId: null, health: null });
+  segment.operationIds = segment.operationIds.slice(0, 1);
+  const count = done.acceptedCount - rows.length + 1;
+  Object.assign(pending, { nextSegment: index, verified: false, partial: true, acceptedCount: count,
+    completedCount: count, remainingCount: rows.length - 1 });
+  throttle(pending);
+  data.receipt = pending;
+  let offline = false;
+  const b = mockTransport(data, method => {
+    if (method === executeMethod) throw new BridgeRpcError("CONNECTION_CLOSED", "lost");
+    if (offline) throw new BridgeRpcError("PLAN_NOT_FOUND", "missing", "bridge");
+  });
+  const lost = await runIndustrialAction("execute", data, options, b);
+  assert.equal(lost.retryAllowed, false);
+  offline = true;
+  const absent = await runIndustrialAction("status", lost, live, b);
+  assert.deepEqual(absent.lastKnownReceipt, pending);
+  offline = false;
+  const stale = await runIndustrialAction("status", absent, live, b);
+  assert.equal(stale.retryAllowed, false);
+  data.receipt = structuredClone(done);
+  const wrong = data.receipt.items.find(i => i.segment === 0);
+  const other = data.receipt.segments[0].operationIds;
+  other[other.indexOf(wrong.operationId)] = "other-operation";
+  wrong.operationId = "other-operation";
+  const drift = await runIndustrialAction("status", stale, live, b);
+  assert.equal(drift.retryAllowed, false);
+  assert.deepEqual(drift.lastKnownReceipt, pending);
+  Object.assign(rows[1], { accepted: true, inQueue: true, status: "QUEUED",
+    operationId: done.segments[index].operationIds[1] });
+  segment.operationIds.push(rows[1].operationId);
+  Object.assign(pending, { acceptedCount: count + 1, remainingCount: rows.length - 2, queuedCount: 1, queueSize: 1 });
+  data.receipt = pending;
+  const queued = await runIndustrialAction("status", drift, live, b);
+  assert.equal(queued.reconciledAfterLoss, true);
+  assert.equal(queued.receipt.status, "THROTTLED");
+  assert.equal(queued.receipt.verified, false);
+  assert.equal((await runIndustrialAction("execute", queued, options, b)).receipt.queuedCount, 1);
+  rows[1].status = "RUNNING";
+  assert.equal((await runIndustrialAction("execute", queued, options, b)).receipt.items
+    .find(row => row.facilityId === rows[1].facilityId).status, "RUNNING");
+  // 另一种读回时机是本次提交已建完末段，队列全空。
+  data.receipt = done;
+  const complete = await runIndustrialAction("status", lost, live, b);
+  assert.equal(complete.receipt.verified, true);
+  assert.equal(complete.receipt.queueSize, 0);
+  assert.equal(complete.reconciledAfterLoss, true);
+  assert.equal((await runIndustrialAction("execute", complete, options, b)).receipt.status, "COMPLETED");
+  assert.deepEqual(b.calls.filter(m => m !== statusMethod), [executeMethod]);
 });
 
 test("前置查账拒绝伪造的阶段、受理、队列与确认关系，不得触发写入", async () => {
