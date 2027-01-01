@@ -1306,6 +1306,170 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BEN-08",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+      "reviewDoc": null,
+      "goal": "桥运量校准、联产复算与公开 MCP 验收",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-08-01",
+          "title": "方向、单对与阵列分层校准及批准证据验证",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/bridgeCapacityCalibration.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/bridgeCapacityCalibration.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningBridgeEvidence.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningBridgeEvidence.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-mining-bridge-calibration.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/standards/mining-bridge-evidence.md",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-08-02",
+          "title": "同案三次对照、独立精确复算",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningDeliveryComparison.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningDeliveryComparison.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-mining-joint-acceptance.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/standards/mining-joint-acceptance.md",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-08-03",
+          "title": "桥专用逐帧采样器、内部采样入口",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [
+            "OBS-04-01",
+            "BEN-08-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MiningBridgeSampler.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/MiningBridgeSamplerSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/sample-mining-bridge.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-08-04",
+          "title": "独占聚合自检与公开端到端验收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [
+            "ACT-04-02",
+            "BEN-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-mining-selfchecks.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/run-mining-acceptance.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningEndToEnd.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/tasks/copper-lead-delivery.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

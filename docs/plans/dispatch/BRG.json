@@ -643,6 +643,70 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BRG-06",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+      "reviewDoc": null,
+      "goal": "双矿同帧冻结、出料关系与原生预检",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-06-01",
+          "title": "铜铅同帧冻结、桥与物理边预检",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialMiningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialOutletTrace.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialMiningSnapshotSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialSnapshotSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialOutletSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/jointMiningSnapshot.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/jointMiningSnapshot.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

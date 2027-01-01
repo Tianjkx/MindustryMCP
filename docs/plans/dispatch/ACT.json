@@ -437,6 +437,130 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "ACT-04",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+      "reviewDoc": null,
+      "goal": "铜铅同案施工、重试对账与公开 MCP 接入",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-04-01",
+          "title": "同案重建、桥与施工对账",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [
+            "CMP-09-01",
+            "OBS-04-02",
+            "ACT-03-02",
+            "BEN-08-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningExecutionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MiningExecutionLedger.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/MiningExecutionSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningExecution.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningExecution.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-04-02",
+          "title": "公开 MCP 与游玩引导",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [
+            "ACT-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/miningPlanService.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "schemas/tool-profiles.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/tests/toolProfiles.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/productionDemandMcp.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/smartPlanningContract.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-l2-planning-bridge.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-mine-routing.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "docs/reference/mcp-tools.md",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningPlanMcp.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

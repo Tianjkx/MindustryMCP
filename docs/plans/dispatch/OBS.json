@@ -416,6 +416,76 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "OBS-04",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+      "reviewDoc": null,
+      "goal": "原生桥在途读取与铜铅产线闭合计量",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-04-01",
+          "title": "桥内在途只读探针",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeTransitReader.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BridgeTransitSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-04-02",
+          "title": "有桥线路闭合守恒计量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+          "dependsOn": [
+            "OBS-04-01",
+            "BRG-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialLineMeter.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/IndustrialMeterSelfCheck.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/MiningLineSelfCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MiningLineProof.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }
