@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 8 · WAITING_GATE2: 331 · BLOCKED_DEP: 10 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 80
+ACTIVE: 8 · WAITING_GATE2: 330 · BLOCKED_DEP: 10 · BLOCKED_BY_WRI: 0 · READY: 1 · DONE: 80
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -87,7 +87,7 @@ ACTIVE: 8 · WAITING_GATE2: 331 · BLOCKED_DEP: 10 · BLOCKED_BY_WRI: 0 · READY
 | BEN | BEN-07-01 | 工业规划实验室 · 铜线编辑与真实矿场离线复评 | ACTIVE | t3/ben-07-01-industrial-copper-editor |
 | BEN | BEN-08-01 | 方向、单对与阵列分层校准及批准证据验证 | ACTIVE | t3/ben-08-01-bridge-evidence |
 | BEN | BEN-08-02 | 同案三次对照、独立精确复算 | DONE |  |
-| BEN | BEN-08-03 | 桥专用逐帧采样器、内部采样入口 | WAITING_GATE2 | 未过门 2 |
+| BEN | BEN-08-03 | 桥专用逐帧采样器、内部采样入口 | READY |  |
 | BEN | BEN-08-04 | 完整版五片四榜实建与铜铅联产回归 | BLOCKED_DEP |  |
 | BEN | BEN-09-01 | 工业实验室本地回放、定位与同条件比较 | BLOCKED_DEP |  |
 | BEN | BEN-09-02 | 完整版玩法、显示和回放联合验收 | BLOCKED_DEP |  |

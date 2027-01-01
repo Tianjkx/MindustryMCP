@@ -1536,8 +1536,17 @@
       "planDoc": "docs/plans/draft/l2-bridge-joint-test-plan.md",
       "reviewDoc": null,
       "goal": "与固定校验器联合提测，独立采集铜铅单桥与桥阵逐帧运量证据。",
-      "gateStatus": "DRAFT",
-      "gate2": null,
+      "gateStatus": "GATE2_APPROVED",
+      "gate2": {
+        "decisionRef": "69e0a1a2fd48a9a4f81a863d24a08318f7bef7e1:docs/plans/l2-bridge-joint-test-gate2.md#ben-08c",
+        "approvedPlanBlob": "1f93fed8a7765ac77005f58978c58cf1e340bd43",
+        "approvals": [
+          {
+            "cardId": "BEN-08-03",
+            "writeSetDigest": "7d78a0fafe9168215dcf5feff57486f649d72641cecee51b31ae8ed31b4b47cf"
+          }
+        ]
+      },
       "cards": [
         {
           "cardId": "BEN-08-03",
