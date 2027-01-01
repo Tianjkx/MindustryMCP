@@ -351,7 +351,7 @@
         {
           "cardId": "OBS-03-01",
           "title": "出矿终点逐实体核验与满仓边界",
-          "state": "OPEN",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-mining-expansion-plan.md",
           "dependsOn": [
             "BRG-05-01",
@@ -386,7 +386,33 @@
           ],
           "owner": null,
           "startedAt": null,
-          "evidence": null,
+          "evidence": {
+            "integrationCommit": "e36e7572f5ee48727dcd34772ad92a6c4b4960e3",
+            "commits": [
+              "60546460a37c7e6993a1575575007a3d6c3c7a50"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "gradle -p bridge-mod -PmindustryJar=<official-160.9> check jar --offline --rerun-tasks (8/8)",
+                "ref": "combined-tree:e36e757"
+              },
+              {
+                "exitCode": 0,
+                "command": "IndustrialOutletSelfCheck (475), IndustrialMeterSelfCheck (1918), IndustrialMiningSnapshotSelfCheck (139), IndustrialSnapshotSelfCheck (154), IndustrialPowerSelfCheck (122), BatchReconciliationSelfCheck (140)",
+                "ref": "combined-tree:e36e757"
+              },
+              {
+                "exitCode": 0,
+                "command": "verify_all.py (160.9 Mud Flats 生存实建 37 项，三钻五格同向出煤，独立两组 frame 三窗均入库石墨 20/20/20，每窗门槛 17。项目所有者亲测放行，接受远处空桥拒收、炮塔转向中断、exact 本次无有效窗的限制。仓容边界仅改变申报上界)",
+                "ref": "OBS-03-01-6054646-evidence.zip sha256:1ffacd1cffd746db5785d90486e1f3726071f103f8d96f1efb8d98af502454f5"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-mining-expansion-plan.md",
+              "docs/plans/l2-mining-expansion-gate2.md"
+            ]
+          },
           "blocker": null
         }
       ]

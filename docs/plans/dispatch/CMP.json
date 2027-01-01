@@ -945,7 +945,7 @@
         {
           "cardId": "CMP-05-03",
           "title": "四线联合试排、资源分配与成品回核",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "CMP-05-02",
@@ -968,13 +968,45 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "任务-CMP-05-03 四线联合试排、资源分配与成品回核",
-            "worktree": "t3-cmp-05-03-industrial-7bde957a716dfdd4",
-            "branch": "t3/cmp-05-03-industrial-solver"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "8067e3e560201d9587029b72f9dae7620989f26c",
+            "commits": [
+              "8c7a5bf36dd1cdb8d29d179b7e14319fe5be0d5a"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run typecheck",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server test (247/247)",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test mcp-server/test/{industrialSolver,miningObjectives,industrialContracts,industrialRoutes}.test.mjs planning-core/test/rateSpec.test.mjs (109/109)",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "node scripts/run-l2-planner.mjs --fixture <l2-m1> (4 ordinary + 4 --benchmark)",
+                "ref": "combined-tree:8067e3e"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-four-pilots-plan.md",
+              "docs/plans/l2-four-pilots-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T11:15:39.416735Z",
-          "evidence": null,
           "blocker": null
         }
       ]
@@ -1004,7 +1036,7 @@
         {
           "cardId": "CMP-06-01",
           "title": "原料整矿目标、矿簇归属与独立排名",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-mining-expansion-plan.md",
           "dependsOn": [
             "CMP-05-02"
@@ -1036,19 +1068,52 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-CMP-06-01 原料整矿目标、矿簇归属与独立排名",
-            "worktree": "t3-cmp-06-01-mining-obj-8d8be88405476dd2",
-            "branch": "t3/cmp-06-01-mining-objectives"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "7740b31cd25d2b784eed4dd883700c71cb95d3c3",
+            "commits": [
+              "17b1d8113011df43abd473b1e2e21db5d10c9eab",
+              "1057276d7e510d70e362b3e3e94733e47b3724d2"
+            ],
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run typecheck",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server test (247/247)",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test mcp-server/test/{industrialSolver,miningObjectives,industrialContracts,industrialRoutes}.test.mjs planning-core/test/rateSpec.test.mjs (109/109)",
+                "ref": "combined-tree:8067e3e"
+              },
+              {
+                "exitCode": 0,
+                "command": "node scripts/run-l2-planner.mjs --fixture <l2-m1> (4 ordinary + 4 --benchmark)",
+                "ref": "combined-tree:8067e3e"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-mining-expansion-plan.md",
+              "docs/plans/l2-mining-expansion-gate2.md"
+            ]
           },
-          "startedAt": "2026-12-31T11:15:48.729470Z",
-          "evidence": null,
           "blocker": null
         },
         {
           "cardId": "CMP-06-02",
           "title": "梳状选位、多接触出矿与独立增线",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-mining-expansion-plan.md",
           "dependsOn": [
             "CMP-06-01",
@@ -1096,8 +1161,12 @@
               "result": "create"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-CMP-06-02 梳状选位、多接触出矿与独立增线",
+            "worktree": "t3-cmp-06-02-mining-exp-3c2cbbb74ccb972c",
+            "branch": "t3/cmp-06-02-mining-expansion"
+          },
+          "startedAt": "2026-12-31T12:48:41.161525Z",
           "evidence": null,
           "blocker": null
         }

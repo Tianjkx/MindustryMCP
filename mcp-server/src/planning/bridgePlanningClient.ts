@@ -5,6 +5,10 @@ import { SnapshotRefSchema } from "./contracts.js";
 import { IndustrialDrillSupplySchema, IndustrialOreSchema, IndustrialProductSchema } from "./industrialContracts.js";
 import type { IndustrialBlock, IndustrialDemandRequest } from "./industrialContracts.js";
 import { projectIndustrialRecipe } from "./knowledgeProjection.js";
+import {
+  MINING_LIMITS, MiningFreezeRefSchema, MiningRequestSchema, inbound, readMiningPages, verifyMiningIdentity,
+  verifyMiningReceipt, type MiningPlacementResult, type MiningSnapshotRequest,
+} from "./miningSnapshot.js";
 import type { SnapshotRef } from "./contracts.js";
 import type { BridgeClient, BridgeSessionEnvelope } from "../bridgeClient.js";
 
@@ -165,6 +169,21 @@ const layout = z.object({
 }).strict();
 export type IndustrialPlacementRequest = z.infer<typeof layout>;
 
+/** 大布局使用独立入口；复用必须提供本次冻结中的原生实体编号。 */
+export const MiningLayoutSchema = layout.extend({
+  placements: z.array(layout.shape.placements.element.extend({ buildingId: int.optional() })
+    .refine((f) => f.facilityId.length <= 128 && Boolean(f.reusedExisting) === (f.buildingId !== undefined)
+      && f.blockId.endsWith("-drill") === (f.resourceId !== undefined))).min(1).max(MINING_LIMITS.placements),
+  links: layout.shape.links.max(MINING_LIMITS.links),
+}).superRefine(({ placements, links }, ctx) => {
+  const ids = new Set(placements.map((f) => f.facilityId));
+  if (ids.size !== placements.length || ids.has("core") || links.some((e) => !ids.has(e.fromFacilityId)
+    || e.fromFacilityId === e.toFacilityId || e.toFacilityId !== "core" && !ids.has(e.toFacilityId))) {
+    ctx.addIssue({ code: "custom", message: "设施标识重复或连接端点不明" });
+  }
+});
+export type MiningPlacementRequest = z.infer<typeof MiningLayoutSchema>;
+
 const footprint = z.object({ minX: int, minY: int, maxX: int, maxY: int, size: int.positive(), offset: int }).strict();
 const ports = z.array(z.object({
   x: int, y: int, rotation: direction, resourceIds: z.array(item).min(1),
@@ -255,6 +274,39 @@ const industrialFacts = z.object({
 }).passthrough();
 
 type NativeSnapshot = z.infer<typeof industrialFacts>;
+const miningBounds = fullBounds.extend({ maxTiles: z.literal(MINING_LIMITS.tiles) });
+const recipeFactsSchema = z.array(evidence.omit({ producer: true }).extend({ response: z.record(z.unknown()) }));
+const profile = z.object({ itemsPerSec: positive.nullable(), evidenceRef: z.string() }).strict();
+const itemFilter = {
+  protectedExisting: z.literal(true), acceptsItems: z.boolean(),
+  filterMode: z.enum(["reject", "unrestricted", "whitelist"]), acceptedItems: z.array(z.string().min(1)),
+  bridgeLink: z.object({
+    position: int, x: int.nullable(), y: int.nullable(), linkValid: z.boolean(), reasonCode: z.string(),
+  }).strict().nullable(),
+};
+const miningFacts = industrialFacts.extend({
+  schemaVersion: z.literal(2), bounds: miningBounds, request: MiningRequestSchema, freezeRef: MiningFreezeRefSchema,
+  scan: industrialFacts.shape.scan.extend({ bounds: miningBounds, maxTiles: z.literal(MINING_LIMITS.tiles) }),
+  tiles: z.array(industrialFacts.shape.tiles.element.extend({
+    unitOccupied: z.boolean(),
+    building: industrialFacts.shape.tiles.element.shape.building.unwrap().extend(itemFilter).nullable(),
+  })).max(MINING_LIMITS.tiles),
+  drillSites: industrialFacts.shape.drillSites.max(MINING_LIMITS.tiles * 2),
+  buildings: z.array(industrialFacts.shape.buildings.element.extend({
+    ...itemFilter, itemBridge: z.boolean(),
+    neighborIds: z.array(int), neighborhoodComplete: z.boolean(), inCorePool: z.boolean(),
+    storedItems: z.record(z.string().regex(/^item:[^\s:]+$/), int.positive()).optional(),
+    cargoByDirection: z.array(z.array(z.string().min(1))).length(4).optional(),
+  })).max(MINING_LIMITS.tiles),
+  storage: z.object({ poolId: z.string().min(1), freeByProduct: z.record(nat) }).strict(),
+  transportProfiles: z.tuple([
+    profile.extend({ block: z.literal("conveyor"), basis: z.enum(["conveyor-displayedSpeed", "unknown"]) }),
+    profile.extend({ block: z.literal("junction"), basis: z.enum(["junction-displayedSpeed", "unknown"]), independentAxes: z.boolean() }),
+  ]),
+  recipeFacts: recipeFactsSchema.max(3),
+});
+export type MiningSnapshotFacts = z.infer<typeof miningFacts>;
+export type MiningSnapshot = MiningSnapshotFacts & { replayDigest: string };
 export type IndustrialPlanningSnapshot = NativeSnapshot & {
   request: IndustrialSnapshotRequest;
   recipeFacts: IndustrialDemandRequest["recipeFacts"];
@@ -357,22 +409,35 @@ export class BridgePlanningClient {
     if (result.status !== "CURRENT" || result.canPlace !== true || reasons.length) {
       throw new BridgePlanningError("PREFLIGHT_REJECTED", "工业原生预检未通过。", reasons);
     }
-    const p = asObject(result.preflight, "preflight");
     const fresh = parseBridgeSnapshotRef(result.snapshotRef, "industrial preflight");
-    const additions = checked.placements.filter((placement) => !placement.reusedExisting);
     if (result.checkedSnapshotId !== snapshot.snapshotRef.snapshotId || fresh.gameVersion !== snapshot.snapshotRef.gameVersion
       || !isDeepStrictEqual(result.checkedLayout, checked)
       || fresh.sampledTick < snapshot.sampledTick || result.proofScope !== "industrial_placement_ore_ports_cost_only"
-      || p.dryRun !== true || p.modifiesWorld !== false || p.ok !== true || p.ignoreUnits !== false
-      || p.team !== snapshot.core.team || p.allValid !== true || p.allPlacementsValid !== true || p.materialsSufficient !== true
-      || p.costCheckSkipped !== null || p.hasOverlap !== false || additions.length === 0
-      || !Array.isArray(p.failureCodes) || p.failureCodes.length !== 0 || !matchesCost(p, additions, snapshot)
-      || p.itemCount !== additions.length || p.validPlacementCount !== additions.length || p.invalidPlacementCount !== 0
-      || !Array.isArray(p.items) || p.items.length !== additions.length
-      || p.items.some((value, index) => !matchesPlacement(value, additions[index], index))) {
+      || !matchesPreflight(asObject(result.preflight, "preflight"), checked, snapshot)) {
       throw new BridgePlanningError("INVALID_PREFLIGHT", "预检没有证明本次全部新建项、材料和零入队。");
     }
     return result as IndustrialPlacementResult;
+  }
+
+  async getMiningSnapshot(input: MiningSnapshotRequest): Promise<MiningSnapshot> {
+    const raw = await readMiningPages(this.bridge, this.timeoutMs, input);
+    return validatedMiningSnapshot(raw);
+  }
+
+  async checkMiningPlacements(input: MiningSnapshot, candidate: MiningPlacementRequest): Promise<MiningPlacementResult> {
+    const checked = MiningLayoutSchema.parse(candidate);
+    const snapshot = replayMiningSnapshot(input);
+    if (snapshot.products.includes("item:silicon") && (!snapshot.coalFuel || !snapshot.generatorPower)) {
+      throw new BridgePlanningError("PREFLIGHT_REJECTED", "硅线燃料或功率缺证。",
+        [!snapshot.coalFuel ? "COAL_FUEL_UNKNOWN" : "", !snapshot.generatorPower ? "GENERATOR_POWER_UNKNOWN" : ""].filter(Boolean));
+    }
+    const reply = await this.bridge.callWithEnvelope<unknown>("l2_planning.check_mining_placements",
+      { freezeRef: snapshot.freezeRef, ...checked }, this.timeoutMs);
+    const result = verifyMiningReceipt(snapshot, checked, reply);
+    if (!matchesPreflight(result.preflight, checked, snapshot)) {
+      throw new BridgePlanningError("INVALID_PREFLIGHT", "整组材料、单位或逐项合法性未通过核对。");
+    }
+    return result;
   }
 
   private async invoke<T = WireObject>(
@@ -447,9 +512,20 @@ function matchesPlacement(raw: unknown, placement: IndustrialPlacementRequest["p
     && Array.isArray(row.failureCodes) && row.failureCodes.length === 0;
 }
 
+function matchesPreflight(p: WireObject, checked: IndustrialPlacementRequest, snapshot: NativeSnapshot | MiningSnapshotFacts) {
+  const additions = checked.placements.filter((placement) => !placement.reusedExisting);
+  return p.dryRun === true && p.modifiesWorld === false && p.ok === true && p.ignoreUnits === false
+    && p.team === snapshot.core.team && p.allValid === true && p.allPlacementsValid === true && p.materialsSufficient === true
+    && p.costCheckSkipped === null && p.hasOverlap === false && additions.length > 0
+    && Array.isArray(p.failureCodes) && p.failureCodes.length === 0 && matchesCost(p, additions, snapshot)
+    && p.itemCount === additions.length && p.validPlacementCount === additions.length && p.invalidPlacementCount === 0
+    && Array.isArray(p.items) && p.items.length === additions.length
+    && p.items.every((value, index) => matchesPlacement(value, additions[index], index));
+}
+
 /** 对齐原生逐件 float 乘法与取整，核对整组材料以及实际扣料库存池。 */
 function matchesCost(preflight: WireObject, additions: IndustrialPlacementRequest["placements"],
-  snapshot: IndustrialPlanningSnapshot): boolean {
+  snapshot: NativeSnapshot | MiningSnapshotFacts): boolean {
   const totals = new Map<string, number>();
   for (const placement of additions) {
     const block = snapshot.blockFacts.find((b) => b.blockId === placement.blockId);
@@ -479,7 +555,11 @@ function readIndustrialFacts(raw: WireObject, request: IndustrialSnapshotRequest
   const parsed = industrialFacts.safeParse(raw);
   if (!parsed.success) throw new BridgePlanningError("INVALID_INDUSTRIAL_SNAPSHOT",
     `工业快照格式无效（${parsed.error.issues[0].path.join(".")}）。`, stringArrayField(raw, "reasonCodes"));
-  const s = parsed.data;
+  validateIndustrialFacts(parsed.data, request);
+  return parsed.data;
+}
+
+function validateIndustrialFacts(s: NativeSnapshot | MiningSnapshotFacts, request: IndustrialSnapshotRequest) {
   const { snapshotRef: ref, core, rules, scan, bounds: b } = s;
   requireFact(s.rulesFingerprint === ref.rulesFingerprint && s.mapFingerprint === ref.mapFingerprint
     && s.contentDataDigest === ref.contentDataDigest && s.buildCostMultiplier === rules.buildCostMultiplier
@@ -488,7 +568,7 @@ function readIndustrialFacts(raw: WireObject, request: IndustrialSnapshotRequest
     && b.width === request.bounds.width && b.height === request.bounds.height
     && b.x + b.width <= s.worldWidth && b.y + b.height <= s.worldHeight
     && s.tiles.length === b.width * b.height && s.regionScannedCount === s.tiles.length
-    && isDeepStrictEqual(scan.bounds, b) && scan.maxTiles === (request.maxScanTiles ?? 2048)
+    && isDeepStrictEqual(scan.bounds, b) && scan.maxTiles === (s.schemaVersion === 2 ? MINING_LIMITS.tiles : request.maxScanTiles ?? 2048)
     && scan.scannedCount === scan.oreTiles.length
     && scan.scannedCount <= scan.maxTiles && (request.seed
       ? scan.status === "COMPLETE" && scan.seed?.x === request.seed.x && scan.seed.y === request.seed.y
@@ -496,6 +576,10 @@ function readIndustrialFacts(raw: WireObject, request: IndustrialSnapshotRequest
       : scan.status === "NOT_REQUESTED" && scan.seed === null && scan.scannedCount === 0
         && scan.oreName === null && scan.oreHardness === null), "scope/scan");
   const inside = (x: number, y: number) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height;
+  const complete = (left: number, bottom: number, right: number, top: number) =>
+    (left > b.x || b.x === 0) && (bottom > b.y || b.y === 0)
+    && (right + 1 < b.x + b.width || b.x + b.width === s.worldWidth)
+    && (top + 1 < b.y + b.height || b.y + b.height === s.worldHeight);
   const key = ({ x, y }: PlanningCoordinate) => x + "," + y;
   const tiles = new Map(s.tiles.map((t) => [key(t), t]));
   requireFact(tiles.size === s.tiles.length && s.tiles.every((t) => inside(t.x, t.y)
@@ -508,6 +592,7 @@ function readIndustrialFacts(raw: WireObject, request: IndustrialSnapshotRequest
     const cluster = new Set([key(scan.seed)]);
     const pending = [scan.seed];
     for (const { x, y } of pending) {
+      if (s.schemaVersion === 2) requireFact(complete(x, y, x, y), "scan.boundary");
       for (const neighbor of [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }]) {
         const k = key(neighbor);
         if (cluster.has(k) || tiles.get(k)?.oreName !== scan.oreName) continue;
@@ -542,6 +627,44 @@ function readIndustrialFacts(raw: WireObject, request: IndustrialSnapshotRequest
       && f.maxX === f.minX + size - 1 && f.maxY === f.minY + size - 1 && inside(f.minX, f.minY) && inside(f.maxX, f.maxY);
   };
   const centers = new Map(s.buildings.map((row) => [key(row), row]));
+  if (s.schemaVersion === 2) {
+    const pool = new Set(core.poolMembers);
+    requireFact(s.buildings.filter((b) => b.inCorePool).length === pool.size, "core.poolMembers");
+    for (const row of s.buildings) {
+      requireFact(row.inCorePool === pool.has(row.id) && (!row.inCorePool || row.team === core.team), "core.pool");
+      requireFact(row.filterMode === (!row.acceptsItems ? "reject" : row.acceptedItems.length ? "whitelist" : "unrestricted")
+        && new Set(row.acceptedItems).size === row.acceptedItems.length
+        && row.acceptedItems.every((name) => Object.hasOwn(core.inventory, "item:" + name))
+        && (row.itemBridge || !row.bridgeLink), "building.filter");
+      if (row.team === rules.team && (plant.safeParse(row.block).success || row.block.endsWith("-drill"))) {
+        requireFact(row.storedItems && Object.keys(row.storedItems).every((id) => Object.hasOwn(core.inventory, id)),
+          "building.storedItems");
+      }
+      const f = row.footprint;
+      requireFact(footprintAt(row, f, row.size) && row.neighborhoodComplete === complete(f.minX, f.minY, f.maxX, f.maxY)
+        && (row.id !== core.id || row.neighborhoodComplete), "neighborhood");
+      for (let x = f.minX; x <= f.maxX; x++) for (let y = f.minY; y <= f.maxY; y++) {
+        const owner = tiles.get(key({ x, y }))?.building;
+        requireFact(owner && row.acceptsItems === owner.acceptsItems && row.filterMode === owner.filterMode
+          && isDeepStrictEqual(row.acceptedItems, owner.acceptedItems) && isDeepStrictEqual(row.bridgeLink, owner.bridgeLink),
+        "building.filterOwner");
+      }
+      const ids = new Set<number>();
+      for (let x = f.minX - 1; x <= f.maxX + 1; x++) for (let y = f.minY - 1; y <= f.maxY + 1; y++) {
+        if (inbound({ x, y }, f) < 0) continue;
+        const owner = tiles.get(key({ x, y }))?.building;
+        if (owner) {
+          const neighbor = centers.get(key(owner));
+          requireFact(neighbor, "neighbor.owner");
+          ids.add(neighbor.id);
+        }
+      }
+      requireFact(isDeepStrictEqual(row.neighborIds, [...ids].sort((a, b) => a - b)), "neighborIds");
+      if (row.team === rules.team && row.block === "junction") {
+        requireFact(row.cargoByDirection?.every((lane, d) => lane.length === row.bufferedByDirection?.[d]), "junction.cargo");
+      }
+    }
+  }
   const usablePort = (port: z.infer<typeof ports>[number]) => {
     const building = centers.get(key(port));
     return available(port) || (!reserved.has(key(port)) && building?.team === rules.team && building.enabled
@@ -587,6 +710,7 @@ function readIndustrialFacts(raw: WireObject, request: IndustrialSnapshotRequest
     const block = catalog.get(site.drillBlockId);
     const f = site.footprint;
     const id = site.drillBlockId + ":" + key(site);
+    if (s.schemaVersion === 2) requireFact(complete(f.minX, f.minY, f.maxX, f.maxY), "drillSites.neighborhood");
     const ticks = Math.fround(Math.fround(Math.fround(site.baseTicks)
       + Math.fround(Math.fround(site.hardnessTicksPerHardness) * site.hardness)) / Math.fround(site.nativeMultiplier));
     requireFact(!sites.has(id) && block?.allowed && footprintAt(site, f, block.size) && unique(site.effectiveOreTiles)
@@ -604,19 +728,6 @@ function readIndustrialFacts(raw: WireObject, request: IndustrialSnapshotRequest
     requireFact(sameOre === site.effectiveOreCount, "drillSites.effectiveOreCount");
     sites.add(id);
   }
-  return s;
-}
-
-function inbound(p: PlanningCoordinate, f: z.infer<typeof footprint>): number {
-  if (p.y >= f.minY && p.y <= f.maxY) {
-    if (p.x === f.minX - 1) return 0;
-    if (p.x === f.maxX + 1) return 2;
-  }
-  if (p.x >= f.minX && p.x <= f.maxX) {
-    if (p.y === f.minY - 1) return 1;
-    if (p.y === f.maxY + 1) return 3;
-  }
-  return -1;
 }
 
 function checkPorts(rows: z.infer<typeof ports>, f: z.infer<typeof footprint>, materials: string[],
@@ -631,7 +742,7 @@ function checkPorts(rows: z.infer<typeof ports>, f: z.infer<typeof footprint>, m
   }
 }
 
-function verifyRecipes(snapshot: NativeSnapshot, request: IndustrialSnapshotRequest,
+function verifyRecipes(snapshot: NativeSnapshot | MiningSnapshotFacts, request: IndustrialSnapshotRequest,
   facts: IndustrialDemandRequest["recipeFacts"]): void {
   const expected = industrialRecipes(request);
   const { recipeEvidence, coalFuel, fuelEvidence, generatorPower, powerProduction } = snapshot;
@@ -685,9 +796,36 @@ export function replayIndustrialSnapshot(value: unknown): IndustrialPlanningSnap
   requireFact(typeof digest === "string" && digest === replayDigest(data), "replayDigest");
   const request = industrialRequest.parse(data.request);
   const snapshot = readIndustrialFacts(data, request);
-  const recipeFacts = z.array(evidence.omit({ producer: true }).extend({ response: z.record(z.unknown()) })).parse(data.recipeFacts);
+  const recipeFacts = recipeFactsSchema.parse(data.recipeFacts);
   verifyRecipes(snapshot, request, recipeFacts);
   return { ...snapshot, request, recipeFacts, replayDigest: digest };
+}
+
+// 只复用本进程完整验证且递归冻结的对象。反序列化的副本须重验摘要和所有空间关系。
+const verifiedMining = new WeakSet<object>();
+
+function validatedMiningSnapshot(data: unknown): MiningSnapshot {
+  const snapshot = miningFacts.parse(data);
+  verifyMiningIdentity(snapshot);
+  validateIndustrialFacts(snapshot, snapshot.request);
+  verifyRecipes(snapshot, snapshot.request, snapshot.recipeFacts);
+  const result = { ...snapshot, replayDigest: replayDigest(snapshot) };
+  const pending: object[] = [result];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (Object.isFrozen(node)) continue;
+    Object.freeze(node);
+    for (const child of Object.values(node)) if (child && typeof child === "object") pending.push(child);
+  }
+  verifiedMining.add(result);
+  return result;
+}
+
+export function replayMiningSnapshot(value: unknown): MiningSnapshot {
+  if (value && typeof value === "object" && verifiedMining.has(value)) return value as MiningSnapshot;
+  const { replayDigest: digest, ...data } = asObject(value, "mining replay");
+  requireFact(typeof digest === "string" && digest === replayDigest(data), "mining.replayDigest");
+  return validatedMiningSnapshot(structuredClone(data));
 }
 
 function snapshotContext(snapshot: BridgePlanningSnapshot): WireObject {

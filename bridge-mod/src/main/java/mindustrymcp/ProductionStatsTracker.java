@@ -7,6 +7,7 @@ import mindustry.game.Team;
 import mindustry.game.Teams;
 import mindustry.gen.Building;
 import mindustry.type.Item;
+import mindustry.world.Tile;
 import mindustry.world.blocks.storage.CoreBlock;
 import mindustry.world.modules.ItemModule;
 
@@ -93,6 +94,11 @@ public final class ProductionStatsTracker {
 
     synchronized void invalidateMeter(String reason, Building building, Item item, Integer amount) {
         if (meter != null) meter.onEvent(reason, building, item, amount);
+    }
+
+    /** 事件对象可能被引擎复用，仅在主线程当场核对本次观测保护的足迹和出料邻域。 */
+    synchronized void invalidateTile(Tile tile) {
+        if (meter != null) meter.onTileChange(tile);
     }
 
     /** 在 Arc 主线程按游戏模拟 tick 采样；暂停或未达到间隔时不推进窗口。 */

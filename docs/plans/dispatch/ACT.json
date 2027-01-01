@@ -383,7 +383,7 @@
         {
           "cardId": "ACT-03-02",
           "title": "确认方案、分段施工与重试对账",
-          "state": "OPEN",
+          "state": "ACTIVE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "ACT-03-01",
@@ -427,8 +427,12 @@
               "result": "update"
             }
           ],
-          "owner": null,
-          "startedAt": null,
+          "owner": {
+            "thread": "任务-ACT-03-02 确认方案、分段施工与重试对账",
+            "worktree": "t3-act-03-02-industrial-37290bd76861e3c7",
+            "branch": "t3/act-03-02-industrial-execution"
+          },
+          "startedAt": "2026-12-31T12:48:44.335231Z",
           "evidence": null,
           "blocker": null
         }

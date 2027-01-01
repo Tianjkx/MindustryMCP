@@ -44,6 +44,17 @@ public final class ProductionStatsHandlers {
         listening = true;
         Events.on(EventType.DepositEvent.class, e -> TRACKER.invalidateMeter("PLAYER_DEPOSIT", e.tile, e.item, e.amount));
         Events.on(EventType.WithdrawEvent.class, e -> TRACKER.invalidateMeter("PLAYER_WITHDRAW", e.tile, e.item, e.amount));
+        // 一次拾取再放回或相邻格当帧变更后复原，均可能逃过两帧快照比对。
+        Events.on(EventType.PickupEvent.class, e -> {
+            if (e.build != null) TRACKER.invalidateMeter("PAYLOAD_PICKUP", e.build, null);
+        });
+        Events.on(EventType.PayloadDropEvent.class, e -> {
+            if (e.build != null) TRACKER.invalidateMeter("PAYLOAD_DROP", e.build, null);
+        });
+        Events.on(EventType.TilePreChangeEvent.class, e -> TRACKER.invalidateTile(e.tile));
+        Events.on(EventType.TileChangeEvent.class, e -> TRACKER.invalidateTile(e.tile));
+        Events.on(EventType.TileFloorChangeEvent.class, e -> TRACKER.invalidateTile(e.tile));
+        Events.on(EventType.TileOverlayChangeEvent.class, e -> TRACKER.invalidateTile(e.tile));
         Events.on(EventType.LaunchItemEvent.class, e ->
             TRACKER.invalidateMeter("ITEM_LAUNCHED", null, e.stack == null ? null : e.stack.item,
                 e.stack == null ? null : e.stack.amount));

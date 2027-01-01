@@ -69,6 +69,7 @@ public class MindustryMcpPlugin extends Plugin {
     /** 在 Arc 主线程集中更新会话快照，并合并一次加载期间的重复生命周期事件。 */
     private void attachWorldSessionListeners() {
         Events.run(EventType.Trigger.update, () -> {
+            dispatcher.miningSnapshots.expire();
             long now = System.nanoTime();
             if (resetInvalidatedForPendingLoad && !worldLoadInProgress
                 && now > suppressDuplicateWorldEventUntilNanos) {
@@ -128,6 +129,8 @@ public class MindustryMcpPlugin extends Plugin {
 
     /** 在世界切换事件内同步清空旧事件与生产统计窗口。 */
     private void resetObservationStateForCurrentSession() {
+        // 即使同一次加载的重复事件被合并，冻结的空间证据也不能越过加载边界。
+        dispatcher.miningSnapshots.clear();
         BridgeDispatcher.SessionSnapshot session = dispatcher.getSessionSnapshot();
         String sessionId = session == null ? "" : session.worldSessionId();
         EventHistoryHandlers.resetForWorldSession(sessionId);
@@ -167,6 +170,7 @@ public class MindustryMcpPlugin extends Plugin {
     }
 
     private synchronized void stopBridge() {
+        if (dispatcher != null) dispatcher.miningSnapshots.clear();
         if (server != null) {
             server.stop();
         }
