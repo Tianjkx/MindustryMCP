@@ -1,0 +1,12 @@
+{
+  "name": "@mindustrymcp/industrial-lab",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "description": "工业规划实验室的离线候选复评与证据复跑",
+  "engines": { "node": "^22.15.0 || >=23.5.0" },
+  "scripts": {
+    "test": "node --test test/build.test.mjs test/pilots.test.mjs test/replay.test.mjs"
+  }
+}
