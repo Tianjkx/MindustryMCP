@@ -438,7 +438,7 @@
         {
           "cardId": "OBS-04-01",
           "title": "桥内在途只读探针",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-copper-lead-mcp-plan.md",
           "dependsOn": [],
           "exactWriteSet": [
@@ -453,13 +453,65 @@
               "result": "create"
             }
           ],
-          "owner": {
-            "thread": "任务-OBS-04-01 桥内在途货物只读核验",
-            "worktree": "t3-obs-04-01-bridge-tra-f04c441885e0bb0c",
-            "branch": "t3/obs-04-01-bridge-transit"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "0e98ac1e0e49ae04b772b8341a119f7786721b5b",
+            "commits": [
+              "beb054e08725b771650762bb34defb31d3822d0a"
+            ],
+            "checks": [
+              {
+                "command": "gradle -p bridge-mod -PmindustryJar=<official-160.9> check jar --offline --rerun-tasks",
+                "exitCode": 0,
+                "ref": "Java 17 · Gradle 9.8.0 · 8 项执行 · 打包插件 SHA256 11b5e27a553a3d85b99cbecacc93a3ae6ac60e25d2ee0c897ddfa253cb92fd23"
+              },
+              {
+                "command": "java -cp <plugin;test;official-160.9> mindustrymcp.BridgeTransitSelfCheck",
+                "exitCode": 0,
+                "ref": "9/9 含在途、同帧交接、尾槽、断链与混料"
+              },
+              {
+                "command": "java -cp <plugin;test;official-160.9> mindustrymcp.BatchReconciliationSelfCheck",
+                "exitCode": 0,
+                "ref": "140 例"
+              },
+              {
+                "command": "java -cp <plugin;test;official-160.9> mindustrymcp.IndustrialMeterSelfCheck",
+                "exitCode": 0,
+                "ref": "1918 断言"
+              },
+              {
+                "command": "java -cp <plugin;test;official-160.9> mindustrymcp.IndustrialMiningSnapshotSelfCheck",
+                "exitCode": 0,
+                "ref": "139 断言"
+              },
+              {
+                "command": "java -cp <plugin;test;official-160.9> mindustrymcp.IndustrialOutletSelfCheck",
+                "exitCode": 0,
+                "ref": "475 断言"
+              },
+              {
+                "command": "java -cp <plugin;test;official-160.9> mindustrymcp.IndustrialPowerSelfCheck",
+                "exitCode": 0,
+                "ref": "122 断言"
+              },
+              {
+                "command": "java -cp <plugin;test;official-160.9> mindustrymcp.IndustrialSnapshotSelfCheck",
+                "exitCode": 0,
+                "ref": "154 断言"
+              },
+              {
+                "command": "Mud Flats 铜单桥实机专项与本人门 3 放行，三窗入库 8/9/8，断链拒收，恢复后 108 至 119。仅限读数，不核定运量、桥阵或联产",
+                "exitCode": 0,
+                "ref": "OBS04-copper.zip sha256:82917390b66cc4b017f884eff3acc569ce0ae1dc472124e78f8d77075b9195fb"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-copper-lead-mcp-plan.md",
+              "docs/plans/l2-copper-lead-mcp-gate2.md"
+            ]
           },
-          "startedAt": "2027-01-01T06:34:03.606104Z",
-          "evidence": null,
           "blocker": null
         }
       ]
