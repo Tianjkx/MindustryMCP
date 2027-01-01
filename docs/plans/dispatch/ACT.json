@@ -383,7 +383,7 @@
         {
           "cardId": "ACT-03-02",
           "title": "确认方案、分段施工与重试对账",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-four-pilots-plan.md",
           "dependsOn": [
             "ACT-03-01",
@@ -427,13 +427,48 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-ACT-03-02 确认方案、分段施工与重试对账",
-            "worktree": "t3-act-03-02-industrial-37290bd76861e3c7",
-            "branch": "t3/act-03-02-industrial-execution"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "435db8b8a6470e008b2d45d6e500cb35f54198f3",
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "gradle -p bridge-mod check jar --offline --rerun-tasks",
+                "ref": "435db8b: check jar 8/8"
+              },
+              {
+                "exitCode": 0,
+                "command": "IndustrialMiningSnapshotSelfCheck + IndustrialSnapshotSelfCheck + IndustrialOutletSelfCheck + IndustrialExecutionSelfCheck + IndustrialMeterSelfCheck",
+                "ref": "435db8b: 224/164/482/384/1918 assertions"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build && npm --prefix mcp-server run typecheck && npm --prefix mcp-server test",
+                "ref": "435db8b: 386/386 with native wires"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test mcp-server/test/industrialExecution.test.mjs mcp-server/test/jointMiningSnapshot.test.mjs",
+                "ref": "435db8b: 56/56 with native wires"
+              },
+              {
+                "exitCode": 0,
+                "command": "Steam Fork 原生预检与实建合测",
+                "ref": "Fork 本人放行。另案 57/57 建成，frame 三窗铜 33/34/33、铅 33/33/33，门槛各 31。丢回执、exact 及绑定出口仅离线验证。"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-four-pilots-plan.md",
+              "docs/plans/l2-four-pilots-gate2.md",
+              "docs/plans/l2-four-pilots-frame-gate2.md"
+            ],
+            "commits": [
+              "e0165756775fe5cabbab3c0b1183b09f2fad550c",
+              "805bfe4ac12ad204938dd870a2c4e6c3028f3582",
+              "d9c3433a5a48fe7e01d0563936cbe462fecf003a"
+            ]
           },
-          "startedAt": "2026-12-31T12:48:44.335231Z",
-          "evidence": null,
           "blocker": null
         }
       ]

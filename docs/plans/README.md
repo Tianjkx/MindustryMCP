@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `tools/data/task_dispatch.py` 从 `docs/plans/dispatch/` 自动生成，严禁手改。
 
-ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 78
+ACTIVE: 5 · WAITING_GATE2: 0 · BLOCKED_DEP: 11 · BLOCKED_BY_WRI: 0 · READY: 2 · DONE: 80
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 
 | ACT | ACT-02-01 | 修复 batch 停发原因文案与 place_line 失败计数 | DONE |  |
 | ACT | ACT-02-02 | 为 EXECUTION_PARTIAL 补齐施工失败格根因明细 | DONE |  |
 | ACT | ACT-03-01 | 批次父子状态与逐项完工核验 | DONE |  |
-| ACT | ACT-03-02 | 确认方案、分段施工与重试对账 | ACTIVE | t3/act-03-02-industrial-execution |
+| ACT | ACT-03-02 | 确认方案、分段施工与重试对账 | DONE |  |
 | ACT | ACT-04-01 | 多片方案重建、榜单确认与分段施工对账 | BLOCKED_DEP |  |
 | ACT | ACT-04-02 | 公开三入口、四榜选择与游玩引导 | BLOCKED_DEP |  |
 | ACT | ACT-05-01 | 本人方案只读诊断与重新规划建议 | BLOCKED_DEP |  |
@@ -45,7 +45,7 @@ ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 
 | BEN | BEN-02-03 | Level 4 塔防评测与冰冻森林跨会话盲测对照 | DONE |  |
 | BEN | BEN-02-04 | 规划科技树长期规划器、跨区运输原语与 Level 5 验收 | DONE |  |
 | BEN | BEN-03-01 | 桌面桥容量采样规范与稳定窗口计算 | DONE |  |
-| BEN | BEN-04-01 | 跨地形复测、四线联产与旧基准回归 | BLOCKED_DEP |  |
+| BEN | BEN-04-01 | 跨地形复测、四线联产与旧基准回归 | READY |  |
 | BEN | BEN-05-01 | 工业规划实验室 · 铜与硅四题、隔离构建及离线复跑 | DONE |  |
 | BEN | BEN-05-02 | 工业规划实验室 · 铅与石墨、旧 M1 回归及批次恢复 | DONE |  |
 | BEN | BEN-06-01 | 工业规划实验室 · 浏览器只读双图与瓶颈定位 | DONE |  |
@@ -65,7 +65,7 @@ ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 
 | BRG | BRG-04-01 | 工业快照、原生端口与施工预检 | DONE |  |
 | BRG | BRG-05-01 | 远矿冻结采样与整组原生预检 | DONE |  |
 | BRG | BRG-06-01 | 铜铅同帧冻结、桥与物理边预检 | DONE |  |
-| BRG | BRG-07-01 | 同料五片联合冻结、矿格归属与预检 | ACTIVE | t3/brg-07-01-multi-cluster |
+| BRG | BRG-07-01 | 同料五片联合冻结、矿格归属与预检 | DONE |  |
 | BRG | BRG-08-01 | 单一 Bridge 采集仲裁、日常摘要与正式事实发布 | BLOCKED_DEP |  |
 | BRG | BRG-08-02 | 有界深度记录与正式结果包导出 | BLOCKED_DEP |  |
 | CAM | CAM-01-01 | 隔离复现并定性冰冻森林回档波次计数异常与误占领根因 | DONE |  |
@@ -117,7 +117,7 @@ ACTIVE: 7 · WAITING_GATE2: 0 · BLOCKED_DEP: 13 · BLOCKED_BY_WRI: 0 · READY: 
 | OBS | OBS-02-01 | 产线实测、精确窗口与库存对账 | DONE |  |
 | OBS | OBS-03-01 | 出矿终点逐实体核验与满仓边界 | DONE |  |
 | OBS | OBS-04-01 | 桥内在途只读探针 | DONE |  |
-| OBS | OBS-04-02 | 多片矿源、桥内守恒和实际入核计量 | BLOCKED_DEP |  |
+| OBS | OBS-04-02 | 多片矿源、桥内守恒和实际入核计量 | READY |  |
 | OBS | OBS-05-01 | 观测事实、证据等级与跨端样例 | DONE |  |
 | OBS | OBS-05-02 | 游戏内折叠面板、地图定位与本地录制控制 | BLOCKED_DEP |  |
 | PWR | PWR-01-01 | 实现 Java 侧 inspect_power_network（按独立 PowerGraph） | DONE |  |

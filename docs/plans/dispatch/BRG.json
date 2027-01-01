@@ -810,7 +810,7 @@
         {
           "cardId": "BRG-07-01",
           "title": "同料五片联合冻结、矿格归属与预检",
-          "state": "ACTIVE",
+          "state": "DONE",
           "from": "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
           "dependsOn": [
             "BRG-06-01"
@@ -857,13 +857,46 @@
               "result": "update"
             }
           ],
-          "owner": {
-            "thread": "任务-BRG-07-01 同料五片联合冻结、矿格归属与预检",
-            "worktree": "t3-brg-07-01-multi-clus-79f420acde29c10f",
-            "branch": "t3/brg-07-01-multi-cluster"
+          "owner": null,
+          "startedAt": null,
+          "evidence": {
+            "integrationCommit": "0abfff95b0bc955d71a4a42bae00c34c9421a89d",
+            "checks": [
+              {
+                "exitCode": 0,
+                "command": "gradle -p bridge-mod check jar --offline --rerun-tasks",
+                "ref": "435db8b: check jar 8/8"
+              },
+              {
+                "exitCode": 0,
+                "command": "IndustrialMiningSnapshotSelfCheck + IndustrialSnapshotSelfCheck + IndustrialOutletSelfCheck + IndustrialExecutionSelfCheck + IndustrialMeterSelfCheck",
+                "ref": "435db8b: 224/164/482/384/1918 assertions"
+              },
+              {
+                "exitCode": 0,
+                "command": "npm --prefix mcp-server run build && npm --prefix mcp-server run typecheck && npm --prefix mcp-server test",
+                "ref": "435db8b: 386/386 with native wires"
+              },
+              {
+                "exitCode": 0,
+                "command": "node --test mcp-server/test/industrialExecution.test.mjs mcp-server/test/jointMiningSnapshot.test.mjs",
+                "ref": "435db8b: 56/56 with native wires"
+              },
+              {
+                "exitCode": 0,
+                "command": "Steam Fork 原生预检与实建合测",
+                "ref": "Fork 本人放行。4×4 核心和五片共 75 格通过预检，零入队。另案实建铜铅双线并核对入库，未实建五片同案。"
+              }
+            ],
+            "docs": [
+              "docs/plans/draft/l2-multi-cluster-mcp-plan.md",
+              "docs/plans/l2-multi-cluster-mcp-gate2.md"
+            ],
+            "commits": [
+              "057466f0da6c813b6367e41d307593264ea13992",
+              "972fd11da3da35ed2f37b4e3389dd035caf1bb9f"
+            ]
           },
-          "startedAt": "2027-01-01T11:13:10.890668Z",
-          "evidence": null,
           "blocker": null
         }
       ]
