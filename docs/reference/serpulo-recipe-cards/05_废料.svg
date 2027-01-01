@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="355" viewBox="0 0 1170 355" data-target="scrap" role="img"><title>废料 · 完整生产流程</title><desc>常规路线与全部相关替代配方均在本卡内。1种采集或加工设施路径。</desc><rect x="0" y="0" width="1170" height="355" rx="14" fill="#ffffff" stroke="#cfd9e3" stroke-width="1" /><rect x="18" y="18" width="1134" height="83" rx="10" fill="#1b2a3d" /><rect x="18" y="18" width="8" height="83" rx="4" fill="#AC8D80" /><text x="45" y="46" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="14" fill="#b9c9db" font-weight="600" text-anchor="start">目标产物 / SCRAP</text><text x="45" y="83" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="33" fill="#ffffff" font-weight="700" text-anchor="start">废料</text><text x="1131" y="49" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="15" fill="#ccd8e6" font-weight="500" text-anchor="end">1 条相关配方 · 1 种关联资源</text><text x="1131" y="81" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="18" fill="#E5C18A" font-weight="600" text-anchor="end">默认路线 L0</text><text x="30" y="131" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="21" fill="#20364e" font-weight="700" text-anchor="start">常规路线</text><text x="1140" y="131" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12" fill="#6b7e92" font-weight="400" text-anchor="end">优先天然资源与基础加工；不代表最优产能</text><g transform="translate(435.82 157.00) scale(1.4)"><g id="scrap-graph0" class="graph" transform="scale(1 1) rotate(0) translate(5.04 63.83)">
+
+<g id="scrap-edge1" class="edge">
+<title>mechanical-drill-&gt;scrap</title>
+<path fill="none" stroke="#866e64" stroke-width="1.6" d="M111.39,-29.39C122.55,-29.39 133.94,-29.39 143.98,-29.39" />
+<polygon fill="#866e64" stroke="#866e64" stroke-width="1.6" points="144.04,-31.84 151.04,-29.39 144.04,-26.94 144.04,-31.84" />
+</g>
+
+<g id="scrap-node1" class="node">
+<title>scrap</title>
+<path fill="#e9e0dd" stroke="#7c665c" stroke-width="2.6" d="M193.38,-43.89C193.38,-43.89 160.71,-43.89 160.71,-43.89 155.88,-43.89 151.04,-39.06 151.04,-34.23 151.04,-34.23 151.04,-24.56 151.04,-24.56 151.04,-19.73 155.88,-14.89 160.71,-14.89 160.71,-14.89 193.38,-14.89 193.38,-14.89 198.21,-14.89 203.04,-19.73 203.04,-24.56 203.04,-24.56 203.04,-34.23 203.04,-34.23 203.04,-39.06 198.21,-43.89 193.38,-43.89" />
+<text text-anchor="middle" x="177.04" y="-25.89" font-family="Noto Sans CJK SC" font-size="15.00" fill="#233246" font-weight="600">废料</text>
+</g>
+
+<g id="scrap-node2" class="node">
+<title>mechanical-drill</title>
+<polygon fill="#f8f2ec" stroke="#886239" stroke-width="1.4" points="111.07,-29.39 83.29,-58.68 27.75,-58.68 -0.02,-29.39 27.75,-0.11 83.29,-0.11 111.07,-29.39" />
+<text text-anchor="middle" x="55.52" y="-32.99" font-family="Noto Sans CJK SC" font-size="13.00" fill="#233246" font-weight="600">机械钻头</text>
+<text text-anchor="middle" x="55.52" y="-18.99" font-family="Noto Sans CJK SC" font-size="13.00" fill="#233246" font-weight="500">T1 · L0</text>
+</g>
+</g>
+</g><rect x="20" y="300" width="1130" height="42" rx="7" fill="#eaf0f5" /><text x="33" y="317" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12" fill="#52657b" font-weight="500" text-anchor="start">L0 自然采集 / L1 初级制品 / L2 进阶制品；不计电力及建造材料。</text><text x="33" y="333" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="12" fill="#52657b" font-weight="400" text-anchor="start">同名同色资源在本卡内为同一资源。 钻头按矿床择一输出。</text></svg>

@@ -1,0 +1,2403 @@
+{
+  "scope": "原版S星常规物质生产（同上版）",
+  "classification": {
+    "L0": "自然采集",
+    "L1": "仅消耗L0物质",
+    "L2": "消费任意已加工物质"
+  },
+  "targets": [
+    {
+      "id": "copper",
+      "name": "铜",
+      "image": "01_铜.png",
+      "vector": "01_铜.svg",
+      "resources": [
+        "copper",
+        "scrap",
+        "slag"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "lead",
+      "name": "铅",
+      "image": "02_铅.png",
+      "vector": "02_铅.svg",
+      "resources": [
+        "lead",
+        "scrap",
+        "slag"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "coal",
+      "name": "煤",
+      "image": "03_煤.png",
+      "vector": "03_煤.svg",
+      "resources": [
+        "coal",
+        "oil",
+        "sand",
+        "scrap",
+        "slag",
+        "spore-pod",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-oil",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（油）",
+          "inputs": [],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "spore-press",
+          "block_id": "spore-press",
+          "name": "孢子压缩机",
+          "inputs": [
+            "spore-pod"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "oil-extractor",
+          "block_id": "oil-extractor",
+          "name": "石油钻井",
+          "inputs": [
+            "sand",
+            "water"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "coal-centrifuge",
+          "block_id": "coal-centrifuge",
+          "name": "煤炭离心机",
+          "inputs": [
+            "oil"
+          ],
+          "outputs": [
+            "coal"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "sand",
+      "name": "沙",
+      "image": "04_沙.png",
+      "vector": "04_沙.svg",
+      "resources": [
+        "sand",
+        "scrap",
+        "slag"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "scrap",
+      "name": "废料",
+      "image": "05_废料.png",
+      "vector": "05_废料.svg",
+      "resources": [
+        "scrap"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        }
+      ]
+    },
+    {
+      "id": "titanium",
+      "name": "钛",
+      "image": "06_钛.png",
+      "vector": "06_钛.svg",
+      "resources": [
+        "scrap",
+        "slag",
+        "titanium"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pneumatic-drill",
+          "block_id": "pneumatic-drill",
+          "name": "气动钻头",
+          "inputs": [],
+          "outputs": [
+            "titanium"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "thorium",
+      "name": "钍",
+      "image": "07_钍.png",
+      "vector": "07_钍.svg",
+      "resources": [
+        "scrap",
+        "slag",
+        "thorium"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "laser-drill",
+          "block_id": "laser-drill",
+          "name": "激光钻头",
+          "inputs": [],
+          "outputs": [
+            "thorium"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "water",
+      "name": "水",
+      "image": "08_水.png",
+      "vector": "08_水.svg",
+      "resources": [
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        }
+      ]
+    },
+    {
+      "id": "oil",
+      "name": "石油",
+      "image": "09_石油.png",
+      "vector": "09_石油.svg",
+      "resources": [
+        "oil",
+        "sand",
+        "scrap",
+        "slag",
+        "spore-pod",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-oil",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（油）",
+          "inputs": [],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "spore-press",
+          "block_id": "spore-press",
+          "name": "孢子压缩机",
+          "inputs": [
+            "spore-pod"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "oil-extractor",
+          "block_id": "oil-extractor",
+          "name": "石油钻井",
+          "inputs": [
+            "sand",
+            "water"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "graphite",
+      "name": "石墨",
+      "image": "10_石墨.png",
+      "vector": "10_石墨.svg",
+      "resources": [
+        "coal",
+        "graphite",
+        "oil",
+        "sand",
+        "scrap",
+        "slag",
+        "spore-pod",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-oil",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（油）",
+          "inputs": [],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "graphite-press",
+          "block_id": "graphite-press",
+          "name": "石墨压缩机",
+          "inputs": [
+            "coal"
+          ],
+          "outputs": [
+            "graphite"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "multi-press",
+          "block_id": "multi-press",
+          "name": "多重压缩机",
+          "inputs": [
+            "coal",
+            "water"
+          ],
+          "outputs": [
+            "graphite"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "spore-press",
+          "block_id": "spore-press",
+          "name": "孢子压缩机",
+          "inputs": [
+            "spore-pod"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "oil-extractor",
+          "block_id": "oil-extractor",
+          "name": "石油钻井",
+          "inputs": [
+            "sand",
+            "water"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "coal-centrifuge",
+          "block_id": "coal-centrifuge",
+          "name": "煤炭离心机",
+          "inputs": [
+            "oil"
+          ],
+          "outputs": [
+            "coal"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "silicon",
+      "name": "硅",
+      "image": "11_硅.png",
+      "vector": "11_硅.svg",
+      "resources": [
+        "coal",
+        "lead",
+        "oil",
+        "pyratite",
+        "sand",
+        "scrap",
+        "silicon",
+        "slag",
+        "spore-pod",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-oil",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（油）",
+          "inputs": [],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "silicon-smelter",
+          "block_id": "silicon-smelter",
+          "name": "硅冶炼厂",
+          "inputs": [
+            "coal",
+            "sand"
+          ],
+          "outputs": [
+            "silicon"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pyratite-mixer",
+          "block_id": "pyratite-mixer",
+          "name": "硫化物混合器",
+          "inputs": [
+            "coal",
+            "lead",
+            "sand"
+          ],
+          "outputs": [
+            "pyratite"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "silicon-crucible",
+          "block_id": "silicon-crucible",
+          "name": "硅坩埚",
+          "inputs": [
+            "coal",
+            "sand",
+            "pyratite"
+          ],
+          "outputs": [
+            "silicon"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "spore-press",
+          "block_id": "spore-press",
+          "name": "孢子压缩机",
+          "inputs": [
+            "spore-pod"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "oil-extractor",
+          "block_id": "oil-extractor",
+          "name": "石油钻井",
+          "inputs": [
+            "sand",
+            "water"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "coal-centrifuge",
+          "block_id": "coal-centrifuge",
+          "name": "煤炭离心机",
+          "inputs": [
+            "oil"
+          ],
+          "outputs": [
+            "coal"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "metaglass",
+      "name": "钢化玻璃",
+      "image": "12_钢化玻璃.png",
+      "vector": "12_钢化玻璃.svg",
+      "resources": [
+        "lead",
+        "metaglass",
+        "sand",
+        "scrap",
+        "slag"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "kiln",
+          "block_id": "kiln",
+          "name": "窑炉",
+          "inputs": [
+            "lead",
+            "sand"
+          ],
+          "outputs": [
+            "metaglass"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "pyratite",
+      "name": "硫化物",
+      "image": "13_硫化物.png",
+      "vector": "13_硫化物.svg",
+      "resources": [
+        "coal",
+        "lead",
+        "oil",
+        "pyratite",
+        "sand",
+        "scrap",
+        "slag",
+        "spore-pod",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-oil",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（油）",
+          "inputs": [],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pyratite-mixer",
+          "block_id": "pyratite-mixer",
+          "name": "硫化物混合器",
+          "inputs": [
+            "coal",
+            "lead",
+            "sand"
+          ],
+          "outputs": [
+            "pyratite"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "spore-press",
+          "block_id": "spore-press",
+          "name": "孢子压缩机",
+          "inputs": [
+            "spore-pod"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "oil-extractor",
+          "block_id": "oil-extractor",
+          "name": "石油钻井",
+          "inputs": [
+            "sand",
+            "water"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "coal-centrifuge",
+          "block_id": "coal-centrifuge",
+          "name": "煤炭离心机",
+          "inputs": [
+            "oil"
+          ],
+          "outputs": [
+            "coal"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "spore-pod",
+      "name": "孢子荚",
+      "image": "14_孢子荚.png",
+      "vector": "14_孢子荚.svg",
+      "resources": [
+        "spore-pod",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        }
+      ]
+    },
+    {
+      "id": "cryofluid",
+      "name": "冷冻液",
+      "image": "15_冷冻液.png",
+      "vector": "15_冷冻液.svg",
+      "resources": [
+        "cryofluid",
+        "scrap",
+        "slag",
+        "titanium",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pneumatic-drill",
+          "block_id": "pneumatic-drill",
+          "name": "气动钻头",
+          "inputs": [],
+          "outputs": [
+            "titanium"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cryofluid-mixer",
+          "block_id": "cryofluid-mixer",
+          "name": "冷冻液混合器",
+          "inputs": [
+            "water",
+            "titanium"
+          ],
+          "outputs": [
+            "cryofluid"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "slag",
+      "name": "熔渣",
+      "image": "16_熔渣.png",
+      "vector": "16_熔渣.svg",
+      "resources": [
+        "scrap",
+        "slag"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        }
+      ]
+    },
+    {
+      "id": "phase-fabric",
+      "name": "相织物",
+      "image": "17_相织物.png",
+      "vector": "17_相织物.svg",
+      "resources": [
+        "phase-fabric",
+        "sand",
+        "scrap",
+        "slag",
+        "thorium"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "laser-drill",
+          "block_id": "laser-drill",
+          "name": "激光钻头",
+          "inputs": [],
+          "outputs": [
+            "thorium"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "phase-weaver",
+          "block_id": "phase-weaver",
+          "name": "相织物编织器",
+          "inputs": [
+            "thorium",
+            "sand"
+          ],
+          "outputs": [
+            "phase-fabric"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "plastanium",
+      "name": "塑钢",
+      "image": "18_塑钢.png",
+      "vector": "18_塑钢.svg",
+      "resources": [
+        "oil",
+        "plastanium",
+        "sand",
+        "scrap",
+        "slag",
+        "spore-pod",
+        "titanium",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pneumatic-drill",
+          "block_id": "pneumatic-drill",
+          "name": "气动钻头",
+          "inputs": [],
+          "outputs": [
+            "titanium"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-oil",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（油）",
+          "inputs": [],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "spore-press",
+          "block_id": "spore-press",
+          "name": "孢子压缩机",
+          "inputs": [
+            "spore-pod"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "oil-extractor",
+          "block_id": "oil-extractor",
+          "name": "石油钻井",
+          "inputs": [
+            "sand",
+            "water"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "plastanium-compressor",
+          "block_id": "plastanium-compressor",
+          "name": "塑钢压缩机",
+          "inputs": [
+            "titanium",
+            "oil"
+          ],
+          "outputs": [
+            "plastanium"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "blast-compound",
+      "name": "爆炸混合物",
+      "image": "19_爆炸混合物.png",
+      "vector": "19_爆炸混合物.svg",
+      "resources": [
+        "blast-compound",
+        "coal",
+        "lead",
+        "oil",
+        "pyratite",
+        "sand",
+        "scrap",
+        "slag",
+        "spore-pod",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-oil",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（油）",
+          "inputs": [],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pyratite-mixer",
+          "block_id": "pyratite-mixer",
+          "name": "硫化物混合器",
+          "inputs": [
+            "coal",
+            "lead",
+            "sand"
+          ],
+          "outputs": [
+            "pyratite"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "spore-press",
+          "block_id": "spore-press",
+          "name": "孢子压缩机",
+          "inputs": [
+            "spore-pod"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "oil-extractor",
+          "block_id": "oil-extractor",
+          "name": "石油钻井",
+          "inputs": [
+            "sand",
+            "water"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "coal-centrifuge",
+          "block_id": "coal-centrifuge",
+          "name": "煤炭离心机",
+          "inputs": [
+            "oil"
+          ],
+          "outputs": [
+            "coal"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "blast-mixer",
+          "block_id": "blast-mixer",
+          "name": "爆炸混合机",
+          "inputs": [
+            "pyratite",
+            "spore-pod"
+          ],
+          "outputs": [
+            "blast-compound"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    },
+    {
+      "id": "surge-alloy",
+      "name": "巨浪合金",
+      "image": "20_巨浪合金.png",
+      "vector": "20_巨浪合金.svg",
+      "resources": [
+        "coal",
+        "copper",
+        "lead",
+        "oil",
+        "pyratite",
+        "sand",
+        "scrap",
+        "silicon",
+        "slag",
+        "spore-pod",
+        "surge-alloy",
+        "titanium",
+        "water"
+      ],
+      "recipes": [
+        {
+          "route_id": "mechanical-drill",
+          "block_id": "mechanical-drill",
+          "name": "机械钻头",
+          "inputs": [],
+          "outputs": [
+            "copper",
+            "lead",
+            "coal",
+            "sand",
+            "scrap"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pneumatic-drill",
+          "block_id": "pneumatic-drill",
+          "name": "气动钻头",
+          "inputs": [],
+          "outputs": [
+            "titanium"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-water",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（水）",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "water-extractor",
+          "block_id": "water-extractor",
+          "name": "水源提取器",
+          "inputs": [],
+          "outputs": [
+            "water"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pump-oil",
+          "block_id": "mechanical-pump",
+          "name": "机械泵（油）",
+          "inputs": [],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L0",
+          "probabilistic": false
+        },
+        {
+          "route_id": "silicon-smelter",
+          "block_id": "silicon-smelter",
+          "name": "硅冶炼厂",
+          "inputs": [
+            "coal",
+            "sand"
+          ],
+          "outputs": [
+            "silicon"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pyratite-mixer",
+          "block_id": "pyratite-mixer",
+          "name": "硫化物混合器",
+          "inputs": [
+            "coal",
+            "lead",
+            "sand"
+          ],
+          "outputs": [
+            "pyratite"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "silicon-crucible",
+          "block_id": "silicon-crucible",
+          "name": "硅坩埚",
+          "inputs": [
+            "coal",
+            "sand",
+            "pyratite"
+          ],
+          "outputs": [
+            "silicon"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "surge-smelter",
+          "block_id": "surge-smelter",
+          "name": "合金冶炼厂",
+          "inputs": [
+            "copper",
+            "lead",
+            "titanium",
+            "silicon"
+          ],
+          "outputs": [
+            "surge-alloy"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "cultivator",
+          "block_id": "cultivator",
+          "name": "培养机",
+          "inputs": [
+            "water"
+          ],
+          "outputs": [
+            "spore-pod"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "spore-press",
+          "block_id": "spore-press",
+          "name": "孢子压缩机",
+          "inputs": [
+            "spore-pod"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "oil-extractor",
+          "block_id": "oil-extractor",
+          "name": "石油钻井",
+          "inputs": [
+            "sand",
+            "water"
+          ],
+          "outputs": [
+            "oil"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "coal-centrifuge",
+          "block_id": "coal-centrifuge",
+          "name": "煤炭离心机",
+          "inputs": [
+            "oil"
+          ],
+          "outputs": [
+            "coal"
+          ],
+          "grade": "L1/L2",
+          "probabilistic": false
+        },
+        {
+          "route_id": "pulverizer",
+          "block_id": "pulverizer",
+          "name": "粉碎机",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "sand"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "melter",
+          "block_id": "melter",
+          "name": "熔炉",
+          "inputs": [
+            "scrap"
+          ],
+          "outputs": [
+            "slag"
+          ],
+          "grade": "L1",
+          "probabilistic": false
+        },
+        {
+          "route_id": "separator",
+          "block_id": "separator",
+          "name": "分离机",
+          "inputs": [
+            "slag"
+          ],
+          "outputs": [
+            "copper",
+            "lead",
+            "graphite",
+            "titanium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        },
+        {
+          "route_id": "disassembler",
+          "block_id": "disassembler",
+          "name": "解离机",
+          "inputs": [
+            "scrap",
+            "slag"
+          ],
+          "outputs": [
+            "sand",
+            "graphite",
+            "titanium",
+            "thorium"
+          ],
+          "grade": "L2",
+          "probabilistic": true
+        }
+      ]
+    }
+  ]
+}
