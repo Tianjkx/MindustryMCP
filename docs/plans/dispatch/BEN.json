@@ -3627,12 +3627,12 @@
       "goal": "铜铅石墨硅联合求解、固定布局断带复评与同额度调度对照",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "95deb8c444d4e5d2e83194eb289adb03a948f8ea:docs/plans/industrial-lab-joint-gate2.md#ben-25",
+        "decisionRef": "c6e96cdb076dc9197378423c3f66181aac277f91:docs/plans/industrial-lab-joint-gate2.md#ben-25",
         "approvedPlanBlob": "781dc01274ae499a2125400f27d412fe299b8cc4",
         "approvals": [
           {
             "cardId": "BEN-25-01",
-            "writeSetDigest": "2ba549a24905fe6639854789596a9a4605df54bcd785a7c37a952ce40862bba5"
+            "writeSetDigest": "7869948275dda7d9583d92e6f8d79705d80b00fdeb13e3ab49d4a2414d9061a5"
           }
         ]
       },
@@ -3700,6 +3700,11 @@
               "mode": "New",
               "ref": "industrial-lab/test/jointCli.test.mjs",
               "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "industrial-lab/test/build.test.mjs",
+              "result": "update"
             }
           ],
           "owner": {
