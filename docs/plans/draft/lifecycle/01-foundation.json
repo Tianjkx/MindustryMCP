@@ -1,0 +1,2715 @@
+{
+  "meta": {"kind":"lifecycle-draft-intake","version":1,"baseline":"59fd790044fd7de01e773b9734d2451a7ec3b345","stage":"DRAFT","gate2":null,"planDoc":"docs/plans/draft/lifecycle/01-foundation.md","source":"docs/plans/draft/l1-l2-lifecycle-proposals.json","sourceSha256":"856663AD14DF358852B61B027740DDE58D5A5946F1B49CABCCF3B36B5DF8C014","note":"仅追加 packages 内列出的任务包。根级字段不得写入分片。未获实施签核。"},
+  "packages": [
+    {
+      "pkgId": "GOV-02",
+      "subsetId": "GOV-RELEASE",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "三侧入口和权限差集",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "GOV-02-01",
+          "title": "逐项解释 Java、MCP 与 Runner 的入口差异",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BEN-01-01",
+            "CMP-03-01",
+            "GOV-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/audit-tool-surface.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "GOV-02-02",
+          "title": "逐轨验证调用前拒绝与实际投递边界",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "GOV-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/toolSurfaceAudit.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-09",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "绑定观察者与世界代次、实例版本与能力清单、隔离可选提供器故障、七种局态的只读判定、只定义重载与终局交接样例",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-09-01",
+          "title": "绑定观察者与世界代次",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-01-01",
+            "BRG-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ObserverContext.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ObserverContextSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-02",
+          "title": "按实例读出原生版本与加载阶段",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "GOV-02-02",
+            "BRG-09-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RuntimeCapabilities.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/RuntimeCapabilitiesSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-06",
+          "title": "消费端拒绝身份不符的能力清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/runtimeCapabilities.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/runtimeCapabilities.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-03",
+          "title": "隔离可选提供器故障",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-02",
+            "KNW-02-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RuntimeCapabilities.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OptionalProviderProbe.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/OptionalProviderProbeSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-04",
+          "title": "七种局态的只读判定",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "OBS-01-02",
+            "BRG-09-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SessionReadiness.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SessionReadinessSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-05",
+          "title": "重载差异的只读样例",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-04",
+            "OBS-06-01",
+            "CAM-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/reload-and-final-evidence.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-lifecycle-examples.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-07",
+          "title": "终局打断时的窗口样例",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/reload-and-final-evidence.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-lifecycle-examples.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LIC-02",
+      "subsetId": "LIC-AUDIT",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "七项可选组件的分版准入",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LIC-02-01",
+          "title": "七项可选组件的分版准入",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "LIC-01-01",
+            "LIC-01-02",
+            "LIC-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "THIRD_PARTY_NOTICES.md",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/audits/l1-provider-eligibility.md",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-11",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "每次显式指定目标与硬约束、达标省料与预算内增产、按交付终点预测期限",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-11-01",
+          "title": "每次显式指定目标与硬约束",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-04-01",
+            "CMP-04-04",
+            "CMP-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/planningIntent.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/intentCli.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planningIntent.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/planning-intent.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-11-02",
+          "title": "达标方案按调用方指定的资源顺序择优",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-11-01",
+            "CMP-05-03",
+            "CMP-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/intentRanking.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/intentCli.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/intentRanking.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-11-04",
+          "title": "预算内按指定终点的可交付量择优",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-11-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/intentRanking.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/intentCli.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/intentRanking.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-11-03",
+          "title": "按交付终点预测期限",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-11-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/deadlineForecast.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/intentCli.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/deadlineForecast.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/deadline-evidence.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-13",
+      "subsetId": "BEN-RUNTIME",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "Runner 以工程绑定的世界验收",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-13-01",
+          "title": "验收时以工程绑定的世界为准",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BEN-01-03",
+            "BEN-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/projectStateMachine.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/tests/projectStateMachine.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-13-02",
+          "title": "采矿验收区分实测零与缺测",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BEN-13-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/projectStateMachine.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/tests/projectStateMachine.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-13-03",
+          "title": "恢复工程时重验世界并隔离旧写权限",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BEN-13-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/projectStateMachine.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/tests/projectStateMachine.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "OBS-06",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "观测样例与旧读数对照、同窗九类读数与残差核验、石墨与硅的进料、供电及实收",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-06-01",
+          "title": "观测样例与旧读数对照",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "OBS-05-01",
+            "BRG-09-01",
+            "OBS-01-03",
+            "OBS-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-observation-consumers.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/observation-compatibility.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-06-02",
+          "title": "单线九类窗口读数守恒",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "OBS-06-01",
+            "OBS-03-01",
+            "BEN-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-window-balance.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/window-balance.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-06-04",
+          "title": "共线与共享池的整组守恒",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "OBS-06-02",
+            "OBS-04-02",
+            "BRG-08-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-window-balance.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/window-balance.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-06-03",
+          "title": "石墨与硅的进料、供电及实收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "OBS-06-02",
+            "KNW-04-01",
+            "PWR-03-01",
+            "BEN-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryWindowEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/FactoryWindowEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-10",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "可复核的隔离环境清单、分段性能与空载基准、停发与恢复的独立验收、变更共享合同前的兼容基线",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-10-01",
+          "title": "可复核的隔离环境清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "GOV-02-02",
+            "BRG-09-06",
+            "LIC-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-environment-matrix.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/environment-matrix.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-10-04",
+          "title": "变更共享合同前的兼容基线",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-06",
+            "OBS-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/check-provider-compat.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/provider-compat.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-10-02",
+          "title": "分段性能与空载基准",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BEN-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-bridge-baseline.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/bridge-baseline.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-10-03",
+          "title": "停发与恢复的逐项只读复算",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-07",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-stop-and-reconcile.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/stop-and-reconcile.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-10-05",
+          "title": "槽位和双时钟限流边界复算",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BEN-10-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-stop-and-reconcile.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/stop-and-reconcile.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CAM-02",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "隔离主备存档只读清单",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CAM-02-01",
+          "title": "隔离主备存档只读清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "OBS-06-01",
+            "CAM-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SaveInventory.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SaveInventorySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "PWR-03",
+      "subsetId": "PWR-GRAPH",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "逐网供电与恢复读数",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "PWR-03-01",
+          "title": "逐网供电与恢复读数",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "PWR-01-01",
+            "PWR-01-02",
+            "PWR-02-01",
+            "OBS-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PowerNetworkInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PowerWindowEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PowerWindowEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-10",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "授权视野与快照拒绝、按实际依赖重验局部变化",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-10-01",
+          "title": "工业快照先核当前观察范围",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "OBS-06-01",
+            "BRG-02-01",
+            "BRG-04-01",
+            "BRG-07-01",
+            "BEN-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningVisibility.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlanningVisibilitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-10-03",
+          "title": "采矿快照逐页重验可见资格",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialMiningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningVisibility.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlanningVisibilitySelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-10-02",
+          "title": "按实际依赖重验局部变化",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-03",
+            "BRG-09-04",
+            "BRG-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningDependencies.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlanningDependenciesSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-13",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "X 启动与会话边界",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-13-01",
+          "title": "X 启动与会话边界",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-03",
+            "LIC-02-01",
+            "BEN-10-01",
+            "OBS-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LoaderReadiness.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LoaderReadinessSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "KNW-04",
+      "subsetId": "KNW-TMI",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "分版确认 TMI 原始读取、身份、条件与原始栈一致",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "KNW-04-01",
+          "title": "核实 TMI 3.3 的原始周期与来源",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "LIC-02-01",
+            "BRG-09-03",
+            "KNW-02-02",
+            "KNW-02-03",
+            "KNW-03-01",
+            "BEN-10-01",
+            "BEN-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/TmiKnowledgeProvider.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/Recipe.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/knowledge/TmiKnowledgeProviderSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-04-03",
+          "title": "单独验证 TMI 3.1a 读取及错版拒绝",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "KNW-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/TmiKnowledgeProvider.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/Recipe.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/knowledge/TmiKnowledgeProviderSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-04-04",
+          "title": "复核五种环境的配方读取证据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "KNW-04-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-knowledge-contract.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-04-02",
+          "title": "按来源与内容集区分配方身份",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "KNW-04-04",
+            "KNW-01-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/Recipe.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/ProductionDependencyGraph.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/knowledge/RecipeIdentitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-04-05",
+          "title": "保留配方可选项和不确定产物",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "KNW-04-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/Recipe.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/ProductionDependencyGraph.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/knowledge/VanillaKnowledgeProvider.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/knowledge/RecipeIdentitySelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "KNW-05",
+      "subsetId": null,
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "隔离蓝图来源只读枚举",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "KNW-05-01",
+          "title": "隔离蓝图来源只读枚举",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "LIC-02-01",
+            "BRG-09-03",
+            "BEN-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ContentHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TemplateInventory.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TemplateInventorySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-10",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "规划端校验快照资格、阻止绕开客户端的离线求解",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-10-01",
+          "title": "工业入口拒绝缺失视野证明",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-01",
+            "CMP-04-03",
+            "CMP-09-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/bridgePlanningClient.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/visibilityGuard.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planningVisibility.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-10-03",
+          "title": "单矿与联合采矿拒绝混页",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-10-01",
+            "BRG-10-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/jointMiningSnapshot.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningSnapshot.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/visibilityGuard.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/planningVisibility.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-10-02",
+          "title": "工业内存求解拒绝隐区依赖",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-10-03",
+            "CMP-06-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialEvaluator.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/planningVisibility.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-10-04",
+          "title": "采矿候选生成前核验快照资格",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/spatialCandidates.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/planningVisibility.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LOG-04",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "运输端口和阻塞证据",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-04-01",
+          "title": "核对运输设施的接收面与方向",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "OBS-06-02",
+            "BRG-08-01",
+            "BRG-07-01",
+            "LOG-01-01",
+            "LOG-01-02",
+            "LOG-01-03",
+            "LOG-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TransportWindowEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TransportWindowEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-04-02",
+          "title": "以连续双窗判断运输阻塞",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "LOG-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialOutletTrace.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TransportWindowEvidence.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TransportWindowEvidenceSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-06",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "统一原生建造成功判据、通用请求的超时与对账、规划编排按原键恢复与停发",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-06-01",
+          "title": "单块和批次共享落格匹配规则",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-02",
+            "ACT-03-01",
+            "CMP-01-03",
+            "BEN-10-01",
+            "CAM-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BuildMatch.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BuildMatchSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-04",
+          "title": "蓝图按真实成员核验建造成果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BuildMatch.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BuildMatchSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-05",
+          "title": "联机配置回读与操作归属",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BuildMatch.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BuildMatchSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-02",
+          "title": "在原生投递点区分取消和结果未确认",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-05",
+            "BRG-01-03",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/OperationReconcileSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-06",
+          "title": "按原操作键对账未确认动作",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/OperationReconcileSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-07",
+          "title": "客户端按原请求键只读查询超时结果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/bridgeClient.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/bridgeClient.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-03",
+          "title": "分开工程目标、操作归属与终点实收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-07",
+            "BEN-10-05",
+            "CMP-10-04",
+            "BEN-13-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/executionReceipt.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/requestReconciliation.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/reconciliation-evidence.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-08",
+          "title": "按原键恢复工程并在失证时停止投递",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/executionReceipt.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/requestReconciliation.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/requestReconciliation.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/reconciliation-evidence.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-11",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "联合冻结补全核心池周界",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-11-01",
+          "title": "联合冻结补全核心池周界",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-07-01",
+            "BRG-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialMiningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CorePerimeterEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/CorePerimeterEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-12",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "按格声明壁矿、沙与喷口",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-12-01",
+          "title": "分开地表矿、壁矿与沙的逐格证据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-02",
+            "KNW-04-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SpatialHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TerrainEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TerrainEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-12-02",
+          "title": "按完整占地读取喷口与可建条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-12-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SpatialHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TerrainEvidence.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TerrainEvidenceSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-12",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "从真实提供器投影到需求、先自举再定额供厂",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-12-01",
+          "title": "投影时保留配方来源和速率单位",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "KNW-04-05",
+            "CMP-04-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/knowledgeProjection.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/knowledgeProjection.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-12-03",
+          "title": "同源多目标需求防止重复承诺",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-12-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/cmp/productionDemand.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialDemand.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/productionDemand.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-12-02",
+          "title": "按初始材料生成蓝星自举顺序",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-12-03",
+            "CMP-11-03",
+            "OBS-06-03",
+            "LOG-04-02",
+            "CMP-05-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/bootstrapPlan.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/bootstrapPlan.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/factory-startup.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-12-04",
+          "title": "核对蓝星煤电与供厂的各自到货",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-12-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/bootstrapPlan.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialPower.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/bootstrapPlan.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/factory-startup.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-13",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "逐物理口与共享池运力验证",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-13-01",
+          "title": "校验逐物理口的运力证明",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-09-01",
+            "BEN-08-01",
+            "CMP-10-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/coreCapacityProof.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/coreCapacityProof.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/core-capacity.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-13-02",
+          "title": "共享库存池只承诺一次总余量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-13-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/coreCapacityProof.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/jointMiningPlan.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/coreCapacityProof.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/core-capacity.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-16",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "把授权模板投影到冲突坐标",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-16-01",
+          "title": "原生预检输出蓝图旋转和配置",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "KNW-05-01",
+            "BRG-10-02",
+            "CMP-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TemplateProjection.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TemplateProjectionSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-16-02",
+          "title": "规划端定位蓝图占地冲突",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-16-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/templateProjection.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/templateProjection.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-14",
+      "subsetId": "CMP-ROUTE",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "补钻与出货路线交叉试排、同料分流与供厂隔离",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-14-01",
+          "title": "逐个补钻候选重算合法接触与成本",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-06-02",
+            "CMP-09-01",
+            "CMP-07-01",
+            "CMP-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningExpansion.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/capacityAwareMining.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/miningExpansion.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/capacityAwareMining.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-14-03",
+          "title": "补钻出货与既有路线交叉试排",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-14-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningExpansion.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/capacityAwareMining.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/miningExpansion.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-14-02",
+          "title": "同一物料在供厂、供电与回核间分账",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-14-03",
+            "LOG-04-02",
+            "CMP-12-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/materialFlow.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/materialFlow.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-14-04",
+          "title": "验证异料专用线路与回核限制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-14-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/materialFlow.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/industrialRoutes.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-15",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "红星采集选址与拒绝原因、可解释的现有单位编组建议",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-15-01",
+          "title": "保留壁矿首面与地表的不同投影",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-12-02",
+            "CMP-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/terrainProjection.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/erekirSiting.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/erekir-siting.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-15-03",
+          "title": "按光束方向和启动条件筛选红星矿机",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-15-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/erekirSiting.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/erekirSiting.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/erekir-siting.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-15-04",
+          "title": "分配喷口占地并验证互斥预订",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-15-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/terrainProjection.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/erekirSiting.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/erekirSiting.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/erekir-siting.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-15-02",
+          "title": "可解释的现有单位编组建议",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "CMP-11-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/unitGrouping.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/unitGrouping.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/unit-control.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-07",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "逐员控制权的只读清单",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-07-01",
+          "title": "逐员控制权的只读清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "BRG-10-02",
+            "ACT-06-07",
+            "CAM-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/UnitControlFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/UnitControlFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-12",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "首条铜线的跨层现场证据",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-12-01",
+          "title": "首条铜线的跨层现场证据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BEN-10-05",
+            "ACT-06-08",
+            "BRG-13-01",
+            "KNW-04-04",
+            "KNW-05-01",
+            "OBS-06-02",
+            "BEN-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-first-copper-journey.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/first-copper-journey.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/audits/first-copper-journey.md",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-11",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "手绘与规划实收对照",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-11-01",
+          "title": "手绘与规划实收对照",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-14-04",
+            "BEN-08-04",
+            "BEN-04-01",
+            "BEN-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-layout-comparison.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/layout-comparison.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "industrial-lab/test/layout-comparison.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {"cardId":"GOV-02-01","source":"GOV-02-01","workItemIds":["L1-00-01","L2-A1-02"],"sourceTests":["G1"],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/audit-tool-surface.mjs --selftest","node scripts/audit-tool-surface.mjs"]},
+    {"cardId":"GOV-02-02","source":"GOV-02-01","workItemIds":["L1-00-01","L2-A1-02"],"sourceTests":["G2","G3","G4"],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix agent-runner run build","node --test agent-runner/tests/toolProfiles.test.mjs agent-runner/tests/toolSurfaceAudit.test.mjs"]},
+    {"cardId":"BRG-09-01","source":"BRG-09-01","workItemIds":["L1-00-02","L2-A3-01"],"sourceTests":["B1","B2","B3","B4"],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ObserverContextSelfCheck"]},
+    {"cardId":"LIC-02-01","source":"LIC-02-01","workItemIds":["L1-02-01","L1-02-02","L1-02-04","L1-02-06","L1-11-06"],"sourceTests":["L1","L2","L3"],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["$auditFiles = @('THIRD_PARTY_NOTICES.md', 'docs/audits/l1-provider-eligibility.md')","foreach ($file in $auditFiles) { if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw \"Missing $file\" } }","$bad = Select-String -LiteralPath $auditFiles -Pattern '[ \\t]+$|^(?:<{7}|={7}|>{7})(?:\\s|$)' -ErrorAction Stop","if ($bad) { $bad.Line; throw 'Whitespace or unresolved merge markers' }","git diff --check HEAD -- THIRD_PARTY_NOTICES.md","python -B tools/data/doc_sync_common.py --selftest","$entries = Select-String -LiteralPath 'docs/audits/l1-provider-eligibility.md' -Pattern '^\\|\\s*(X|T31|T33|S|HDR|ATRI|W)\\s*\\|'","$entries.Line","if ($entries.Count -ne 7 -or @($entries | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique).Count -ne 7) { throw 'Expected seven distinct component rows' }"]},
+    {"cardId":"CMP-11-01","source":"CMP-11-01","workItemIds":["L2-A1-01","L2-A1-03","L2-A4-01"],"sourceTests":["C1","C2","C3","C4","C5"],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/planningIntent.test.mjs mcp-server/test/planningSolver.test.mjs mcp-server/test/miningRankingProfiles.test.mjs","node mcp-server/dist/planning/intentCli.js --fixture evaluation/fixtures/planning-intent.json"]},
+    {"cardId":"BEN-13-01","source":"BEN-13-01","workItemIds":["L1-09-05","L2-A4-02"],"sourceTests":["R1","R2","R3"],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix agent-runner run build","node --test agent-runner/tests/projectStateMachine.test.mjs","npm --prefix agent-runner test"]},
+    {"cardId":"BEN-13-02","source":"BEN-13-01","workItemIds":["L2-A4-02","L1-09-05"],"sourceTests":["R4a","R4b","R4c","R4d"],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix agent-runner run build","node --test agent-runner/tests/projectStateMachine.test.mjs","npm --prefix agent-runner test"]},
+    {"cardId":"BEN-13-03","source":"BEN-13-01","workItemIds":["L1-09-05","L1-09-06","L2-J3-03"],"sourceTests":["R5a","R5b"],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix agent-runner run build","node --test agent-runner/tests/projectStateMachine.test.mjs","npm --prefix agent-runner test"]},
+    {"cardId":"BRG-09-02","source":"BRG-09-02","workItemIds":["L1-00-03","L1-11-01","L2-A2-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.RuntimeCapabilitiesSelfCheck"]},
+    {"cardId":"BRG-09-06","source":"BRG-09-02","workItemIds":["L1-00-03","L1-11-01","L2-A2-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/runtimeCapabilities.test.mjs"]},
+    {"cardId":"OBS-06-01","source":"OBS-06-01","workItemIds":["L1-01-01","L1-03-01","L2-A3-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-observation-consumers.mjs --selftest"]},
+    {"cardId":"BEN-10-01","source":"BEN-10-01","workItemIds":["L1-00-05","L1-11-01","L2-J5-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-environment-matrix.mjs --selftest"]},
+    {"cardId":"BEN-10-04","source":"BEN-10-04","workItemIds":["L1-11-02","L1-11-01","L1-01-01","L2-A4-03"],"sourceTests":[],"condition":"共享格式、字段或单位有变更时须提前做兼容验证。首批五卡禁止改变公共协议。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/check-provider-compat.mjs --selftest"]},
+    {"cardId":"BRG-09-03","source":"BRG-09-03","workItemIds":["L1-00-04","L1-02-01","L2-A2-02"],"sourceTests":[],"condition":"未核准的可选提供器只测模拟故障，不启用真实构件。实际准入另看 LIC-02-01。","createdByPrerequisites":[{"ref":"bridge-mod/src/main/java/mindustrymcp/RuntimeCapabilities.java","createdBy":"BRG-09-02"}],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.OptionalProviderProbeSelfCheck"]},
+    {"cardId":"BRG-09-04","source":"BRG-09-04","workItemIds":["L1-10-01","L2-A1-02","L2-A3-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.SessionReadinessSelfCheck"]},
+    {"cardId":"CAM-02-01","source":"CAM-02-01","workItemIds":["L1-09-01","L2-J3-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.SaveInventorySelfCheck"]},
+    {"cardId":"PWR-03-01","source":"PWR-03-01","workItemIds":["L1-03-05","L2-C1-02","L2-C3-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.PowerWindowEvidenceSelfCheck"]},
+    {"cardId":"BEN-10-02","source":"BEN-10-02","workItemIds":["L1-00-06","L1-11-04","L2-J5-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-bridge-baseline.mjs --selftest"]},
+    {"cardId":"BRG-09-05","source":"BRG-09-05","workItemIds":["L1-09-04","L2-J3-01"],"sourceTests":[],"condition":"真实重载与回读另卡验证。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-lifecycle-examples.mjs --selftest"]},
+    {"cardId":"BRG-09-07","source":"BRG-09-05","workItemIds":["L1-10-04","L2-J5-01"],"sourceTests":[],"condition":"真实封存需另接终局观测。","createdByPrerequisites":[{"ref":"evaluation/fixtures/reload-and-final-evidence.json","createdBy":"BRG-09-05"},{"ref":"scripts/verify-lifecycle-examples.mjs","createdBy":"BRG-09-05"}],"orderedFilePredecessors":[],"checks":["node scripts/verify-lifecycle-examples.mjs --selftest"]},
+    {"cardId":"BRG-10-01","source":"BRG-10-01","workItemIds":["L1-01-02","L2-A3-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.PlanningVisibilitySelfCheck"]},
+    {"cardId":"BRG-10-03","source":"BRG-10-01","workItemIds":["L1-01-02","L2-A3-01","L2-B1-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"bridge-mod/src/main/java/mindustrymcp/PlanningVisibility.java","createdBy":"BRG-10-01"},{"ref":"bridge-mod/src/test/java/mindustrymcp/PlanningVisibilitySelfCheck.java","createdBy":"BRG-10-01"}],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.PlanningVisibilitySelfCheck"]},
+    {"cardId":"BRG-13-01","source":"BRG-13-01","workItemIds":["L1-02-01","L1-02-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.LoaderReadinessSelfCheck"]},
+    {"cardId":"KNW-04-01","source":"KNW-04-01","workItemIds":["L1-02-02","L2-A2-01","L2-A2-03"],"sourceTests":[],"condition":"缺 3.3 构件或用途许可时，只做离线反例，现场标阻塞。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.knowledge.TmiKnowledgeProviderSelfCheck"]},
+    {"cardId":"KNW-04-03","source":"KNW-04-01","workItemIds":["L1-02-02","L2-A2-01","L2-A2-03"],"sourceTests":[],"condition":"3.1a 准入独立判定，上游代码已合并不表示具备其现场条件。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.knowledge.TmiKnowledgeProviderSelfCheck"]},
+    {"cardId":"KNW-04-04","source":"KNW-04-01","workItemIds":["L1-02-02","L2-A2-03"],"sourceTests":[],"condition":"本卡新增只读 --selftest 样例入口。真实验证另在明确许可的隔离组合执行。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node --check scripts/verify-knowledge-contract.mjs","node scripts/verify-knowledge-contract.mjs --selftest"]},
+    {"cardId":"KNW-05-01","source":"KNW-05-01","workItemIds":["L1-02-04","L1-02-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TemplateInventorySelfCheck"]},
+    {"cardId":"OBS-06-02","source":"OBS-06-02","workItemIds":["L1-03-01","L2-A3-02"],"sourceTests":[],"condition":"先用脱敏单线样例。真实读数逐字段说明证据上限。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-window-balance.mjs --selftest"]},
+    {"cardId":"OBS-06-04","source":"OBS-06-02","workItemIds":["L1-03-02","L2-B3-02"],"sourceTests":[],"condition":"联产须等 OBS-04-02 和 BRG-08-01 真正完成后复测。","createdByPrerequisites":[{"ref":"scripts/verify-window-balance.mjs","createdBy":"OBS-06-02"},{"ref":"evaluation/fixtures/window-balance.json","createdBy":"OBS-06-02"}],"orderedFilePredecessors":[],"checks":["node scripts/verify-window-balance.mjs --selftest"]},
+    {"cardId":"BRG-10-02","source":"BRG-10-02","workItemIds":["L1-01-03","L2-A3-03","L2-A4-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.PlanningDependenciesSelfCheck"]},
+    {"cardId":"CMP-10-01","source":"CMP-10-01","workItemIds":["L1-01-02","L2-A3-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/planningVisibility.test.mjs"]},
+    {"cardId":"CMP-10-03","source":"CMP-10-01","workItemIds":["L1-01-02","L2-A3-01","L2-B1-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/src/planning/visibilityGuard.ts","createdBy":"CMP-10-01"},{"ref":"mcp-server/test/planningVisibility.test.mjs","createdBy":"CMP-10-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/planningVisibility.test.mjs"]},
+    {"cardId":"KNW-04-02","source":"KNW-04-02","workItemIds":["L1-02-03","L2-A2-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.knowledge.RecipeIdentitySelfCheck"]},
+    {"cardId":"KNW-04-05","source":"KNW-04-02","workItemIds":["L1-02-03","L2-E1-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"bridge-mod/src/test/java/mindustrymcp/knowledge/RecipeIdentitySelfCheck.java","createdBy":"KNW-04-02"}],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.knowledge.RecipeIdentitySelfCheck"]},
+    {"cardId":"LOG-04-01","source":"LOG-04-01","workItemIds":["L1-03-03","L2-C2-01","L2-B3-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TransportWindowEvidenceSelfCheck"]},
+    {"cardId":"LOG-04-02","source":"LOG-04-01","workItemIds":["L1-03-03","L2-C2-02","L2-B3-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"bridge-mod/src/main/java/mindustrymcp/TransportWindowEvidence.java","createdBy":"LOG-04-01"},{"ref":"bridge-mod/src/test/java/mindustrymcp/TransportWindowEvidenceSelfCheck.java","createdBy":"LOG-04-01"}],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TransportWindowEvidenceSelfCheck"]},
+    {"cardId":"OBS-06-03","source":"OBS-06-03","workItemIds":["L1-03-04","L2-C1-02","L2-C1-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.FactoryWindowEvidenceSelfCheck"]},
+    {"cardId":"ACT-06-01","source":"ACT-06-01","workItemIds":["L1-01-04","L2-A4-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.BuildMatchSelfCheck"]},
+    {"cardId":"ACT-06-04","source":"ACT-06-01","workItemIds":["L1-01-04","L2-A4-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"bridge-mod/src/main/java/mindustrymcp/BuildMatch.java","createdBy":"ACT-06-01"},{"ref":"bridge-mod/src/test/java/mindustrymcp/BuildMatchSelfCheck.java","createdBy":"ACT-06-01"}],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.BuildMatchSelfCheck"]},
+    {"cardId":"ACT-06-05","source":"ACT-06-01","workItemIds":["L1-04-06","L1-01-04","L2-A4-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"bridge-mod/src/main/java/mindustrymcp/BuildMatch.java","createdBy":"ACT-06-01"},{"ref":"bridge-mod/src/test/java/mindustrymcp/BuildMatchSelfCheck.java","createdBy":"ACT-06-01"}],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.BuildMatchSelfCheck"]},
+    {"cardId":"BRG-11-01","source":"BRG-11-01","workItemIds":["L1-01-02","L1-01-03","L1-03-03","L2-B1-02","L2-B1-03"],"sourceTests":[],"condition":"先核 BRG-07-01 的真实周界与旧流。已满足时撤销本提案，记录复用及受影响依赖。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.CorePerimeterEvidenceSelfCheck"]},
+    {"cardId":"BRG-12-01","source":"BRG-12-01","workItemIds":["L1-01-02","L1-01-03","L1-02-03","L2-D1-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TerrainEvidenceSelfCheck"]},
+    {"cardId":"BRG-12-02","source":"BRG-12-01","workItemIds":["L1-01-02","L1-01-03","L2-D3-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"bridge-mod/src/main/java/mindustrymcp/TerrainEvidence.java","createdBy":"BRG-12-01"},{"ref":"bridge-mod/src/test/java/mindustrymcp/TerrainEvidenceSelfCheck.java","createdBy":"BRG-12-01"}],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TerrainEvidenceSelfCheck"]},
+    {"cardId":"CMP-10-02","source":"CMP-10-02","workItemIds":["L1-01-02","L2-A3-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/test/planningVisibility.test.mjs","createdBy":"CMP-10-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/planningVisibility.test.mjs"]},
+    {"cardId":"CMP-10-04","source":"CMP-10-02","workItemIds":["L1-01-02","L2-A3-01","L2-B2-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/test/planningVisibility.test.mjs","createdBy":"CMP-10-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/planningVisibility.test.mjs"]},
+    {"cardId":"CMP-12-01","source":"CMP-12-01","workItemIds":["L1-02-02","L1-02-03","L2-A2-03","L2-E1-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/knowledgeProjection.test.mjs"]},
+    {"cardId":"CMP-12-03","source":"CMP-12-01","workItemIds":["L1-02-03","L2-A2-03","L2-E1-01","L2-E1-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/productionDemand.test.mjs"]},
+    {"cardId":"CMP-13-01","source":"CMP-13-01","workItemIds":["L2-B1-03","L2-B3-01"],"sourceTests":[],"condition":"先核 CMP-09-01 的逐口、共享池和旧流上界证明。覆盖则撤销，部分覆盖则缩小范围。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/coreCapacityProof.test.mjs"]},
+    {"cardId":"CMP-13-02","source":"CMP-13-01","workItemIds":["L2-B1-03","L2-B4-01","L2-A3-03"],"sourceTests":[],"condition":"仅有未覆盖的独立缺口才保留。需补充周界时先接 BRG-11-01，已覆盖则直接使用原成果。","createdByPrerequisites":[{"ref":"mcp-server/src/planning/coreCapacityProof.ts","createdBy":"CMP-13-01"},{"ref":"mcp-server/src/planning/jointMiningPlan.ts","createdBy":"CMP-09-01"},{"ref":"mcp-server/test/coreCapacityProof.test.mjs","createdBy":"CMP-13-01"},{"ref":"evaluation/fixtures/core-capacity.json","createdBy":"CMP-13-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/coreCapacityProof.test.mjs"]},
+    {"cardId":"CMP-16-01","source":"CMP-16-01","workItemIds":["L1-02-05","L2-A3-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TemplateProjectionSelfCheck"]},
+    {"cardId":"CMP-16-02","source":"CMP-16-01","workItemIds":["L1-02-05","L2-A3-01","L2-A4-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/templateProjection.test.mjs"]},
+    {"cardId":"ACT-06-02","source":"ACT-06-02","workItemIds":["L1-01-05","L2-A4-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.OperationReconcileSelfCheck"]},
+    {"cardId":"ACT-06-06","source":"ACT-06-02","workItemIds":["L1-01-05","L2-A4-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"bridge-mod/src/test/java/mindustrymcp/OperationReconcileSelfCheck.java","createdBy":"ACT-06-02"}],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.OperationReconcileSelfCheck"]},
+    {"cardId":"ACT-06-07","source":"ACT-06-02","workItemIds":["L1-01-05","L2-A4-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/bridgeClient.test.mjs"]},
+    {"cardId":"CMP-11-02","source":"CMP-11-02","workItemIds":["L2-A1-01","L2-A4-01","L2-B2-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/src/planning/intentCli.ts","createdBy":"CMP-11-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/intentRanking.test.mjs"]},
+    {"cardId":"CMP-11-04","source":"CMP-11-02","workItemIds":["L2-A1-01","L2-A4-01","L2-B2-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/src/planning/intentRanking.ts","createdBy":"CMP-11-02"},{"ref":"mcp-server/src/planning/intentCli.ts","createdBy":"CMP-11-01"},{"ref":"mcp-server/test/intentRanking.test.mjs","createdBy":"CMP-11-02"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/intentRanking.test.mjs"]},
+    {"cardId":"CMP-14-01","source":"CMP-14-01","workItemIds":["L2-B2-01","L2-B2-02","L2-B2-03"],"sourceTests":[],"condition":"仅在现有多片与补钻实测留下布局缺口时提审，先保留原策略对照组。","createdByPrerequisites":[{"ref":"mcp-server/src/planning/miningExpansion.ts","createdBy":"CMP-06-02"},{"ref":"mcp-server/test/miningExpansion.test.mjs","createdBy":"CMP-06-02"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/miningExpansion.test.mjs mcp-server/test/capacityAwareMining.test.mjs"]},
+    {"cardId":"CMP-14-03","source":"CMP-14-01","workItemIds":["L2-B2-01","L2-B2-02","L2-B1-03"],"sourceTests":[],"condition":"前置补钻和运力证明经实测仍有缺口才保留。需要独立运力补差时先接 CMP-13-02。","createdByPrerequisites":[{"ref":"mcp-server/src/planning/miningExpansion.ts","createdBy":"CMP-06-02"},{"ref":"mcp-server/src/planning/capacityAwareMining.ts","createdBy":"CMP-14-01"},{"ref":"mcp-server/test/miningExpansion.test.mjs","createdBy":"CMP-06-02"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/miningExpansion.test.mjs"]},
+    {"cardId":"CMP-15-01","source":"CMP-15-01","workItemIds":["L2-D1-01","L2-D1-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/erekirSiting.test.mjs"]},
+    {"cardId":"CMP-15-03","source":"CMP-15-01","workItemIds":["L2-D1-02","L2-D1-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/test/erekirSiting.test.mjs","createdBy":"CMP-15-01"},{"ref":"evaluation/fixtures/erekir-siting.json","createdBy":"CMP-15-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/erekirSiting.test.mjs"]},
+    {"cardId":"CMP-15-04","source":"CMP-15-01","workItemIds":["L2-D3-01","L2-D1-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/src/planning/terrainProjection.ts","createdBy":"CMP-15-01"},{"ref":"mcp-server/src/planning/erekirSiting.ts","createdBy":"CMP-15-03"},{"ref":"mcp-server/test/erekirSiting.test.mjs","createdBy":"CMP-15-01"},{"ref":"evaluation/fixtures/erekir-siting.json","createdBy":"CMP-15-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/erekirSiting.test.mjs"]},
+    {"cardId":"ACT-07-01","source":"ACT-07-01","workItemIds":["L1-05-01","L2-I1-01","L2-G1-01"],"sourceTests":[],"condition":"仅对已有单位核控制事实。L1-05-05 完整验收仍依赖 05-04，不能以此跳过单位生产。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.UnitControlFactsSelfCheck"]},
+    {"cardId":"BEN-10-03","source":"BEN-10-03","workItemIds":["L1-01-06","L1-01-05","L2-A4-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-stop-and-reconcile.mjs --selftest"]},
+    {"cardId":"BEN-10-05","source":"BEN-10-03","workItemIds":["L1-01-05","L2-A4-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"scripts/verify-stop-and-reconcile.mjs","createdBy":"BEN-10-03"},{"ref":"evaluation/fixtures/stop-and-reconcile.json","createdBy":"BEN-10-03"}],"orderedFilePredecessors":[],"checks":["node scripts/verify-stop-and-reconcile.mjs --selftest"]},
+    {"cardId":"CMP-11-03","source":"CMP-11-03","workItemIds":["L2-A1-01","L2-A4-01","L2-C1-03"],"sourceTests":[],"condition":"只计算有依据的生产、运输和等待时间，调用方给出准备耗时或生产起点。并行工序不得重复相加。","createdByPrerequisites":[{"ref":"mcp-server/src/planning/intentCli.ts","createdBy":"CMP-11-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/deadlineForecast.test.mjs"]},
+    {"cardId":"ACT-06-03","source":"ACT-06-03","workItemIds":["L2-A4-02","L1-04-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/requestReconciliation.test.mjs"]},
+    {"cardId":"ACT-06-08","source":"ACT-06-03","workItemIds":["L2-A4-02","L2-J3-03","L1-04-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/src/planning/executionReceipt.ts","createdBy":"ACT-06-03"},{"ref":"mcp-server/test/requestReconciliation.test.mjs","createdBy":"ACT-06-03"},{"ref":"evaluation/fixtures/reconciliation-evidence.json","createdBy":"ACT-06-03"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/requestReconciliation.test.mjs"]},
+    {"cardId":"CMP-12-02","source":"CMP-12-02","workItemIds":["L2-C1-01","L2-C1-03","L2-E1-03"],"sourceTests":[],"condition":"本卡只实现蓝星自举样例，dependsOn 中供厂与物流前置按该范围保留。扩展 E1 时以已验 C1 或 D2 任选适用工况，不把两星同时完成列作通用条件。若改走红星，在该批提审前重新选择最小前置，不自动跨用蓝星读数。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/bootstrapPlan.test.mjs"]},
+    {"cardId":"CMP-12-04","source":"CMP-12-02","workItemIds":["L2-C1-02","L2-C1-03","L2-E1-01"],"sourceTests":[],"condition":"本卡只实现蓝星自举样例，dependsOn 中供厂与物流前置按该范围保留。扩展 E1 时以已验 C1 或 D2 任选适用工况，不把两星同时完成列作通用条件。若改走红星，在该批提审前重新选择最小前置，不自动跨用蓝星读数。","createdByPrerequisites":[{"ref":"mcp-server/src/planning/bootstrapPlan.ts","createdBy":"CMP-12-02"},{"ref":"mcp-server/test/bootstrapPlan.test.mjs","createdBy":"CMP-12-02"},{"ref":"evaluation/fixtures/factory-startup.json","createdBy":"CMP-12-02"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/bootstrapPlan.test.mjs"]},
+    {"cardId":"CMP-15-02","source":"CMP-15-02","workItemIds":["L2-I1-01","L2-I1-02","L2-I1-03","L2-G1-02"],"sourceTests":[],"condition":"已有单位先按 G1、A4 的已证场景只读演示。完整 I1 要求逐员下发与回读，待另拆执行部分。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/unitGrouping.test.mjs"]},
+    {"cardId":"BEN-12-01","source":"BEN-12-01","workItemIds":["L1-01-06","L1-02-01","L1-02-02","L1-02-04","L1-03-01","L2-B1-03","L2-A4-03"],"sourceTests":[],"condition":"所有真实组合按授权分列。只读样例和验收脚本通过不构成实机铜线通过。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-first-copper-journey.mjs --selftest"]},
+    {"cardId":"CMP-14-02","source":"CMP-14-02","workItemIds":["L2-B3-03","L2-E1-01","L2-C1-02"],"sourceTests":[],"condition":"仅先验证同料，分流不旁路不同物料的专用供厂与回核约束。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/materialFlow.test.mjs"]},
+    {"cardId":"CMP-14-04","source":"CMP-14-02","workItemIds":["L2-C2-03","L2-B3-03"],"sourceTests":[],"condition":"仅当同料分流验证后仍需独立对照时开展。不授权混料施工。","createdByPrerequisites":[{"ref":"mcp-server/src/planning/materialFlow.ts","createdBy":"CMP-14-02"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/industrialRoutes.test.mjs"]},
+    {"cardId":"BEN-11-01","source":"BEN-11-01","workItemIds":["L2-B2-02","L2-B4-03","L2-C2-03","L2-A4-03"],"sourceTests":[],"condition":"布局提案获准后再比较，盲评与既有四榜门槛并行保留。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-layout-comparison.mjs --selftest","node --test industrial-lab/test/layout-comparison.test.mjs"]}
+  ]
+}

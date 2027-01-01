@@ -227,6 +227,167 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "PWR-03",
+      "subsetId": "PWR-GRAPH",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "逐网供电与恢复读数",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "PWR-03-01",
+          "title": "逐网供电与恢复读数",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "PWR-01-01",
+            "PWR-01-02",
+            "PWR-02-01",
+            "OBS-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PowerNetworkInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PowerWindowEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PowerWindowEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "PWR-04",
+      "subsetId": "PWR-GRAPH",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "多源供电、初始启动和故障恢复",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "PWR-04-01",
+          "title": "按真实节点与连接余量划分电网",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "PWR-03-01",
+            "CMP-12-04",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/powerIslands.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/powerIslands.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "PWR-04-02",
+          "title": "按实际燃料与介质到达限制多源发电",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "PWR-04-01",
+            "CMP-14-02",
+            "LOG-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/generatorInputs.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/generatorInputs.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "PWR-04-03",
+          "title": "把启动、稳态与短时峰值分开核算",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "PWR-04-02",
+            "CMP-19-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/powerStartupWindow.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/powerStartupWindow.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "PWR-04-04",
+          "title": "断供恢复按指定的保电顺序核对",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "PWR-04-03",
+            "CMP-17-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/powerRestoration.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/powerRestoration.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

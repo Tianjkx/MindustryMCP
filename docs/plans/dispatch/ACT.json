@@ -680,6 +680,1193 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "ACT-06",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "统一原生建造成功判据、通用请求的超时与对账、规划编排按原键恢复与停发",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-06-01",
+          "title": "单块和批次共享落格匹配规则",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-02",
+            "ACT-03-01",
+            "CMP-01-03",
+            "BEN-10-01",
+            "CAM-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BuildMatch.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BuildMatchSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-04",
+          "title": "蓝图按真实成员核验建造成果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BuildMatch.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BuildMatchSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-05",
+          "title": "联机配置回读与操作归属",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BuildMatch.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BuildMatchSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-02",
+          "title": "在原生投递点区分取消和结果未确认",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-05",
+            "BRG-01-03",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/OperationReconcileSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-06",
+          "title": "按原操作键对账未确认动作",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/OperationReconcileSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-07",
+          "title": "客户端按原请求键只读查询超时结果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/bridgeClient.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/bridgeClient.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-03",
+          "title": "分开工程目标、操作归属与终点实收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-07",
+            "BEN-10-05",
+            "CMP-10-04",
+            "BEN-13-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/executionReceipt.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/requestReconciliation.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/reconciliation-evidence.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-06-08",
+          "title": "按原键恢复工程并在失证时停止投递",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-06-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/executionReceipt.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/requestReconciliation.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/requestReconciliation.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/reconciliation-evidence.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-07",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "逐员控制权的只读清单",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-07-01",
+          "title": "逐员控制权的只读清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "BRG-10-02",
+            "ACT-06-07",
+            "CAM-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/UnitControlFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/UnitControlFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-08",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "多人投递与角色回读",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-08-01",
+          "title": "单块、批次与配置共享实际投递额度",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-06-07",
+            "ACT-02-01",
+            "ACT-02-02",
+            "BRG-03-01",
+            "BRG-14-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionThrottle.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ActionThrottleSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-02",
+          "title": "验证铺线、宏与蓝图没有绕过额度",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-01",
+            "ACT-03-02",
+            "ACT-04-01",
+            "ACT-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SmartPlannerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningExecutionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/MacroThrottleSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-03",
+          "title": "移动以实际抵达和停止回读为准",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "ACT-06-07",
+            "BRG-13-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ArrivalReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ArrivalReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-04",
+          "title": "按目标矿种和背包增量核验采矿",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MiningReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/MiningReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-05",
+          "title": "逐次核对取货、交付和剩余携带量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "OBS-06-02",
+            "ACT-08-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TransferReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TransferReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-06",
+          "title": "现存单位命令按成员返回受理状态",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "OBS-08-02",
+            "ACT-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/UnitOrderReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/UnitOrderReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-07",
+          "title": "工厂集结设置与出厂结果分开核对",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-06",
+            "OBS-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RallyReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/RallyReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-08",
+          "title": "控制权变化后冻结旧动作并核对货物",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-04",
+            "ACT-08-05",
+            "BEN-14-01",
+            "ACT-08-06",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ControlHandoff.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ControlHandoffSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-09",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "射击、维修和改造确认",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-09-01",
+          "title": "角色发射与停火按原生事件分别验收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "OBS-07-03",
+            "ACT-08-08"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlayerFireReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlayerFireReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-09-02",
+          "title": "维修只认原建筑的恢复结果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-08-03",
+            "BEN-10-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RepairEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/RepairEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-09-03",
+          "title": "按独立授权复核毁后重建",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-09-02",
+            "ACT-06-05",
+            "CMP-01-03",
+            "CMP-16-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RebuildEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/RebuildEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-09-04",
+          "title": "原位升级保留目标与配置约束",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-06-08",
+            "CMP-16-02",
+            "KNW-06-01",
+            "ACT-09-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/UpgradeCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/UpgradeCheckSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-09-05",
+          "title": "拆除和重建分开授权与对账",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-09-04",
+            "ACT-09-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ReplacementReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ReplacementReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-10",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "规划请求、执行确认和接管边界",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-10-01",
+          "title": "校验确认版本并在接管时撤回未发步骤",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-11-01",
+            "GOV-02-02",
+            "ACT-06-06",
+            "BRG-09-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/planConsent.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planConsent.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-10-02",
+          "title": "逐个切换点核拆改授权和失败后的安全状态",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-23-04",
+            "ACT-10-01",
+            "ACT-09-04",
+            "ACT-09-05",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/changeoverGuards.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/changeoverGuards.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-11",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "阵地推进的确认、停止与移交",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-11-01",
+          "title": "为每段工事标出独立维持条件与停建点",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "LOG-08-05",
+            "ACT-10-02",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/outpostStageChecks.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/outpostStageChecks.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-11-02",
+          "title": "逐段重验目标、建设范围与后方状态",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-29-07",
+            "ACT-10-01",
+            "OBS-08-04",
+            "CMP-27-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/outpostHandover.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/outpostHandover.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-11-03",
+          "title": "任务结束后列出守备与设施处置选项",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-11-02",
+            "ACT-09-05",
+            "CMP-23-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/outpostDisposition.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/outpostDisposition.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-12",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "可控成员、编队移动与失联处理",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-12-01",
+          "title": "编组时核对控制代次、已有任务和成员资格",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-01",
+            "CMP-15-02",
+            "CMP-17-02",
+            "ACT-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/rosterControlJoin.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/rosterControlJoin.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-12-02",
+          "title": "按原名单和关键角色回读集结进度",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-30-03",
+            "ACT-08-06",
+            "OBS-08-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/rallyReceipts.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/rallyReceipts.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-12-03",
+          "title": "节流、断连或接管后按原操作键停发对账",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-08-01",
+            "ACT-08-06",
+            "ACT-08-08",
+            "ACT-06-06",
+            "ACT-12-02",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/unitReissuePolicy.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/unitReissuePolicy.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-13",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "有限授权下的游戏动作与留守条件",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-13-01",
+          "title": "按指定目标与损失上限筛协同意图",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-12-02",
+            "CMP-28-08",
+            "CMP-25-02",
+            "ACT-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/cooperationIntent.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/cooperationIntent.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-13-02",
+          "title": "分别核对原生目标、优先级与可中止性",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-13-01",
+            "ACT-08-06",
+            "KNW-06-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/commandIntentSupport.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/commandIntentSupport.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-13-03",
+          "title": "每个获准批次只处理当前确认的步骤",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-13-02",
+            "ACT-12-03",
+            "CMP-30-04",
+            "CMP-30-05",
+            "ACT-11-02",
+            "CMP-27-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/boundedCommandPlan.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/boundedCommandPlan.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-13-04",
+          "title": "在已有执行适配器处落实逐批复核与停发",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-13-03",
+            "GOV-02-02",
+            "ACT-08-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/boundedUnitExecutor.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/boundedUnitExecutor.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-13-05",
+          "title": "用实际损失和保护对象状态交回任务结果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-30-08",
+            "ACT-13-04",
+            "OBS-08-04",
+            "ACT-11-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/operationHandover.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/operationHandover.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

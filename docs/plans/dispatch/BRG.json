@@ -1006,6 +1006,802 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "BRG-09",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "绑定观察者与世界代次、实例版本与能力清单、隔离可选提供器故障、七种局态的只读判定、只定义重载与终局交接样例",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-09-01",
+          "title": "绑定观察者与世界代次",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-01-01",
+            "BRG-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ObserverContext.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ObserverContextSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-02",
+          "title": "按实例读出原生版本与加载阶段",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "GOV-02-02",
+            "BRG-09-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RuntimeCapabilities.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/RuntimeCapabilitiesSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-06",
+          "title": "消费端拒绝身份不符的能力清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/runtimeCapabilities.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/runtimeCapabilities.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-03",
+          "title": "隔离可选提供器故障",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-02",
+            "KNW-02-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RuntimeCapabilities.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OptionalProviderProbe.java",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/OptionalProviderProbeSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-04",
+          "title": "七种局态的只读判定",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "OBS-01-02",
+            "BRG-09-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SessionReadiness.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SessionReadinessSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-05",
+          "title": "重载差异的只读样例",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-04",
+            "OBS-06-01",
+            "CAM-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/reload-and-final-evidence.json",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "scripts/verify-lifecycle-examples.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-09-07",
+          "title": "终局打断时的窗口样例",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/reload-and-final-evidence.json",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/verify-lifecycle-examples.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-10",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "授权视野与快照拒绝、按实际依赖重验局部变化",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-10-01",
+          "title": "工业快照先核当前观察范围",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "OBS-06-01",
+            "BRG-02-01",
+            "BRG-04-01",
+            "BRG-07-01",
+            "BEN-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningVisibility.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlanningVisibilitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-10-03",
+          "title": "采矿快照逐页重验可见资格",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialMiningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningVisibility.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlanningVisibilitySelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-10-02",
+          "title": "按实际依赖重验局部变化",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-03",
+            "BRG-09-04",
+            "BRG-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningDependencies.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlanningDependenciesSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-13",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "X 启动与会话边界",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-13-01",
+          "title": "X 启动与会话边界",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-03",
+            "LIC-02-01",
+            "BEN-10-01",
+            "OBS-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LoaderReadiness.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LoaderReadinessSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-11",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "联合冻结补全核心池周界",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-11-01",
+          "title": "联合冻结补全核心池周界",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-07-01",
+            "BRG-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialPlanningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialMiningSnapshot.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CorePerimeterEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/CorePerimeterEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-12",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "按格声明壁矿、沙与喷口",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-12-01",
+          "title": "分开地表矿、壁矿与沙的逐格证据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-02",
+            "KNW-04-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SpatialHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TerrainEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TerrainEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-12-02",
+          "title": "按完整占地读取喷口与可建条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-12-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SpatialHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TerrainEvidence.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TerrainEvidenceSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-14",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "条件等待、会话与退出",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-14-01",
+          "title": "有界等待以单一终态完成",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/observationWait.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/observationWait.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-02",
+          "title": "对接现有事件读取并中止旧局等待",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-14-01",
+            "BRG-09-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/observationWait.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/eventWaitAdapter.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/eventWaitAdapter.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-03",
+          "title": "区分聊天发送者、会话和系统提示",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-14-02",
+            "BRG-13-01",
+            "ACT-06-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ChatProvenance.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ChatProvenanceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-04",
+          "title": "聊天轮询去重并隔离回合唤醒",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-14-03",
+            "GOV-02-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "scripts/chat-companion-loop.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/test-chat-companion-loop.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-05",
+          "title": "终局同帧截止新写入并保留在途项",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-09-04",
+            "ACT-06-08",
+            "BEN-10-05",
+            "ACT-08-08"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SessionCutoff.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SessionCutoffSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-06",
+          "title": "终局取消旧等待并关闭订阅",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-14-02",
+            "BRG-14-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/waitCutoff.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/eventWaitAdapter.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/observationWait.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/waitCutoff.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-07",
+          "title": "同名地图快速重开仍生成新代次",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-15-01",
+            "BRG-14-05",
+            "BRG-14-06",
+            "OBS-05-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ReloadGeneration.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ReloadGenerationSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-15",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "游戏与本地调用的授权隔离",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-15-01",
+          "title": "隔离升级时验证旧构件可恢复或安全阻断",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-14-05",
+            "BEN-14-06",
+            "CAM-03-03",
+            "BRG-14-05",
+            "GOV-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-isolated-rollback.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/isolated-rollback.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

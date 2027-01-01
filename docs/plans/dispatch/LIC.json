@@ -170,6 +170,44 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "LIC-02",
+      "subsetId": "LIC-AUDIT",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "七项可选组件的分版准入",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LIC-02-01",
+          "title": "七项可选组件的分版准入",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "LIC-01-01",
+            "LIC-01-02",
+            "LIC-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "THIRD_PARTY_NOTICES.md",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "docs/audits/l1-provider-eligibility.md",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

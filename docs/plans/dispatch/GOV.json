@@ -313,6 +313,189 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "GOV-02",
+      "subsetId": "GOV-RELEASE",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "三侧入口和权限差集",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "GOV-02-01",
+          "title": "逐项解释 Java、MCP 与 Runner 的入口差异",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BEN-01-01",
+            "CMP-03-01",
+            "GOV-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/audit-tool-surface.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "GOV-02-02",
+          "title": "逐轨验证调用前拒绝与实际投递边界",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "GOV-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/toolSurfaceAudit.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "GOV-04",
+      "subsetId": "GOV-RELEASE",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "版本兼容、退役与交接",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "GOV-04-01",
+          "title": "建立版本化能力与退役责任清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "LIC-02-01",
+            "KNW-06-03",
+            "BRG-15-01",
+            "BEN-14-09"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-support-evidence.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/support-evidence.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "GOV-04-02",
+          "title": "退役演练核对监听、订阅与共享资源",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "GOV-04-01",
+            "BRG-14-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-retirement-boundary.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/retirement-boundary.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "GOV-05",
+      "subsetId": "GOV-RELEASE",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "规划能力的交接和扩展约束",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "GOV-05-01",
+          "title": "逐版核对规划历史回放与迁移说明",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-31-04",
+            "GOV-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-planning-replay-compatibility.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/planning-replay-compatibility.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "GOV-05-02",
+          "title": "按复验结果逐项恢复能力并隔离新增机制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "GOV-05-01",
+            "BEN-24-03",
+            "GOV-04-02",
+            "LIC-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-planning-extension-readiness.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/planning-extension-readiness.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

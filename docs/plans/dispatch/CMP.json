@@ -1560,6 +1560,3619 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-11",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "每次显式指定目标与硬约束、达标省料与预算内增产、按交付终点预测期限",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-11-01",
+          "title": "每次显式指定目标与硬约束",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-04-01",
+            "CMP-04-04",
+            "CMP-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/planningIntent.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/intentCli.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planningIntent.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/planning-intent.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-11-02",
+          "title": "达标方案按调用方指定的资源顺序择优",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-11-01",
+            "CMP-05-03",
+            "CMP-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/intentRanking.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/intentCli.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/intentRanking.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-11-04",
+          "title": "预算内按指定终点的可交付量择优",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-11-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/intentRanking.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/intentCli.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/intentRanking.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-11-03",
+          "title": "按交付终点预测期限",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-11-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/deadlineForecast.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/intentCli.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/deadlineForecast.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/deadline-evidence.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-10",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "规划端校验快照资格、阻止绕开客户端的离线求解",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-10-01",
+          "title": "工业入口拒绝缺失视野证明",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-10-01",
+            "CMP-04-03",
+            "CMP-09-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/bridgePlanningClient.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/visibilityGuard.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/planningVisibility.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-10-03",
+          "title": "单矿与联合采矿拒绝混页",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-10-01",
+            "BRG-10-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/jointMiningSnapshot.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningSnapshot.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/visibilityGuard.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/planningVisibility.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-10-02",
+          "title": "工业内存求解拒绝隐区依赖",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-10-03",
+            "CMP-06-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialEvaluator.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/planningVisibility.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-10-04",
+          "title": "采矿候选生成前核验快照资格",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/spatialCandidates.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/solver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/planningVisibility.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-12",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "从真实提供器投影到需求、先自举再定额供厂",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-12-01",
+          "title": "投影时保留配方来源和速率单位",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "KNW-04-05",
+            "CMP-04-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/knowledgeProjection.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/knowledgeProjection.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-12-03",
+          "title": "同源多目标需求防止重复承诺",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-12-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/cmp/productionDemand.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialDemand.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/productionDemand.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-12-02",
+          "title": "按初始材料生成蓝星自举顺序",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-12-03",
+            "CMP-11-03",
+            "OBS-06-03",
+            "LOG-04-02",
+            "CMP-05-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/bootstrapPlan.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/bootstrapPlan.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/factory-startup.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-12-04",
+          "title": "核对蓝星煤电与供厂的各自到货",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-12-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/bootstrapPlan.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialPower.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/bootstrapPlan.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/factory-startup.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-13",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "逐物理口与共享池运力验证",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-13-01",
+          "title": "校验逐物理口的运力证明",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-09-01",
+            "BEN-08-01",
+            "CMP-10-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/coreCapacityProof.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/coreCapacityProof.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/core-capacity.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-13-02",
+          "title": "共享库存池只承诺一次总余量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-13-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/coreCapacityProof.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/jointMiningPlan.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/coreCapacityProof.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/core-capacity.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-16",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "把授权模板投影到冲突坐标",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-16-01",
+          "title": "原生预检输出蓝图旋转和配置",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "KNW-05-01",
+            "BRG-10-02",
+            "CMP-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TemplateProjection.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TemplateProjectionSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-16-02",
+          "title": "规划端定位蓝图占地冲突",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-16-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/templateProjection.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/templateProjection.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-14",
+      "subsetId": "CMP-ROUTE",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "补钻与出货路线交叉试排、同料分流与供厂隔离",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-14-01",
+          "title": "逐个补钻候选重算合法接触与成本",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-06-02",
+            "CMP-09-01",
+            "CMP-07-01",
+            "CMP-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningExpansion.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/capacityAwareMining.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/miningExpansion.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/capacityAwareMining.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-14-03",
+          "title": "补钻出货与既有路线交叉试排",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-14-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/miningExpansion.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/capacityAwareMining.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/miningExpansion.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-14-02",
+          "title": "同一物料在供厂、供电与回核间分账",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-14-03",
+            "LOG-04-02",
+            "CMP-12-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/materialFlow.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/materialFlow.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-14-04",
+          "title": "验证异料专用线路与回核限制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-14-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/materialFlow.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/industrialRoutes.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-15",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "红星采集选址与拒绝原因、可解释的现有单位编组建议",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-15-01",
+          "title": "保留壁矿首面与地表的不同投影",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-12-02",
+            "CMP-10-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/terrainProjection.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/erekirSiting.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/erekir-siting.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-15-03",
+          "title": "按光束方向和启动条件筛选红星矿机",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-15-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/erekirSiting.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/erekirSiting.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/erekir-siting.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-15-04",
+          "title": "分配喷口占地并验证互斥预订",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "CMP-15-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/terrainProjection.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/erekirSiting.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/erekirSiting.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "evaluation/fixtures/erekir-siting.json",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-15-02",
+          "title": "可解释的现有单位编组建议",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "CMP-11-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/unitGrouping.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/unitGrouping.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/unit-control.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-17",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "多类资源与可用性预订",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-17-01",
+          "title": "给每一类资源标明计量口径",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-11-01",
+            "OBS-06-02",
+            "KNW-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/resourceAccounts.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/resourceAccounts.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-17-02",
+          "title": "对同一资源同一时段的预订做互斥核算",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-17-01",
+            "CMP-13-02",
+            "BRG-10-02",
+            "ACT-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/reservationLedger.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/reservationLedger.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-17-03",
+          "title": "局部失效后只重读受影响的预订",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-17-02",
+            "CMP-10-02",
+            "OBS-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/reservationRefresh.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/reservationRefresh.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-17-04",
+          "title": "为同一候选输出可回放的约束检查结果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-17-03",
+            "CMP-11-02",
+            "CMP-11-03",
+            "CMP-11-04",
+            "ACT-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/candidateEvidence.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/candidateEvidence.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-18",
+      "subsetId": "CMP-ROUTE",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "可见矿区组合与公平比较",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-18-01",
+          "title": "仅复用入口、出口与剩余容量等价的路径",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-14-03",
+            "CMP-09-01",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/miningPathEquivalence.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/miningPathEquivalence.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-18-02",
+          "title": "在明确允许区域内枚举可见矿簇及界限",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-10-04",
+            "CMP-17-03",
+            "BRG-07-01",
+            "BEN-18-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/visibleOreOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/visibleOreOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-18-03",
+          "title": "给定搜索预算生成可追溯的矿簇组合短名单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-18-02",
+            "BEN-18-04",
+            "CMP-09-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/oreCombinationSearch.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/oreCombinationSearch.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-18-04",
+          "title": "逐组合重排六种布局并重新核共享入口",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-18-03",
+            "CMP-09-01",
+            "BEN-18-02",
+            "BEN-18-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/jointOreReplan.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/jointOreReplan.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-19",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "蓝星供液与高级工艺",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-19-01",
+          "title": "每步施工前按实际到货扣除守备预留",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-12-02",
+            "CMP-12-04",
+            "CMP-17-02",
+            "ACT-06-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/constructionRelease.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/constructionRelease.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-19-02",
+          "title": "按介质检查泵到储液终点的完整通路",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-05-01",
+            "PWR-04-03",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/liquidSupplyPath.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/liquidSupplyPath.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-19-03",
+          "title": "同矿逐种核对干采、助推与高阶钻头",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-19-02",
+            "KNW-07-02",
+            "BEN-18-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/drillOperatingEnvelope.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/drillOperatingEnvelope.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-19-04",
+          "title": "核算助推带来的终点净增量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-19-03",
+            "PWR-04-04",
+            "LOG-06-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/boostDeliveryDelta.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/boostDeliveryDelta.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-19-05",
+          "title": "按固定成品需求比较石墨和硅的替代工艺",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-12-03",
+            "CMP-19-04",
+            "LOG-06-04",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/alternateProcessRoutes.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/alternateProcessRoutes.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-19-06",
+          "title": "逐工艺核实蓝星高级成品准入条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-19-05",
+            "KNW-04-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/advancedProcessEligibility.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/advancedProcessEligibility.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/advanced-serpulo-processes.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-19-07",
+          "title": "分离工艺逐项核对废料与不确定副产",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-19-05",
+            "KNW-04-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/separatorBalance.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/separatorBalance.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-19-08",
+          "title": "追踪供油和冷却中断的下游影响",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-19-02",
+            "CMP-19-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/processSupplyLoss.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/processSupplyLoss.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-19-09",
+          "title": "按地形与稀缺输入重排厂区并标安全停点",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-19-06",
+            "CMP-19-07",
+            "CMP-19-08",
+            "CMP-17-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/constrainedPlantPlacement.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/constrainedPlantPlacement.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-20",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "红星开局、热量与产线配平",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-20-01",
+          "title": "逐方向核对红星激光供电连接",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-15-03",
+            "PWR-03-01",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/beamPowerLinks.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/beamPowerLinks.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-02",
+          "title": "从起始铍和首套电力核对壁矿到沙的建造顺序",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-20-01",
+            "CMP-15-01",
+            "CMP-15-03",
+            "KNW-07-02",
+            "CMP-17-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/erekirBootstrap.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/erekirBootstrap.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-03",
+          "title": "分开核对电弧硅炉建材和每批消耗",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-20-02",
+            "LOG-07-01",
+            "CMP-12-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/arcSmelterSupply.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/arcSmelterSupply.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-04",
+          "title": "按完整喷口占地核算水与电的启动条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-15-04",
+            "CMP-20-01",
+            "CMP-20-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/ventStartup.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/ventStartup.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-05",
+          "title": "按电解批次联算双出口与副产去向",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-07-04",
+            "CMP-12-03",
+            "OBS-08-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/coupledElectrolysis.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/coupledElectrolysis.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-06",
+          "title": "在供气和发电之间分配同源资源",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-20-05",
+            "CMP-20-04",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/gasPowerAllocation.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/gasPowerAllocation.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-07",
+          "title": "按方向和邻接关系计算实际受热面",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "OBS-08-05",
+            "CMP-20-06",
+            "CMP-17-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/heatContactGraph.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/heatContactGraph.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-08",
+          "title": "逐工艺核对受热与实际效率变化",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-20-07",
+            "CMP-12-01",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/heatedProcessRates.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/heatedProcessRates.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/erekir-heat-cases.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-09",
+          "title": "逐工序追踪氰气与热解的副产限制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-20-08",
+            "LOG-07-04",
+            "CMP-20-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/advancedGasConditions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/advancedGasConditions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-10",
+          "title": "单列高级反应堆的启动和停止条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-20-09",
+            "CMP-20-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/reactorOperatingBounds.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/reactorOperatingBounds.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-20-11",
+          "title": "为大型装配区保留出厂通道与净空",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-07-06",
+            "CMP-16-02",
+            "OBS-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/assemblyExitEnvelope.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/assemblyExitEnvelope.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-21",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "双星可复用的生产网络与全厂比较",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-21-01",
+          "title": "分开核对共享中间品的持续供给与一次性库存",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-12-03",
+            "CMP-17-03",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/netDemandBalance.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/netDemandBalance.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-21-02",
+          "title": "按损耗和互斥副产核算整数机台",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-21-01",
+            "KNW-04-05",
+            "CMP-12-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/integerProcessBalance.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/integerProcessBalance.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-21-03",
+          "title": "核自举循环和分期建材回补",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-21-02",
+            "CMP-17-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/stagedInvestment.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/stagedInvestment.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-21-04",
+          "title": "按相同成品组合生成可比较的整厂骨架",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-21-03",
+            "CMP-16-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/plantLayoutFamilies.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/plantLayoutFamilies.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-21-05",
+          "title": "单网冲突时联动回退厂址与所有受影响的预订",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-21-04",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/coupledNetworkBacktrack.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/coupledNetworkBacktrack.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-21-06",
+          "title": "对每个交付终点独立结算并执行明确优先级",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-21-05",
+            "CMP-21-01",
+            "ACT-06-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/deliveryByDestination.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/deliveryByDestination.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-21-07",
+          "title": "打通一份真实原生快照到逐终点方案的内部演示",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-21-06",
+            "CMP-17-04",
+            "CMP-10-01",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/plantPlanReplay.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/plantPlanReplay.test.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/plant-plan-replay.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-22",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "瓶颈和可行边界诊断",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-22-01",
+          "title": "逐项区分缺证、截断、局部失败和已证不可行",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-21-06",
+            "CMP-17-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/feasibilityEvidence.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/feasibilityEvidence.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-22-02",
+          "title": "固定拓扑估算解除单个容量限制的收益",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-22-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/fixedNetworkSensitivity.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fixedNetworkSensitivity.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-22-03",
+          "title": "按指定放宽项重排并单独重算组合收益",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-22-02",
+            "CMP-21-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/constraintRelaxationTrials.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/constraintRelaxationTrials.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-22-04",
+          "title": "列出不被支配的备选与最小已知调整",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-22-03",
+            "CMP-11-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/boundedAlternatives.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/boundedAlternatives.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-23",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "存量基地切换、韧性与预留",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-23-01",
+          "title": "冻结旧线能持续提供的服务底线",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-21-06",
+            "CMP-22-01",
+            "OBS-06-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/existingPlantBaseline.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/existingPlantBaseline.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-23-02",
+          "title": "先给出可复用旧设施的局部改造选择",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-23-01",
+            "CMP-22-04",
+            "ACT-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/localRetrofitOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/localRetrofitOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-23-03",
+          "title": "局部调整不足时比较重排与新矿供给",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-23-02",
+            "CMP-21-05",
+            "ACT-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/retrofitExpansionOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/retrofitExpansionOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-23-04",
+          "title": "按先建后切模拟每一步的最低服务与损失",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-23-03",
+            "ACT-03-02",
+            "CMP-21-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/changeoverTimeline.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/changeoverTimeline.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-23-05",
+          "title": "以同一组失效情景复算最低服务",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-23-04",
+            "CMP-23-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/plantStressScenarios.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/plantStressScenarios.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-23-06",
+          "title": "定位使服务跌破底线的单个失效点",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-23-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/criticalServiceCuts.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/criticalServiceCuts.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-23-07",
+          "title": "比较库存缓冲、冗余通路与负载隔离的代价",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-23-06",
+            "CMP-22-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/plantProtectionCosts.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/plantProtectionCosts.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-23-08",
+          "title": "将同一个二期任务实际排入紧凑与预留布局",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-23-07",
+            "CMP-21-05",
+            "ACT-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/secondStageFit.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/secondStageFit.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-24",
+      "subsetId": "CMP-ROUTE",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "可见敌情、移动路径与保护约束",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-24-01",
+          "title": "按观察者和时间区分当前可见敌群与历史位置",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "OBS-07-03",
+            "CMP-17-03",
+            "KNW-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/visibleThreats.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/visibleThreats.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-24-02",
+          "title": "将波次规则预测与实际可见的敌厂出兵分开",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-24-01",
+            "OBS-08-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/threatSources.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/threatSources.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-24-03",
+          "title": "按移动域标注路径的可证范围",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-24-01",
+            "CMP-02-02",
+            "CMP-16-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/movementDomains.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/movementDomains.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-24-04",
+          "title": "逐对象核实守备范围、期限与可接受损失",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-11-01",
+            "CMP-24-02",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/protectionObligations.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/protectionObligations.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-25",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "游戏炮塔射界、有效伤害与防线形状",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-25-01",
+          "title": "按目标经过时间核算炮塔可开火窗口",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-24-03",
+            "CMP-24-04",
+            "OBS-07-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/turretFiringWindows.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/turretFiringWindows.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-25-02",
+          "title": "按目标剩余生命核算有效伤害",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-01",
+            "KNW-08-01",
+            "OBS-08-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/effectiveHitEstimate.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/effectiveHitEstimate.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-25-03",
+          "title": "为墙、门和缺口保留己方通路",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-02",
+            "CMP-24-03",
+            "CMP-16-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/defensePassages.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/defensePassages.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-25-04",
+          "title": "墙体变化后重算接敌顺序与第二防线",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-03",
+            "KNW-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/defenseBreachPaths.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/defenseBreachPaths.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-26",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "建筑修复、单位治疗和支援效果",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-26-01",
+          "title": "按事件先后核算仍存活建筑的有效维修",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-04",
+            "ACT-09-02",
+            "OBS-08-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/buildingRepairTimeline.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/buildingRepairTimeline.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-26-02",
+          "title": "核对维修覆盖、重叠与断供时的脉冲",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-26-01",
+            "PWR-03-01",
+            "LOG-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/repairPulseCoverage.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/repairPulseCoverage.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-26-03",
+          "title": "建筑被毁后另算授权重建条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-26-01",
+            "ACT-09-03",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/recoveryBuildEligibility.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/recoveryBuildEligibility.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-26-04",
+          "title": "向编队只提供可核实的单位维修点与容量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-04",
+            "OBS-08-03",
+            "ACT-07-01",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/unitRepairServices.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/unitRepairServices.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-26-05",
+          "title": "按设备适用范围复算超速带来的峰值",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-04",
+            "CMP-25-01",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/overdriveLoads.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/overdriveLoads.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-26-06",
+          "title": "核对力场几何、过热空窗与恢复",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-04",
+            "KNW-08-02",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/shieldUptime.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/shieldUptime.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-27",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "波前工时、多波候选与逐波复核",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-27-01",
+          "title": "在同一保护清单下生成多种防线布局",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-04",
+            "LOG-08-03",
+            "CMP-17-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/defenseCandidates.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/defenseCandidates.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-27-02",
+          "title": "按建造者实际到场、排队和速度核波前工期",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-27-01",
+            "CMP-11-03",
+            "ACT-07-01",
+            "ACT-06-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/defenseBuildSchedule.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/defenseBuildSchedule.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-27-03",
+          "title": "按漏敌、受损与恢复情况比较已排定的防线",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-27-02",
+            "CMP-25-02",
+            "LOG-08-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/defenseOutcomeComparison.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/defenseOutcomeComparison.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-27-04",
+          "title": "波间仅列补墙、补弹、换炮或后撤建议",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-27-03",
+            "OBS-08-04",
+            "ACT-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/waveIntermissionOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/waveIntermissionOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-27-05",
+          "title": "用单项替换解释防线最早失守的原因",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-27-03",
+            "BEN-20-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/defenseCounterfactuals.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/defenseCounterfactuals.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-28",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "单位编制、生产与实际到达",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-28-01",
+          "title": "按单位类型列出生产与移动能力",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "KNW-07-01",
+            "ACT-07-01",
+            "CMP-17-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/unitCapabilityCatalog.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/unitCapabilityCatalog.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-02",
+          "title": "按数量、期限与留守要求校验编制需求",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-01",
+            "CMP-15-02",
+            "CMP-11-01",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/rosterRequirements.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/rosterRequirements.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-03",
+          "title": "在路径和单位上限内比较生产方案",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-02",
+            "CMP-12-03",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/unitProductionOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/unitProductionOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-04",
+          "title": "蓝星工厂从投料核到真实离厂",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-03",
+            "CMP-19-01",
+            "OBS-08-01",
+            "ACT-08-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/serpuloFactoryExit.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/serpuloFactoryExit.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-05",
+          "title": "按升级链复算首台时间和稳定出厂间隔",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "LOG-09-01",
+            "PWR-04-03",
+            "CMP-17-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/reconstructionCadence.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/reconstructionCadence.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-06",
+          "title": "按红星科技区分制造、再制造和装配前置",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-03",
+            "CMP-20-03",
+            "OBS-08-02",
+            "KNW-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/erekirUnitProcesses.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/erekirUnitProcesses.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-07",
+          "title": "核验模块覆盖、装配净空和集结容量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "LOG-09-02",
+            "CMP-20-11"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/assemblyRallySpace.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/assemblyRallySpace.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-08",
+          "title": "按真实身份记录从排队到分配的单位状态",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-03",
+            "OBS-08-02",
+            "ACT-07-01",
+            "ACT-08-06",
+            "CMP-21-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/unitDeliveryLedger.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/unitDeliveryLedger.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-09",
+          "title": "按真实到达间隔比较后方与前线生产",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-08",
+            "CMP-24-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/reinforcementIntervals.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/reinforcementIntervals.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-28-10",
+          "title": "核对损失之后的补员缺口和恢复时界",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-09",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/rosterRecoveryTime.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/rosterRecoveryTime.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-29",
+      "subsetId": "CMP-ROUTE",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "可见目标、前沿阵地与补给",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-29-01",
+          "title": "只对当前可见的游戏目标核对前沿范围",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-24-01",
+            "CMP-24-03",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/visibleObjectiveArea.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/visibleObjectiveArea.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-29-02",
+          "title": "对指定目标分别核移动可达、能否施工与能否作用",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-29-01",
+            "CMP-24-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/objectiveReachability.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/objectiveReachability.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-29-03",
+          "title": "标出集结、接近、暴露与撤回的时间依据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-29-02",
+            "CMP-11-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/approachTimeBounds.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/approachTimeBounds.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-29-04",
+          "title": "逐炮位验证射程、弹道和有效供弹",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "KNW-08-05",
+            "CMP-29-02",
+            "CMP-25-02",
+            "LOG-08-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/emplacementChecks.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/emplacementChecks.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-29-05",
+          "title": "同口径比较从开工到首次有效命中的时间",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-29-04",
+            "CMP-29-03",
+            "CMP-27-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/firstEffectiveHit.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/firstEffectiveHit.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-29-06",
+          "title": "在前沿工事内保留建造和撤离通道",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-29-02",
+            "CMP-25-03",
+            "CMP-23-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/outpostFootprint.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/outpostFootprint.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-29-07",
+          "title": "在指定目标范围内比较三种推进方案",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-29-05",
+            "ACT-11-01",
+            "CMP-17-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/objectiveStageOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/objectiveStageOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-30",
+      "subsetId": "CMP-ROUTE",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "集结、协同与补员路线",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-30-01",
+          "title": "在可用名单内按实际移动条件编队",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-12-01",
+            "CMP-28-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/compatibleUnitGroups.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/compatibleUnitGroups.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-30-02",
+          "title": "为不同体积的单位核对可通行区与集结容量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-30-01",
+            "CMP-24-03",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/rallyCapacity.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/rallyCapacity.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-30-03",
+          "title": "分批通过窄口并在偏离后重算集合点",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-30-02",
+            "BEN-22-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/formationWaypoints.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/formationWaypoints.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-30-04",
+          "title": "按分组到达差与实际就位状态重算协同",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-13-02",
+            "ACT-12-02",
+            "CMP-28-10",
+            "CMP-29-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/groupTiming.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/groupTiming.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-30-05",
+          "title": "到达指定阈值时重新核对撤回点和路径",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-12-02",
+            "CMP-24-04",
+            "ACT-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/fallbackEligibility.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/fallbackEligibility.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-30-06",
+          "title": "送修与归队分别核点位、生命和实际位置",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-30-05",
+            "CMP-26-04",
+            "ACT-12-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/unitServiceReturn.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/unitServiceReturn.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-30-07",
+          "title": "按实际新到成员核算轮换与补员",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-30-05",
+            "CMP-28-10",
+            "ACT-12-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/replacementRoster.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/replacementRoster.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-30-08",
+          "title": "本部预警后重算留守、施工和补员余量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "ACT-13-03",
+            "CMP-30-07",
+            "LOG-08-05",
+            "LOG-08-04",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/homeReserveResponse.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/homeReserveResponse.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CMP-31",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "分期推进与战损恢复",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-31-01",
+          "title": "恢复既有基地时逐设施核实可改范围",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CAM-03-05",
+            "CAM-03-06",
+            "CMP-23-01",
+            "CMP-28-08",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/baseRecoverySnapshot.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/baseRecoverySnapshot.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-31-02",
+          "title": "按关键服务优先级比较灾后修复与临时保供",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-31-01",
+            "CMP-23-08",
+            "LOG-08-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/serviceRestorationOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/serviceRestorationOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-31-03",
+          "title": "按重建许可和真实到货核算复产时间",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-31-02",
+            "ACT-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/rebuildRecoveryTimeline.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/rebuildRecoveryTimeline.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CMP-31-04",
+          "title": "按被修改的事实选择性失效缓存和旧计划",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "KNW-06-03",
+            "CMP-17-03",
+            "CMP-17-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/plannerDependencyValidity.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/plannerDependencyValidity.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

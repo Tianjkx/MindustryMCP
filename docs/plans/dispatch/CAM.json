@@ -196,6 +196,652 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CAM-02",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "隔离主备存档只读清单",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CAM-02-01",
+          "title": "隔离主备存档只读清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "OBS-06-01",
+            "CAM-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SaveInventory.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SaveInventorySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CAM-04",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "战役区块与收发",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CAM-04-01",
+          "title": "按星球与区块联合识别战役状态",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "KNW-04-05",
+            "CAM-01-02",
+            "CAM-01-03",
+            "BRG-09-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SectorIdentity.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SectorIdentitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-02",
+          "title": "研究资格与材料可支付性分开读取",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-01",
+            "ACT-06-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TechHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ResearchEligibility.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ResearchEligibilitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-03",
+          "title": "核实研究请求的扣费和解锁回执",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-02",
+            "ACT-06-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TechHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ResearchReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ResearchReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-04",
+          "title": "发射前只读核对起点、目的地和载荷",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-01",
+            "CAM-04-03",
+            "CAM-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LaunchEligibility.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LaunchEligibilitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-05",
+          "title": "核实宿主发射及新局到达",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-04",
+            "BRG-09-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-sector-launch.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/sector-launch.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-06",
+          "title": "跨区运输逐批区分配置、发出和接收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-01",
+            "OBS-06-02",
+            "CAM-04-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SectorTransferFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SectorTransferFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-07",
+          "title": "返回区块时核对离开期间的缺口",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-06",
+            "OBS-08-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SectorContinuity.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SectorContinuitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CAM-03",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "存档身份和跨进程恢复",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CAM-03-01",
+          "title": "保存前阻断未授权覆盖与并发同名竞争",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-02-01",
+            "ACT-06-07",
+            "ACT-08-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SaveSlotGuard.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SaveSlotGuardSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-02",
+          "title": "分开保存响应、元数据与恢复证据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-01",
+            "BEN-13-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SaveReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SaveReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-03",
+          "title": "按实际来源核验主档与备份加载",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-02",
+            "CAM-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LoadSourceFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LoadSourceFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-04",
+          "title": "重载后只读比较两次世界事实",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-03",
+            "BRG-09-05",
+            "BRG-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/worldReloadDiff.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/worldReloadDiff.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-05",
+          "title": "重载后每个工程目标只归一类",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-04",
+            "BEN-13-03",
+            "ACT-06-08"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/checkpointReconciliation.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/projectStateMachine.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/checkpointReconciliation.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-06",
+          "title": "跨进程恢复先读当前世界再交还控制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-05",
+            "BEN-14-01",
+            "ACT-04-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/restartGuard.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/emergencyGuard.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/restartGuard.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CAM-05",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "科技与跨区供给的计划依据",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CAM-05-01",
+          "title": "按指定工程列出科技前置与当前可用替代",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CAM-04-02",
+            "KNW-07-02",
+            "CMP-17-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/researchAlternatives.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/researchAlternatives.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-05-02",
+          "title": "将研究资格、可支付、已解锁与现场可建分开",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CAM-05-01",
+            "CAM-04-03",
+            "CMP-24-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/researchReserveCheck.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/researchReserveCheck.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-05-03",
+          "title": "在同一交付条件下比较立即、分期与研究后开工",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CAM-05-02",
+            "CMP-21-03",
+            "CMP-22-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/researchInvestmentOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/researchInvestmentOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-05-04",
+          "title": "在规则支持时逐批核对跨区物流事实",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CAM-05-02",
+            "CAM-04-01",
+            "CAM-04-06",
+            "CMP-23-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/sectorTransferEvidence.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/sectorTransferEvidence.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-05-05",
+          "title": "核发出地保护量后比较本地生产与调入",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CAM-05-04",
+            "CMP-21-01",
+            "CMP-23-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/sectorSupplyOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/sectorSupplyOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-05-06",
+          "title": "按区块区分活跃读数、后台估计与重载事实",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CAM-05-04",
+            "CAM-04-07",
+            "CAM-03-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/sectorFactValidity.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/sectorFactValidity.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

@@ -369,6 +369,742 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "LOG-04",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/lifecycle/01-foundation.md",
+      "reviewDoc": null,
+      "goal": "运输端口和阻塞证据",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-04-01",
+          "title": "核对运输设施的接收面与方向",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "OBS-06-02",
+            "BRG-08-01",
+            "BRG-07-01",
+            "LOG-01-01",
+            "LOG-01-02",
+            "LOG-01-03",
+            "LOG-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TransportWindowEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TransportWindowEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-04-02",
+          "title": "以连续双窗判断运输阻塞",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/01-foundation.md",
+          "dependsOn": [
+            "LOG-04-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/IndustrialOutletTrace.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TransportWindowEvidence.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TransportWindowEvidenceSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LOG-05",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "液体边界、载荷及长距运输事实",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-05-01",
+          "title": "按液体和方向核对跨边读数",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-06-02",
+            "LOG-01-02",
+            "OBS-01-01",
+            "LOG-04-02",
+            "OBS-06-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LiquidBoundary.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LiquidBoundarySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-05-02",
+          "title": "按实体核对载荷的装入、等待与卸下",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "KNW-06-01",
+            "OBS-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PayloadTransitFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PayloadTransitFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-05-03",
+          "title": "长距桥与质量驱动器分段核对交付",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "LOG-04-02",
+            "KNW-06-01",
+            "OBS-04-01",
+            "LOG-05-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeTransitReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BatchTransportFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BatchTransportFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-05-04",
+          "title": "核对特殊分流与卸载的接收条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "LOG-04-02",
+            "KNW-06-01",
+            "LOG-05-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/DistributionFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/DistributionFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LOG-06",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "蓝星物流通路与缓存核算",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-06-01",
+          "title": "按入口方向和批次比较蓝星固体线路",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-04-01",
+            "LOG-05-04",
+            "CMP-14-04",
+            "CMP-19-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/beltTransferRules.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/beltTransferRules.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-06-02",
+          "title": "核对仓储回流与卸载造成的重复计量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-06-01",
+            "OBS-06-04",
+            "LOG-05-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/storageRecirculation.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/storageRecirculation.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-06-03",
+          "title": "用完整运输周期核对质量驱动器的有效送达",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-05-03",
+            "LOG-06-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/massDriverCycle.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/massDriverCycle.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-06-04",
+          "title": "在相同交付条件下比较产地加工与集中加工",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-06-01",
+            "CMP-17-04",
+            "CMP-14-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/processingLocationOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/processingLocationOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LOG-07",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/lifecycle/03-production.md",
+      "reviewDoc": null,
+      "goal": "红星物料、气体与载荷通道",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-07-01",
+          "title": "用红星接收证据判断导管与路由衔接",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "CMP-20-02",
+            "LOG-04-01",
+            "LOG-05-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/ductAcceptance.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/ductAcceptance.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-07-02",
+          "title": "核对导管桥的配对与装卸方向",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-07-01",
+            "LOG-05-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/ductTransferEnds.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/ductTransferEnds.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-07-03",
+          "title": "在同一窄廊比较单线、分流与独立供料",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-07-02",
+            "CMP-20-03",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/ductCorridorOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/ductCorridorOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-07-04",
+          "title": "逐端核对增强管道的介质与容量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-05-01",
+            "CMP-20-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/reinforcedConduitFlow.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/reinforcedConduitFlow.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-07-05",
+          "title": "按载荷尺寸和口型检验转运通道",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-05-02",
+            "OBS-08-02",
+            "CMP-20-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/payloadClearance.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/payloadClearance.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-07-06",
+          "title": "用占位时段识别载荷相互等待",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/03-production.md",
+          "dependsOn": [
+            "LOG-07-05",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/payloadWaitGraph.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/payloadWaitGraph.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LOG-08",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "防线供给、储备与恢复",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-08-01",
+          "title": "从开火序列逐段核对装填与第一处缺弹",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-25-01",
+            "KNW-08-01",
+            "OBS-07-04",
+            "OBS-06-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/turretAmmoTimeline.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/turretAmmoTimeline.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-08-02",
+          "title": "按同时开火时刻复算多种公用工程峰值",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "LOG-08-01",
+            "PWR-03-01",
+            "LOG-05-01",
+            "OBS-08-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/salvoServicePeaks.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/salvoServicePeaks.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-08-03",
+          "title": "对照串供、双路与局部缓存的断供恢复",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "LOG-08-01",
+            "LOG-08-02",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/defenseResupplyOptions.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/defenseResupplyOptions.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-08-04",
+          "title": "防线、工厂与单位线共同争料时只预订一次",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "LOG-08-03",
+            "CMP-21-01",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/sharedDefenseAllocation.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/sharedDefenseAllocation.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-08-05",
+          "title": "比较远端供给与就地生产对本部的影响",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-29-06",
+            "LOG-08-04",
+            "CMP-23-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/outpostServiceBudget.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/outpostServiceBudget.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "LOG-09",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/lifecycle/04-operations.md",
+      "reviewDoc": null,
+      "goal": "升级输入、装配队列与运输",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-09-01",
+          "title": "独立核验蓝星重构路径上的载荷交接",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-04",
+            "LOG-05-02",
+            "OBS-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/reconstructorTransfer.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/reconstructorTransfer.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-09-02",
+          "title": "将红星装配载荷与气体排入同一队列",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/04-operations.md",
+          "dependsOn": [
+            "CMP-28-06",
+            "LOG-07-06",
+            "CMP-20-06",
+            "CMP-17-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/assemblyQueue.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/assemblyQueue.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

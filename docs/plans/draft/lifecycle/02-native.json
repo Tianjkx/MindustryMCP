@@ -1,0 +1,2381 @@
+{
+  "meta": {"kind":"lifecycle-draft-intake","version":1,"baseline":"59fd790044fd7de01e773b9734d2451a7ec3b345","stage":"DRAFT","gate2":null,"planDoc":"docs/plans/draft/lifecycle/02-native.md","source":"docs/plans/draft/l1-l2-lifecycle-proposals.json","sourceSha256":"856663AD14DF358852B61B027740DDE58D5A5946F1B49CABCCF3B36B5DF8C014","note":"仅追加 packages 内列出的任务包。根级字段不得写入分片。未获实施签核。"},
+  "packages": [
+    {
+      "pkgId": "LOG-05",
+      "subsetId": "LOG-DIAG",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "液体边界、载荷及长距运输事实",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "LOG-05-01",
+          "title": "按液体和方向核对跨边读数",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-06-02",
+            "LOG-01-02",
+            "OBS-01-01",
+            "LOG-04-02",
+            "OBS-06-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LiquidBoundary.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LiquidBoundarySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-05-02",
+          "title": "按实体核对载荷的装入、等待与卸下",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "KNW-06-01",
+            "OBS-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PayloadTransitFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PayloadTransitFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-05-03",
+          "title": "长距桥与质量驱动器分段核对交付",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "LOG-04-02",
+            "KNW-06-01",
+            "OBS-04-01",
+            "LOG-05-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeTransitReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BatchTransportFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/BatchTransportFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "LOG-05-04",
+          "title": "核对特殊分流与卸载的接收条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "LOG-04-02",
+            "KNW-06-01",
+            "LOG-05-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/DistributionFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/DistributionFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "OBS-07",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "局内事件、增量快照和可见战况",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-07-01",
+          "title": "发现事件覆盖、游标过期和切图断点",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "OBS-01-02",
+            "BRG-01-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventCursor.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/EventCursorSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-07-02",
+          "title": "用局部增量准确重建末态快照",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-07-01",
+            "BRG-10-03",
+            "BRG-12-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LayoutDelta.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LayoutDeltaSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-07-03",
+          "title": "按视野区分波次、失视和实体死亡",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-07-01",
+            "BRG-10-01",
+            "OBS-01-04",
+            "OBS-07-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SpatialHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/VisibleWaveFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/VisibleWaveFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-07-04",
+          "title": "核实炮塔是否具备射击条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-07-03",
+            "PWR-03-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/DefenseWavePredictor.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TurretReadiness.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TurretReadinessSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-14",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "条件等待、会话与退出",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-14-01",
+          "title": "有界等待以单一终态完成",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/observationWait.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/observationWait.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-02",
+          "title": "对接现有事件读取并中止旧局等待",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-14-01",
+            "BRG-09-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/observationWait.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/eventWaitAdapter.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/eventWaitAdapter.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-03",
+          "title": "区分聊天发送者、会话和系统提示",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-14-02",
+            "BRG-13-01",
+            "ACT-06-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ChatProvenance.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ChatProvenanceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-04",
+          "title": "聊天轮询去重并隔离回合唤醒",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-14-03",
+            "GOV-02-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "scripts/chat-companion-loop.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "scripts/test-chat-companion-loop.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-05",
+          "title": "终局同帧截止新写入并保留在途项",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-09-04",
+            "ACT-06-08",
+            "BEN-10-05",
+            "ACT-08-08"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/OperationTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SessionCutoff.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SessionCutoffSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-06",
+          "title": "终局取消旧等待并关闭订阅",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-14-02",
+            "BRG-14-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "mcp-server/src/planning/waitCutoff.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/eventWaitAdapter.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/observationWait.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "mcp-server/test/waitCutoff.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BRG-14-07",
+          "title": "同名地图快速重开仍生成新代次",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-15-01",
+            "BRG-14-05",
+            "BRG-14-06",
+            "OBS-05-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ReloadGeneration.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ReloadGenerationSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-08",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "多人投递与角色回读",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-08-01",
+          "title": "单块、批次与配置共享实际投递额度",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-06-07",
+            "ACT-02-01",
+            "ACT-02-02",
+            "BRG-03-01",
+            "BRG-14-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionThrottle.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ActionThrottleSelfCheck.java",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-02",
+          "title": "验证铺线、宏与蓝图没有绕过额度",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-01",
+            "ACT-03-02",
+            "ACT-04-01",
+            "ACT-07-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SmartPlannerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlanningExecutionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/MacroThrottleSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-03",
+          "title": "移动以实际抵达和停止回读为准",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "ACT-06-07",
+            "BRG-13-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ArrivalReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ArrivalReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-04",
+          "title": "按目标矿种和背包增量核验采矿",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MiningReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/MiningReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-05",
+          "title": "逐次核对取货、交付和剩余携带量",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "OBS-06-02",
+            "ACT-08-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TransferReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TransferReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-06",
+          "title": "现存单位命令按成员返回受理状态",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "OBS-08-02",
+            "ACT-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/UnitOrderReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/UnitOrderReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-07",
+          "title": "工厂集结设置与出厂结果分开核对",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-06",
+            "OBS-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RallyReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/RallyReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-08-08",
+          "title": "控制权变化后冻结旧动作并核对货物",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-04",
+            "ACT-08-05",
+            "BEN-14-01",
+            "ACT-08-06",
+            "ACT-03-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ControlHandoff.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ControlHandoffSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-14",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "原生环境与分层验收",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-14-01",
+          "title": "用双端记录复核六种联机归属争议",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-08-02",
+            "ACT-06-05",
+            "BEN-10-05",
+            "BEN-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-multiplayer-attribution.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/multiplayer-attribution.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-14-02",
+          "title": "同版本核对 Bridge、MCP 与显示端读数",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-06-01",
+            "BRG-08-01",
+            "OBS-05-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-published-readings.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/published-readings.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-14-03",
+          "title": "检查常用组件共存时的五个画面",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-13-01",
+            "KNW-05-01",
+            "BEN-10-01",
+            "LIC-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-client-ui-coexistence.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/client-ui-coexistence.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-14-04",
+          "title": "核对联机六种组合及实例错配",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-09-06",
+            "BEN-10-01",
+            "BRG-13-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-session-routing-matrix.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/session-routing-matrix.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-14-05",
+          "title": "新旧提供端和消费端做 48 组兼容复验",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-10-04",
+            "BEN-14-02",
+            "BEN-14-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-edge-contract-matrix.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/edge-contract-matrix.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-14-06",
+          "title": "实例发现与检查点各四份新旧副本",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-10-04",
+            "CAM-03-06",
+            "BEN-14-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-artifact-compatibility.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/artifact-compatibility.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-14-07",
+          "title": "性能复测按同配置配对并复算分位数",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-10-02",
+            "BEN-14-02",
+            "BEN-14-04",
+            "BRG-14-02",
+            "BEN-14-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-observation-cost-pairs.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/observation-cost-pairs.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-14-08",
+          "title": "三档只读请求压力与排队回落",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-10-02",
+            "BRG-14-02",
+            "BEN-14-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-observation-backlog.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/observation-backlog.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-14-09",
+          "title": "长稳运行后查旧局残留和重复动作",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-14-07",
+            "BEN-14-08",
+            "BRG-14-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-session-soak.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/session-soak.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "OBS-08",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "单位生产与战损",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-08-01",
+          "title": "区分工厂指令、进度与实际生成",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "KNW-04-05",
+            "OBS-06-03",
+            "LOG-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/UnitProductionFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/UnitProductionFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-08-02",
+          "title": "区分升级前身、载荷和部署实体",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-08-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/UnitLineage.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/UnitLineageSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-08-03",
+          "title": "命中、伤害与修复按实体和时窗去重",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-07-04",
+            "ACT-09-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/DamageWindow.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/DamageWindowSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-08-04",
+          "title": "按游戏目标封存局部结果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-08-03",
+            "ACT-08-06",
+            "ACT-08-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LocalOutcome.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LocalOutcomeSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-08-05",
+          "title": "同窗核实热量、方向和联合生产条件",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "KNW-06-01",
+            "PWR-03-01",
+            "LOG-05-01",
+            "OBS-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/HeatInputFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/HeatInputFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "ACT-09",
+      "subsetId": "ACT-EXEC",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "射击、维修和改造确认",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "ACT-09-01",
+          "title": "角色发射与停火按原生事件分别验收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-07-01",
+            "OBS-07-03",
+            "ACT-08-08"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/PlayerFireReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/PlayerFireReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-09-02",
+          "title": "维修只认原建筑的恢复结果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-08-03",
+            "BEN-10-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RepairEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/RepairEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-09-03",
+          "title": "按独立授权复核毁后重建",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-09-02",
+            "ACT-06-05",
+            "CMP-01-03",
+            "CMP-16-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/RebuildEvidence.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/RebuildEvidenceSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-09-04",
+          "title": "原位升级保留目标与配置约束",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-06-08",
+            "CMP-16-02",
+            "KNW-06-01",
+            "ACT-09-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/UpgradeCheck.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/UpgradeCheckSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "ACT-09-05",
+          "title": "拆除和重建分开授权与对账",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "ACT-09-04",
+            "ACT-09-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ReplacementReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ReplacementReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CAM-04",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "战役区块与收发",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CAM-04-01",
+          "title": "按星球与区块联合识别战役状态",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-09-01",
+            "KNW-04-05",
+            "CAM-01-02",
+            "CAM-01-03",
+            "BRG-09-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SectorIdentity.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SectorIdentitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-02",
+          "title": "研究资格与材料可支付性分开读取",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-01",
+            "ACT-06-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TechHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ResearchEligibility.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ResearchEligibilitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-03",
+          "title": "核实研究请求的扣费和解锁回执",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-02",
+            "ACT-06-06"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TechHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ResearchReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/ResearchReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-04",
+          "title": "发射前只读核对起点、目的地和载荷",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-01",
+            "CAM-04-03",
+            "CAM-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LaunchEligibility.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LaunchEligibilitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-05",
+          "title": "核实宿主发射及新局到达",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-04",
+            "BRG-09-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-sector-launch.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/sector-launch.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-06",
+          "title": "跨区运输逐批区分配置、发出和接收",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-01",
+            "OBS-06-02",
+            "CAM-04-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SectorTransferFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SectorTransferFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-04-07",
+          "title": "返回区块时核对离开期间的缺口",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-06",
+            "OBS-08-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SectorContinuity.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SectorContinuitySelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "KNW-06",
+      "subsetId": "KNW-CORE",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "机制适用范围和版本变化",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "KNW-06-01",
+          "title": "逐机制列出读、检、执行和计量能力",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "KNW-04-05",
+            "BRG-09-03",
+            "GOV-02-02",
+            "KNW-05-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ContentHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/KnowledgeHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/MechanismSupport.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/MechanismSupportSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-06-02",
+          "title": "只读核对逻辑建筑和链接变化",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "KNW-06-01",
+            "CMP-16-02",
+            "CMP-01-03",
+            "ACT-09-05"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LogicLinkFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LogicLinkFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "KNW-06-03",
+          "title": "按版本差异列出必须重验的机制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-14-05",
+            "BEN-14-06",
+            "KNW-04-04",
+            "KNW-06-01",
+            "BEN-08-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-capability-invalidation.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/capability-invalidation.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "CAM-03",
+      "subsetId": "CAM-FIDELITY",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "存档身份和跨进程恢复",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CAM-03-01",
+          "title": "保存前阻断未授权覆盖与并发同名竞争",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-02-01",
+            "ACT-06-07",
+            "ACT-08-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SaveSlotGuard.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SaveSlotGuardSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-02",
+          "title": "分开保存响应、元数据与恢复证据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-01",
+            "BEN-13-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/SaveReceipt.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/SaveReceiptSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-03",
+          "title": "按实际来源核验主档与备份加载",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-02",
+            "CAM-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/LoadSourceFacts.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/LoadSourceFactsSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-04",
+          "title": "重载后只读比较两次世界事实",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-03",
+            "BRG-09-05",
+            "BRG-10-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/worldReloadDiff.ts",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/worldReloadDiff.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-05",
+          "title": "重载后每个工程目标只归一类",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-04",
+            "BEN-13-03",
+            "ACT-06-08"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/checkpointReconciliation.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/projectStateMachine.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/checkpointReconciliation.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "CAM-03-06",
+          "title": "跨进程恢复先读当前世界再交还控制",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-05",
+            "BEN-14-01",
+            "ACT-04-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "agent-runner/src/restartGuard.ts",
+              "result": "create"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/index.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/emergencyGuard.ts",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "agent-runner/tests/restartGuard.test.mjs",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-16",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "工程恢复的独立验收",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-16-01",
+          "title": "逐例核查 36 种进程中断与恢复",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-06",
+            "BEN-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-restart-matrix.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/restart-matrix.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-16-02",
+          "title": "对照 24 份存档来源与差异证据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-03-04",
+            "BEN-10-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-restore-source-matrix.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/restore-source-matrix.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "OBS-09",
+      "subsetId": "OBS-RUNTIME",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "终局截断与不可见事实",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "OBS-09-01",
+          "title": "自然胜负与区块状态分别确认",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BRG-09-04",
+            "OBS-08-04",
+            "CAM-04-01",
+            "CAM-04-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/WorldOutcome.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/WorldOutcomeSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "OBS-09-02",
+          "title": "按实际终局封存最后可靠窗口",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-09-01",
+            "BRG-14-05",
+            "BRG-14-06",
+            "OBS-06-02",
+            "BRG-09-07",
+            "BRG-08-02"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/ProductionStatsTracker.java",
+              "result": "update"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/main/java/mindustrymcp/TerminalWindow.java",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "bridge-mod/src/test/java/mindustrymcp/TerminalWindowSelfCheck.java",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BEN-15",
+      "subsetId": "BEN-EVAL",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "终局与连续性复验",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BEN-15-01",
+          "title": "按试验和局次去重消费终局结果",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "OBS-09-02",
+            "CAM-03-05",
+            "BEN-01-05",
+            "BEN-02-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/episodeManager.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/src/metricsLogger.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "agent-runner/tests/episodeAndSkill.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "BEN-15-02",
+          "title": "串联战役研究、发射、占领和返回证据",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "CAM-04-03",
+            "CAM-04-05",
+            "CAM-04-06",
+            "CAM-04-07",
+            "CAM-03-03",
+            "OBS-09-01",
+            "BEN-02-03",
+            "BEN-02-04"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-campaign-continuity.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/campaign-continuity.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "BRG-15",
+      "subsetId": "BRG-SESSION",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "游戏与本地调用的授权隔离",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "BRG-15-01",
+          "title": "隔离升级时验证旧构件可恢复或安全阻断",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "BEN-14-05",
+            "BEN-14-06",
+            "CAM-03-03",
+            "BRG-14-05",
+            "GOV-01-03"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-isolated-rollback.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/isolated-rollback.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    },
+    {
+      "pkgId": "GOV-04",
+      "subsetId": "GOV-RELEASE",
+      "planDoc": "docs/plans/draft/lifecycle/02-native.md",
+      "reviewDoc": null,
+      "goal": "版本兼容、退役与交接",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "GOV-04-01",
+          "title": "建立版本化能力与退役责任清单",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "LIC-02-01",
+            "KNW-06-03",
+            "BRG-15-01",
+            "BEN-14-09"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-support-evidence.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/support-evidence.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        },
+        {
+          "cardId": "GOV-04-02",
+          "title": "退役演练核对监听、订阅与共享资源",
+          "state": "OPEN",
+          "from": "docs/plans/draft/lifecycle/02-native.md",
+          "dependsOn": [
+            "GOV-04-01",
+            "BRG-14-07"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "New",
+              "ref": "scripts/verify-retirement-boundary.mjs",
+              "result": "create"
+            },
+            {
+              "mode": "New",
+              "ref": "evaluation/fixtures/retirement-boundary.json",
+              "result": "create"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {"cardId":"LOG-05-01","source":"L1-03-06","workItemIds":["L1-03-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"LOG-04-02","ref":"bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java"},{"id":"OBS-06-03","ref":"bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.LiquidBoundarySelfCheck"]},
+    {"cardId":"OBS-07-01","source":"L1-04-01","workItemIds":["L1-04-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.EventCursorSelfCheck"]},
+    {"cardId":"BRG-14-01","source":"L1-04-02","workItemIds":["L1-04-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/observationWait.test.mjs"]},
+    {"cardId":"BRG-14-02","source":"L1-04-02","workItemIds":["L1-04-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/src/planning/observationWait.ts","createdBy":"BRG-14-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/eventWaitAdapter.test.mjs"]},
+    {"cardId":"OBS-07-02","source":"L1-04-03","workItemIds":["L1-04-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"BRG-12-02","ref":"bridge-mod/src/main/java/mindustrymcp/PlanningHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.LayoutDeltaSelfCheck"]},
+    {"cardId":"BRG-14-03","source":"L1-04-04","workItemIds":["L1-04-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-06-06","ref":"bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ChatProvenanceSelfCheck"]},
+    {"cardId":"BRG-14-04","source":"L1-04-04","workItemIds":["L1-04-04"],"sourceTests":[],"condition":"用内部模拟传输和隔离测试数据。外部请求必须为零，禁止启用真实供应商。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node --check scripts/chat-companion-loop.mjs","node --test scripts/test-chat-companion-loop.mjs"]},
+    {"cardId":"ACT-08-01","source":"L1-04-05","workItemIds":["L1-04-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"BRG-14-03","ref":"bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ActionThrottleSelfCheck"]},
+    {"cardId":"ACT-08-02","source":"L1-04-05","workItemIds":["L1-04-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-07-01","ref":"bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.MacroThrottleSelfCheck"]},
+    {"cardId":"BEN-14-01","source":"L1-04-06","workItemIds":["L1-04-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-multiplayer-attribution.mjs --selftest"]},
+    {"cardId":"ACT-08-03","source":"L1-05-02","workItemIds":["L1-05-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"BRG-13-01","ref":"bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ArrivalReceiptSelfCheck"]},
+    {"cardId":"ACT-08-04","source":"L1-05-02","workItemIds":["L1-05-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.MiningReceiptSelfCheck"]},
+    {"cardId":"ACT-08-05","source":"L1-05-03","workItemIds":["L1-05-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-08-04","ref":"bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TransferReceiptSelfCheck"]},
+    {"cardId":"OBS-08-01","source":"L1-05-04","workItemIds":["L1-05-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"LOG-05-01","ref":"bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.UnitProductionFactsSelfCheck"]},
+    {"cardId":"OBS-08-02","source":"L1-05-04","workItemIds":["L1-05-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.UnitLineageSelfCheck"]},
+    {"cardId":"ACT-08-06","source":"L1-05-05","workItemIds":["L1-05-05","L2-I1-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.UnitOrderReceiptSelfCheck"]},
+    {"cardId":"ACT-08-07","source":"L1-05-05","workItemIds":["L1-05-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.RallyReceiptSelfCheck"]},
+    {"cardId":"ACT-08-08","source":"L1-05-06","workItemIds":["L1-05-06"],"sourceTests":[],"condition":"先验 ACT-03-02 的最终证据。覆盖则撤回，部分覆盖只补差。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ControlHandoffSelfCheck"]},
+    {"cardId":"OBS-07-03","source":"L1-06-01","workItemIds":["L1-06-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"OBS-07-02","ref":"bridge-mod/src/main/java/mindustrymcp/EventHistoryHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.VisibleWaveFactsSelfCheck"]},
+    {"cardId":"OBS-07-04","source":"L1-06-02","workItemIds":["L1-06-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TurretReadinessSelfCheck"]},
+    {"cardId":"ACT-09-01","source":"L1-06-03","workItemIds":["L1-06-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-08-08","ref":"bridge-mod/src/main/java/mindustrymcp/ClientPlayerHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.PlayerFireReceiptSelfCheck"]},
+    {"cardId":"OBS-08-03","source":"L1-06-04","workItemIds":["L1-06-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.DamageWindowSelfCheck"]},
+    {"cardId":"ACT-09-02","source":"L1-06-05","workItemIds":["L1-06-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.RepairEvidenceSelfCheck"]},
+    {"cardId":"ACT-09-03","source":"L1-06-05","workItemIds":["L1-06-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"CMP-16-01","ref":"bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.RebuildEvidenceSelfCheck"]},
+    {"cardId":"OBS-08-04","source":"L1-06-06","workItemIds":["L1-06-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.LocalOutcomeSelfCheck"]},
+    {"cardId":"CAM-04-01","source":"L1-07-01","workItemIds":["L1-07-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"BRG-09-04","ref":"bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.SectorIdentitySelfCheck"]},
+    {"cardId":"CAM-04-02","source":"L1-07-02","workItemIds":["L1-07-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ResearchEligibilitySelfCheck"]},
+    {"cardId":"CAM-04-03","source":"L1-07-02","workItemIds":["L1-07-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ResearchReceiptSelfCheck"]},
+    {"cardId":"CAM-04-04","source":"L1-07-03","workItemIds":["L1-07-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.LaunchEligibilitySelfCheck"]},
+    {"cardId":"CAM-04-05","source":"L1-07-03","workItemIds":["L1-07-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-sector-launch.mjs --selftest"]},
+    {"cardId":"CAM-04-06","source":"L1-07-04","workItemIds":["L1-07-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"CAM-04-04","ref":"bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.SectorTransferFactsSelfCheck"]},
+    {"cardId":"CAM-04-07","source":"L1-07-05","workItemIds":["L1-07-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.SectorContinuitySelfCheck"]},
+    {"cardId":"KNW-06-01","source":"L1-08-01","workItemIds":["L1-08-01","L2-A2-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"KNW-05-01","ref":"bridge-mod/src/main/java/mindustrymcp/ContentHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.MechanismSupportSelfCheck"]},
+    {"cardId":"OBS-08-05","source":"L1-08-02","workItemIds":["L1-08-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"OBS-08-02","ref":"bridge-mod/src/main/java/mindustrymcp/FactoryStatusReader.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.HeatInputFactsSelfCheck"]},
+    {"cardId":"LOG-05-02","source":"L1-08-03","workItemIds":["L1-08-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.PayloadTransitFactsSelfCheck"]},
+    {"cardId":"LOG-05-03","source":"L1-08-04","workItemIds":["L1-08-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"LOG-05-02","ref":"bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.BatchTransportFactsSelfCheck"]},
+    {"cardId":"LOG-05-04","source":"L1-08-04","workItemIds":["L1-08-04","L2-C2-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"LOG-05-03","ref":"bridge-mod/src/main/java/mindustrymcp/LogisticsInspector.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.DistributionFactsSelfCheck"]},
+    {"cardId":"ACT-09-04","source":"L1-08-05","workItemIds":["L1-08-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-09-03","ref":"bridge-mod/src/main/java/mindustrymcp/BlueprintPreflight.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.UpgradeCheckSelfCheck"]},
+    {"cardId":"ACT-09-05","source":"L1-08-05","workItemIds":["L1-08-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ReplacementReceiptSelfCheck"]},
+    {"cardId":"KNW-06-02","source":"L1-08-06","workItemIds":["L1-08-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-09-05","ref":"bridge-mod/src/main/java/mindustrymcp/ActionHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.LogicLinkFactsSelfCheck"]},
+    {"cardId":"CAM-03-01","source":"L1-09-02","workItemIds":["L1-09-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-08-07","ref":"bridge-mod/src/main/java/mindustrymcp/CommandAndSaveHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.SaveSlotGuardSelfCheck"]},
+    {"cardId":"CAM-03-02","source":"L1-09-02","workItemIds":["L1-09-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.SaveReceiptSelfCheck"]},
+    {"cardId":"CAM-03-03","source":"L1-09-03","workItemIds":["L1-09-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.LoadSourceFactsSelfCheck"]},
+    {"cardId":"CAM-03-04","source":"L1-09-04","workItemIds":["L1-09-04","L2-J3-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix agent-runner run build","node --test agent-runner/tests/worldReloadDiff.test.mjs"]},
+    {"cardId":"CAM-03-05","source":"L1-09-05","workItemIds":["L1-09-05","L2-J3-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix agent-runner run build","node --test agent-runner/tests/checkpointReconciliation.test.mjs"]},
+    {"cardId":"CAM-03-06","source":"L1-09-06","workItemIds":["L1-09-06","L2-J3-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-04-02","ref":"agent-runner/src/index.ts"}],"checks":["npm --prefix agent-runner run build","node --test agent-runner/tests/restartGuard.test.mjs"]},
+    {"cardId":"BEN-16-01","source":"L1-09-06","workItemIds":["L1-09-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-restart-matrix.mjs --selftest"]},
+    {"cardId":"BEN-16-02","source":"L1-09-03","workItemIds":["L1-09-03","L1-09-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-restore-source-matrix.mjs --selftest"]},
+    {"cardId":"OBS-09-01","source":"L1-10-02","workItemIds":["L1-10-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"CAM-04-07","ref":"bridge-mod/src/main/java/mindustrymcp/GameStateHandlers.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.WorldOutcomeSelfCheck"]},
+    {"cardId":"BRG-14-05","source":"L1-10-03","workItemIds":["L1-10-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"ACT-08-08","ref":"bridge-mod/src/main/java/mindustrymcp/BridgeDispatcher.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.SessionCutoffSelfCheck"]},
+    {"cardId":"BRG-14-06","source":"L1-10-03","workItemIds":["L1-10-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[{"ref":"mcp-server/src/planning/eventWaitAdapter.ts","createdBy":"BRG-14-02"},{"ref":"mcp-server/src/planning/observationWait.ts","createdBy":"BRG-14-01"}],"orderedFilePredecessors":[],"checks":["npm --prefix mcp-server run typecheck && npm --prefix mcp-server run build","node --test mcp-server/test/waitCutoff.test.mjs"]},
+    {"cardId":"OBS-09-02","source":"L1-10-04","workItemIds":["L1-10-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.TerminalWindowSelfCheck"]},
+    {"cardId":"BEN-15-01","source":"L1-10-05","workItemIds":["L1-10-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["npm --prefix agent-runner run build","node --test agent-runner/tests/episodeAndSkill.test.mjs"]},
+    {"cardId":"BRG-14-07","source":"L1-10-06","workItemIds":["L1-10-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[{"id":"OBS-05-02","ref":"bridge-mod/src/main/java/mindustrymcp/MindustryMcpPlugin.java"}],"checks":["gradle -p bridge-mod testClasses \"-PmindustryJar=$env:MINDUSTRY_JAR\"","java -cp \"bridge-mod/build/classes/java/main;bridge-mod/build/classes/java/test;$env:MINDUSTRY_JAR\" mindustrymcp.ReloadGenerationSelfCheck"]},
+    {"cardId":"BEN-15-02","source":"L1-07-06","workItemIds":["L1-07-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-campaign-continuity.mjs --selftest"]},
+    {"cardId":"BEN-14-02","source":"L1-01-01","workItemIds":["L1-01-01","L1-03-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-published-readings.mjs --selftest"]},
+    {"cardId":"BEN-14-03","source":"L1-02-06","workItemIds":["L1-02-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-client-ui-coexistence.mjs --selftest"]},
+    {"cardId":"BEN-14-04","source":"L1-00-05","workItemIds":["L1-00-05","L1-11-01"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-session-routing-matrix.mjs --selftest"]},
+    {"cardId":"BEN-14-05","source":"L1-11-02","workItemIds":["L1-11-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-edge-contract-matrix.mjs --selftest"]},
+    {"cardId":"BEN-14-06","source":"L1-11-02","workItemIds":["L1-11-02"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-artifact-compatibility.mjs --selftest"]},
+    {"cardId":"KNW-06-03","source":"L1-11-03","workItemIds":["L1-11-03"],"sourceTests":[],"condition":"先验 BEN-08-01 的最终证据。覆盖则撤回，部分覆盖只补差。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-capability-invalidation.mjs --selftest"]},
+    {"cardId":"BEN-14-07","source":"L1-11-04","workItemIds":["L1-11-04","L1-00-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-observation-cost-pairs.mjs --selftest"]},
+    {"cardId":"BEN-14-08","source":"L1-11-04","workItemIds":["L1-11-04"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-observation-backlog.mjs --selftest"]},
+    {"cardId":"BEN-14-09","source":"L1-11-04","workItemIds":["L1-11-04","L2-J3-03"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-session-soak.mjs --selftest"]},
+    {"cardId":"BRG-15-01","source":"L1-11-05","workItemIds":["L1-11-05"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-isolated-rollback.mjs --selftest"]},
+    {"cardId":"GOV-04-01","source":"L1-11-06","workItemIds":["L1-11-06"],"sourceTests":[],"condition":"本卡先建立校验规则。对外发布或宣称阶段完成前，另按 L1-11-06 要求复核所有相关工作项及强制证据。","createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-support-evidence.mjs --selftest"]},
+    {"cardId":"GOV-04-02","source":"L1-11-06","workItemIds":["L1-11-06"],"sourceTests":[],"condition":null,"createdByPrerequisites":[],"orderedFilePredecessors":[],"checks":["node scripts/verify-retirement-boundary.mjs --selftest"]}
+  ]
+}
