@@ -7,7 +7,7 @@
 
 ## 1. 通用治理基座与双 AGENTS 分工
 
-- **统一依赖 DevKit**：本仓库的开发流程体系、任务派发引擎与模型号池解析统一由 **DevKit**（固定提交 `2811f1dbb07cf9560f72a91f800b903968203171`，须提供 `run_adapter_args` 和 `adapter_state_lock`，仅安装 v0.5.0 标签不足，配置见 [.devkit.json](.devkit.json)）维护；通用协议全文可通过 `devkit protocols --list` / `devkit protocols --show <name>` 查阅，标准化执行指南见 `devkit skills list`。仓内 `tools/data/` 保留兼容薄入口以保障既有脚本命令零断裂。
+- **统一依赖 DevKit**：本仓库的开发流程体系、任务派发引擎与模型号池解析统一由 **DevKit `v0.5.1`**（固定提交 `d79d37e426ad8983db4dc00116f106340f38f7f0`，已包含受控适配器 `run_adapter_args` / `adapter_state_lock`、`change`/`*` 钩子修复与全仓隐私基线能力，配置见 [.devkit.json](.devkit.json)）维护；通用协议全文可通过 `devkit protocols --list` / `devkit protocols --show <name>` 查阅，标准化执行指南见 `devkit skills list`。仓内 `tools/data/` 保留兼容薄入口以保障既有脚本命令零断裂。
 - **开发与游玩两套 AGENTS 严格分离**：
   - **根目录 `AGENTS.md`（本文）**：约束人类与开发期 AI Agent 如何协作**开发 MindustryMCP 项目本身**。
   - **[MindustryAgent/AGENTS.md](MindustryAgent/AGENTS.md)**：约束**游戏内自主游玩 Agent** 在 Mindustry 中的感知、建造、验收与反思规范。两者职责严格分离，禁止混用。
