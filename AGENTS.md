@@ -7,7 +7,7 @@
 
 ## 1. 通用治理基座与双 AGENTS 分工
 
-- **统一依赖 DevKit**：本仓库的开发流程体系、任务派发引擎与模型号池解析统一由 **DevKit**（`devkit >= 0.4.0`，配置见 [.devkit.json](.devkit.json)）维护；通用协议全文可通过 `devkit protocols --list` / `devkit protocols --show <name>` 查阅，标准化执行指南见 `devkit skills list`。仓内 `tools/data/` 保留兼容薄入口以保障既有脚本命令零断裂。
+- **统一依赖 DevKit**：本仓库的开发流程体系、任务派发引擎与模型号池解析统一由 **DevKit**（固定提交 `2811f1dbb07cf9560f72a91f800b903968203171`，须提供 `run_adapter_args` 和 `adapter_state_lock`，仅安装 v0.5.0 标签不足，配置见 [.devkit.json](.devkit.json)）维护；通用协议全文可通过 `devkit protocols --list` / `devkit protocols --show <name>` 查阅，标准化执行指南见 `devkit skills list`。仓内 `tools/data/` 保留兼容薄入口以保障既有脚本命令零断裂。
 - **开发与游玩两套 AGENTS 严格分离**：
   - **根目录 `AGENTS.md`（本文）**：约束人类与开发期 AI Agent 如何协作**开发 MindustryMCP 项目本身**。
   - **[MindustryAgent/AGENTS.md](MindustryAgent/AGENTS.md)**：约束**游戏内自主游玩 Agent** 在 Mindustry 中的感知、建造、验收与反思规范。两者职责严格分离，禁止混用。
@@ -51,7 +51,7 @@ Act 1（AQ 守 SRS 需求边界 → BQ 锁 SDS 设计与写集 → 目标草案�
 
 - **开源公私隔离**：公开仓库仅保存通用 Schema、脱敏示例（[schemas/docs/agent-model-policy.example.json](schemas/docs/agent-model-policy.example.json)）与工具薄入口。私人号池与通告保存在本机 DevKit 共享目录，主控回传配置保存在被忽略的 `.local/dispatch-controller.json`，均禁止提交进 Git。无私人配置时，公开示例副本必须可直接通过校验。
 - **模型策略统一解析**：开发代理统一使用本机 DevKit V2 共享策略。派发前运行 `devkit model-policy --show-source`，仅接受 `global-shared`，再执行 `devkit model-policy --check`。按规划、实施、评审、调研、验收及简单、复杂、攻坚三级选择任务，通过 `devkit model-policy --resolve <任务> <难度> <权限>` 获取目标。权限以实际授权为上限。来源不符、策略缺失或校验失败时停止派发，禁止使用仓内示例、降档或跨池。 兼容入口 `python -B tools/data/gen_agent_model_policy.py --check` 仅校验仓内脱敏示例。
-- **子代理、独立会话与 11 域任务派发**：遵循 [docs/standards/tooling-subagent-usage.md](docs/standards/tooling-subagent-usage.md)——**评审、Act 2 复核与只读调研使用 `delegate_task` 子代理**（同 `childThreadId` 复核/追问须用 `t3_thread_send` 续聊）；**代码与文档实施任务一律使用 `t3_thread_launch` 创建独立顶层会话**（配独立 worktree，方便项目所有者随时查看、接手与干预）。派发口径遵循 [docs/protocols/tooling-task-card.md](docs/protocols/tooling-task-card.md)（11 域分片、整文件互斥、门 2 Git 锚点、主控唯一写账）。旧工作树并存时，主控从最新集成工作树通过 `python -B tools/data/task_dispatch.py` 串行领取、核销。
+- **子代理、独立会话与 11 域任务派发**：遵循 [docs/standards/tooling-subagent-usage.md](docs/standards/tooling-subagent-usage.md)——**评审、Act 2 复核与只读调研使用 `delegate_task` 子代理**（同 `childThreadId` 复核/追问须用 `t3_thread_send` 续聊）；**代码与文档实施任务一律使用 `t3_thread_launch` 创建独立顶层会话**（配独立 worktree，方便项目所有者随时查看、接手与干预）。派发口径遵循 [docs/protocols/tooling-task-card.md](docs/protocols/tooling-task-card.md)（11 域分片、整文件互斥、门 2 Git 锚点、主控唯一写账）。仅允许主控从最新权威集成工作树通过 `python -B tools/data/task_dispatch.py` 串行刷新看板、领取和核销。保持 `adapter_only` 与 `adapterEngine: builtin`，禁止通过旧脚本或裸 DevKit 命令写账。
 
 ## 5. 常用本地构建与门禁命令
 

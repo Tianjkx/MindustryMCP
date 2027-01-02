@@ -24,6 +24,6 @@
 ## 三、变更联动检查
 
 - 修改 `schemas/docs/agent-model-policy.example.json` → 运行 `python -B tools/data/gen_agent_model_policy.py --write --check`（薄转发至 DevKit）。
-- 修改 `docs/plans/dispatch/*.json` → 运行 `python -B tools/data/task_dispatch.py --write` 并复核 `--check --ready --conflicts`（等价于 `devkit dispatch --write` / `--check --ready --conflicts`）。
+- 修改 `docs/plans/dispatch/*.json` → 运行 `python -B tools/data/task_dispatch.py --write` 并复核 `--check --ready --conflicts`（只读复核等价于 `devkit dispatch --check --ready --conflicts`，禁止通用入口写账）。
 - 通用体检 → 运行 `devkit check-docs --check`、`devkit check-privacy --staged` 与 `devkit doctor`。
 - 修改跨文件链接 → 按 **Markdown 文件所在目录** 核验相对路径真实存在，零本机 `file:///` 绝对路径。

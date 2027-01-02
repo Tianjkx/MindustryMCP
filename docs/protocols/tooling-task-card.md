@@ -27,7 +27,7 @@
 
 ## 二、派发工具命令与旧工作树兼容
 
-`tools/data/task_dispatch.py` 调用 `devkit.dispatch.engine`，保留本项目的参数校验、时区格式和写账锁。主控在集成工作树根目录执行以下命令。
+`tools/data/task_dispatch.py` 调用 `devkit.dispatch.engine`，保留本项目的参数校验、时区格式与旧锁目录约定，加锁由 DevKit 统一实现。主控在集成工作树根目录执行以下命令。
 
 ```powershell
 python -B tools/data/task_dispatch.py --selftest
@@ -41,7 +41,9 @@ python -B tools/data/task_dispatch.py --done <cardId> --authority <mainWorktree>
 
 项目专属环境变量保持 `MINDUSTRYMCP_DISPATCH_BASE`（可选指定集成基线 SHA）与 `MINDUSTRYMCP_DISPATCH_STATE_HOME`（排他锁文件目录）；继续采用整文件大小写不敏感互斥。
 
-旧工作树与 DevKit 的默认锁目录不同。过渡期主控统一通过集成工作树的兼容入口执行 `--claim` 和 `--done`。默认先取旧锁，再取 DevKit 锁。显式指定锁目录时，各进程必须使用同一目录。禁止让旧脚本与直接调用的 `devkit dispatch` 在不同锁目录下并行写账。合入后重新生成提案，避免沿用过期的基线或分片指纹。
+仅允许主控从最新权威集成工作树运行本仓 `python -B tools/data/task_dispatch.py` 执行 `--write`、`--claim` 和 `--done`。禁止跨工作树写入、外部配置覆写及裸 DevKit 写入。合入后重新生成提案，避免沿用过期的基线或分片指纹。
+
+默认先取旧状态锁、再取 DevKit 状态锁，逆序释放。显式设置 `MINDUSTRYMCP_DISPATCH_STATE_HOME` 时所有进程必须统一目录，仅锁同一文件一次。旧版脚本刷新看板不加锁，旧版工具也可能不识别写策略，必须停用旧写者。分片与看板分别原子替换；看板失败时先核实分片状态，运行项目入口 `--write --check` 修复漂移，禁止盲目重放提案。
 
 ## 三、隔离 worktree 流水线、门 3 结算与主动回传
 
