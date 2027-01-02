@@ -27,7 +27,7 @@
 ## 三、派发前核对与模型策略
 
 1. 首次调用 `delegate_task` 前调用 `orchestrator_capabilities` 核验当前真实可用供应商、模型和参数。
-2. 选号优先读取本机忽略文件 `.local/agent-model-policy.md`（若不存在则先按公开示例 `schemas/docs/agent-model-policy.example.json` 配置），严禁擅自降低推理强度或切出授权号池。
+2. 开发代理统一使用本机 DevKit V2 共享策略。派发前运行 `devkit model-policy --show-source`，仅接受 `global-shared`，再执行 `devkit model-policy --check`。按规划、实施、评审、调研、验收及简单、复杂、攻坚三级选择任务，通过 `devkit model-policy --resolve <任务> <难度> <权限>` 获取目标。权限以实际授权为上限。来源不符、策略缺失或校验失败时停止派发，禁止使用仓内示例、降档或跨池。
 3. 派发与取消均遵守宿主规范：不轮询 `task_status`；终止不再需要的子任务使用 `task_cancel`。
 
 ## 四、任务会话标准收尾流程
