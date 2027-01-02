@@ -601,8 +601,8 @@
       "goal": "L2 M2 桌面桥容量采样规范与稳定窗口计算",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "15601be5075bc88d4535ff67460e54c0fd273378:docs/plans/l2-m2-wave1-gate2.md#ben-03-01",
-        "approvedPlanBlob": "a99c98438cbe275c89f9242c6555e47dc6437419",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#ben-03",
+        "approvedPlanBlob": "67d882256351d44c4f690e480b24566c67d31ba2",
         "approvals": [
           {
             "cardId": "BEN-03-01",
@@ -669,8 +669,8 @@
       "goal": "四项工业样板 · 跨地形复测、四线联产与旧基准回归",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#ben-04",
-        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#ben-04",
+        "approvedPlanBlob": "1439d8b39cb68573e04504ce2f95238de01bc13e",
         "approvals": [
           {
             "cardId": "BEN-04-01",
@@ -1361,8 +1361,8 @@
       "goal": "桥运量校准、联产复算与公开 MCP 验收",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#ben-08",
-        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#ben-08",
+        "approvedPlanBlob": "52084ba2c0b20c09279baade337efd1db6b55c01",
         "approvals": [
           {
             "cardId": "BEN-08-01",
@@ -1538,8 +1538,8 @@
       "goal": "与固定校验器联合提测，独立采集铜铅单桥与桥阵逐帧运量证据。",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "69e0a1a2fd48a9a4f81a863d24a08318f7bef7e1:docs/plans/l2-bridge-joint-test-gate2.md#ben-08c",
-        "approvedPlanBlob": "1f93fed8a7765ac77005f58978c58cf1e340bd43",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#ben-08c",
+        "approvedPlanBlob": "8e3c131d4869741756caedf1403142d1d969dbdc",
         "approvals": [
           {
             "cardId": "BEN-08-03",
@@ -1602,8 +1602,8 @@
       "goal": "完整版五片四榜实建与铜铅联产回归",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#ben-08b",
-        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#ben-08b",
+        "approvedPlanBlob": "6e4049e540855f3c25066abe445e8d6e498fb165",
         "approvals": [
           {
             "cardId": "BEN-08-04",
@@ -1658,8 +1658,8 @@
       "goal": "本地回放与跨端实机验收",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "def1fbee1166aaf12d92a06844b6f7a9b360525b:docs/plans/l2-industrial-observation-gate2.md#ben-09",
-        "approvedPlanBlob": "6a4845ada3188d8cd9f65df50da968162f739a6b",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#ben-09",
+        "approvedPlanBlob": "9e632c2a04bd19cba30a15631e345b65e21f19b3",
         "approvals": [
           {
             "cardId": "BEN-09-01",
@@ -3646,8 +3646,8 @@
       "goal": "铜铅石墨硅联合求解、固定布局断带复评与同额度调度对照",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "fb4fdef6ac0031a6654c883bacbdfcd37cc7c7e7:docs/plans/industrial-lab-joint-gate2.md#ben-25",
-        "approvedPlanBlob": "781dc01274ae499a2125400f27d412fe299b8cc4",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#ben-25",
+        "approvedPlanBlob": "dbc9bcaab09465dd232db9faec4c8764c3075859",
         "approvals": [
           {
             "cardId": "BEN-25-01",
@@ -3751,8 +3751,8 @@
       "goal": "只读分析四线候选、同条件前沿与物流负载，独立验证 A 段面板。",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "a3165a3f03b62f5e7fa7b3835b748b00c6868b46:docs/plans/industrial-lab-visual-analysis-gate2.md#ben-26",
-        "approvedPlanBlob": "56ffc13c3692399b88fa8667f96cd9acb3102660",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#ben-26",
+        "approvedPlanBlob": "29700dd6fe3335fb469e7e1fd5dbcb55c36f7791",
         "approvals": [
           {
             "cardId": "BEN-26-01",

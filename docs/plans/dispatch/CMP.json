@@ -405,8 +405,8 @@
       "goal": "L2 内部规划合同（首片单矿种干采与 Best-of 合同基座）",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "1938eccdfbb28b0c3ef7239f6b4e5f1721d15bdb:docs/plans/cmp-04-01-gate2.md#cmp-04-01",
-        "approvedPlanBlob": "39eae8dd7eab3d3d3c8a0603947df7f15ed79883",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-04",
+        "approvedPlanBlob": "3821e7276cbf074555844ff68fd5dcec8ec59e53",
         "approvals": [
           {
             "cardId": "CMP-04-01",
@@ -465,8 +465,8 @@
       "goal": "多目标生产网络与统一速率适配（planning-core 极简零依赖共享包）",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "e9edffbe5028b3ac02ba036ce2aa5f84698d3280:docs/plans/cmp-04-02-gate2.md#cmp-04-02",
-        "approvedPlanBlob": "5878d095f7db5caac49761a0bc87775fa8930e26",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-04b",
+        "approvedPlanBlob": "2af42d02c80eea6030e4aba19c8b9bbf5b3a22bd",
         "approvals": [
           {
             "cardId": "CMP-04-02",
@@ -598,8 +598,8 @@
       "goal": "矿簇钻位与空间候选组合（Serpulo 干采首片）",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "e9edffbe5028b3ac02ba036ce2aa5f84698d3280:docs/plans/cmp-04-03-gate2.md#cmp-04-03",
-        "approvedPlanBlob": "e365c260a1687723c04c98215216ddcd9c455665",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-04c",
+        "approvedPlanBlob": "a1e17adf457939de46d473668a3b2947e393d294",
         "approvals": [
           {
             "cardId": "CMP-04-03",
@@ -662,8 +662,8 @@
       "goal": "L2 六策略联合有界求解器、Fixtures、CLI 与公平基准",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "3b558002f6f8b6cd20ac15c8d5accb1b263d01a1:docs/plans/cmp-04-04-gate2.md#cmp-04-04",
-        "approvedPlanBlob": "61cc50ecb9928a8aa1310f872838a09a356bdd68",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-04d",
+        "approvedPlanBlob": "19a970ca3d0116446159058ac3658708d004fcf8",
         "approvals": [
           {
             "cardId": "CMP-04-04",
@@ -761,8 +761,8 @@
       "goal": "四项工业样板 · 工业目标、配方需求与验收合同、多策略采矿与工厂真实入料口寻路、四线联合试排、资源分配与成品回核",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#cmp-05",
-        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-05",
+        "approvedPlanBlob": "1439d8b39cb68573e04504ce2f95238de01bc13e",
         "approvals": [
           {
             "cardId": "CMP-05-01",
@@ -1019,8 +1019,8 @@
       "goal": "采矿扩展 · 原料整矿目标、矿簇归属与独立排名、梳状选位、多接触出矿与独立增线",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "e1c836aeeecfcb4512bebb3c6fee92055f4067bf:docs/plans/l2-mining-expansion-gate2.md#cmp-06",
-        "approvedPlanBlob": "012f93c37ec244ae0cc69af86bc470f07e75bc45",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-06",
+        "approvedPlanBlob": "eaf90fb1c7a29e7c2623363738e98b22be3fc6b5",
         "approvals": [
           {
             "cardId": "CMP-06-01",
@@ -1277,8 +1277,8 @@
       "goal": "满载配平与资源紧张时的目标用量对照",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "616a20023dbcc6e5cefe76116e608fe106478890:docs/plans/mcp-production-balance-gate2.md#cmp-08b",
-        "approvedPlanBlob": "3bac8bd2ad8ecba68525485247853ca5a49b1818",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-08b",
+        "approvedPlanBlob": "1092c790d0a0ab056e771e08349a1de46b6b5ca3",
         "approvals": [
           {
             "cardId": "CMP-08-02",
@@ -1383,8 +1383,8 @@
       "goal": "五片联合排布、六法同池与四榜比较",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#cmp-09",
-        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-09",
+        "approvedPlanBlob": "6e4049e540855f3c25066abe445e8d6e498fb165",
         "approvals": [
           {
             "cardId": "CMP-09-01",
@@ -1462,8 +1462,8 @@
       "goal": "四倾向统一评分与跨片有效覆盖",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#cmp-07",
-        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-07",
+        "approvedPlanBlob": "6e4049e540855f3c25066abe445e8d6e498fb165",
         "approvals": [
           {
             "cardId": "CMP-07-01",
@@ -5182,8 +5182,8 @@
       "goal": "在原预算内为硅炉与独立机组保留供料通路，核对同案缺口并减少重复评价。",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "5b36ae2ffb9fa06f34e6dbb0d8ab9171e5c451d7:docs/plans/l2-silicon-supply-gate2.md#cmp-32",
-        "approvedPlanBlob": "8dd6395861f5fa01e47ab78761f37928d358b1e1",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#cmp-32",
+        "approvedPlanBlob": "a64a3d699433478a2179028d55cd4dbc795d110f",
         "approvals": [
           {
             "cardId": "CMP-32-01",

@@ -245,8 +245,8 @@
       "goal": "在本机查看正式派发进度、依赖和阻塞，复制当前可派卡建议",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "26a44eeea97a0a0573f5d02ed298e5a5c80f8616:docs/plans/task-dispatch-view-gate2.md#gov-03",
-        "approvedPlanBlob": "67b1544494c1599d45a77dde7c6ec7261a895b5f",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#gov-03",
+        "approvedPlanBlob": "8544e23d197920b432fb969243d1b1f9cf99d5c2",
         "approvals": [
           {
             "cardId": "GOV-03-01",

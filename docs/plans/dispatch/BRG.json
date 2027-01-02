@@ -223,8 +223,8 @@
       "goal": "L2 一致只读快照与内部格网求值桥接",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "660a2d343784ad831f19dd089e90f4156e1bca43:docs/plans/brg-02-01-gate2.md#brg-02-01",
-        "approvedPlanBlob": "cfaa74798e0ef334c2e49542c03da55ef4446026",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#brg-02",
+        "approvedPlanBlob": "2186601cb74bc0b9de66ee5e8c10bc7954b023a0",
         "approvals": [
           {
             "cardId": "BRG-02-01",
@@ -320,8 +320,8 @@
       "goal": "L2 M2 内部施工入口（原生预检 + B2 节流 + BuildPlan 入队 + 读回）",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "15601be5075bc88d4535ff67460e54c0fd273378:docs/plans/l2-m2-wave1-gate2.md#brg-03-01",
-        "approvedPlanBlob": "a99c98438cbe275c89f9242c6555e47dc6437419",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#brg-03",
+        "approvedPlanBlob": "67d882256351d44c4f690e480b24566c67d31ba2",
         "approvals": [
           {
             "cardId": "BRG-03-01",
@@ -393,8 +393,8 @@
       "goal": "四项工业样板 · 工业快照、原生端口与施工预检",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#brg-04",
-        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#brg-04",
+        "approvedPlanBlob": "1439d8b39cb68573e04504ce2f95238de01bc13e",
         "approvals": [
           {
             "cardId": "BRG-04-01",
@@ -500,8 +500,8 @@
       "goal": "采矿扩展 · 远矿冻结采样与整组原生预检",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "e1c836aeeecfcb4512bebb3c6fee92055f4067bf:docs/plans/l2-mining-expansion-gate2.md#brg-05",
-        "approvedPlanBlob": "012f93c37ec244ae0cc69af86bc470f07e75bc45",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#brg-05",
+        "approvedPlanBlob": "eaf90fb1c7a29e7c2623363738e98b22be3fc6b5",
         "approvals": [
           {
             "cardId": "BRG-05-01",
@@ -652,8 +652,8 @@
       "goal": "双矿同帧冻结、出料关系与原生预检",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#brg-06",
-        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#brg-06",
+        "approvedPlanBlob": "52084ba2c0b20c09279baade337efd1db6b55c01",
         "approvals": [
           {
             "cardId": "BRG-06-01",
@@ -797,8 +797,8 @@
       "goal": "同料五片联合冻结、矿格归属与预检",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#brg-07",
-        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#brg-07",
+        "approvedPlanBlob": "6e4049e540855f3c25066abe445e8d6e498fb165",
         "approvals": [
           {
             "cardId": "BRG-07-01",
@@ -909,8 +909,8 @@
       "goal": "工业观测、计量采集和有界记录",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "def1fbee1166aaf12d92a06844b6f7a9b360525b:docs/plans/l2-industrial-observation-gate2.md#brg-08",
-        "approvedPlanBlob": "6a4845ada3188d8cd9f65df50da968162f739a6b",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#brg-08",
+        "approvedPlanBlob": "9e632c2a04bd19cba30a15631e345b65e21f19b3",
         "approvals": [
           {
             "cardId": "BRG-08-01",

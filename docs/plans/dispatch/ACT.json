@@ -206,8 +206,8 @@
       "goal": "L2 M2 施工回执与失败明细修复",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "15601be5075bc88d4535ff67460e54c0fd273378:docs/plans/l2-m2-wave1-gate2.md#act-02",
-        "approvedPlanBlob": "a99c98438cbe275c89f9242c6555e47dc6437419",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#act-02",
+        "approvedPlanBlob": "67d882256351d44c4f690e480b24566c67d31ba2",
         "approvals": [
           {
             "cardId": "ACT-02-01",
@@ -315,8 +315,8 @@
       "goal": "四项工业样板 · 批次父子状态与逐项完工核验、确认方案、分段施工与重试对账",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#act-03",
-        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#act-03",
+        "approvedPlanBlob": "1439d8b39cb68573e04504ce2f95238de01bc13e",
         "approvals": [
           {
             "cardId": "ACT-03-01",
@@ -481,8 +481,8 @@
       "goal": "五片矿规划、确认施工及公开查验",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#act-04",
-        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#act-04",
+        "approvedPlanBlob": "6e4049e540855f3c25066abe445e8d6e498fb165",
         "approvals": [
           {
             "cardId": "ACT-04-01",
@@ -618,8 +618,8 @@
       "goal": "本人计划诊断与建议",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "def1fbee1166aaf12d92a06844b6f7a9b360525b:docs/plans/l2-industrial-observation-gate2.md#act-05",
-        "approvedPlanBlob": "6a4845ada3188d8cd9f65df50da968162f739a6b",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#act-05",
+        "approvedPlanBlob": "9e632c2a04bd19cba30a15631e345b65e21f19b3",
         "approvals": [
           {
             "cardId": "ACT-05-01",

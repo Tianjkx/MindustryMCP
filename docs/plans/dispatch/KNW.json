@@ -468,8 +468,8 @@
       "goal": "知识配方时间、星球范围与不确定性语义保真",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "660a2d343784ad831f19dd089e90f4156e1bca43:docs/plans/knw-03-01-gate2.md#knw-03-01",
-        "approvedPlanBlob": "20a97b79811037e85f334f4a0647eb6991caa59c",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#knw-03",
+        "approvedPlanBlob": "37912edd9ad152ef00f38bdca65cb121828306f9",
         "approvals": [
           {
             "cardId": "KNW-03-01",

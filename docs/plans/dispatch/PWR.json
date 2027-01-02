@@ -139,8 +139,8 @@
       "goal": "四项工业样板 · 供电拓扑、满载余量与功率单位",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#pwr-02",
-        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#pwr-02",
+        "approvedPlanBlob": "1439d8b39cb68573e04504ce2f95238de01bc13e",
         "approvals": [
           {
             "cardId": "PWR-02-01",

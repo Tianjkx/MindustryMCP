@@ -208,8 +208,8 @@
       "goal": "梳状矿区可靠出矿与布线执行回执",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "b31cf2f89301acce33c5cfb8fdbfc01c8a6e0103:docs/plans/production-mine-routing-gate2.md#log-02-01",
-        "approvedPlanBlob": "0effbbe16fd011a0d9f0f78f3dd3252e13a279f0",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#log-02",
+        "approvedPlanBlob": "6a91101d40f559b25538101a5382715d689d8ee4",
         "approvals": [
           {
             "cardId": "LOG-02-01",
@@ -305,8 +305,8 @@
       "goal": "L2 采矿 Best-of 统一评价器与多线路有向物流候选",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "61da5ce4afa951b3b4dfee41d76dc726a8bc668e:docs/plans/log-03-01-gate2.md#log-03-01",
-        "approvedPlanBlob": "6b16ad4c51753d0181141e0d0878182e2581fa8a",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#log-03",
+        "approvedPlanBlob": "71c3b876b5cae0cc89fd9e29404948671ab0eefa",
         "approvals": [
           {
             "cardId": "LOG-03-01",

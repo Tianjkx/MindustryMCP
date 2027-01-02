@@ -245,8 +245,8 @@
       "goal": "四项工业样板 · 产线实测、精确窗口与库存对账",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "98e943c02b6f3720df977393829ae632bd54b7c9:docs/plans/l2-four-pilots-gate2.md#obs-02",
-        "approvedPlanBlob": "4dda2dbd1e30e76b723f3002343738e6ffed5332",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#obs-02",
+        "approvedPlanBlob": "1439d8b39cb68573e04504ce2f95238de01bc13e",
         "approvals": [
           {
             "cardId": "OBS-02-01",
@@ -338,8 +338,8 @@
       "goal": "采矿扩展 · 出矿终点逐实体核验与满仓边界",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "e1c836aeeecfcb4512bebb3c6fee92055f4067bf:docs/plans/l2-mining-expansion-gate2.md#obs-03",
-        "approvedPlanBlob": "012f93c37ec244ae0cc69af86bc470f07e75bc45",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#obs-03",
+        "approvedPlanBlob": "eaf90fb1c7a29e7c2623363738e98b22be3fc6b5",
         "approvals": [
           {
             "cardId": "OBS-03-01",
@@ -425,8 +425,8 @@
       "goal": "原生桥在途读取与铜铅产线闭合计量",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6281431e272c7ee4457533acb44b4d66b0de9034:docs/plans/l2-copper-lead-mcp-gate2.md#obs-04",
-        "approvedPlanBlob": "bf71a4f0fab7da102d2d643e6aad3e1e5235528b",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#obs-04",
+        "approvedPlanBlob": "52084ba2c0b20c09279baade337efd1db6b55c01",
         "approvals": [
           {
             "cardId": "OBS-04-01",
@@ -524,8 +524,8 @@
       "goal": "多片矿源、桥内守恒和实际入核计量",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "6e46d5e0fde2da75a457a818288d26ee3f1d4158:docs/plans/l2-multi-cluster-mcp-gate2.md#obs-04b",
-        "approvedPlanBlob": "173fb3bc9cf62c96023d0ba1132d7078af04d02e",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#obs-04b",
+        "approvedPlanBlob": "6e4049e540855f3c25066abe445e8d6e498fb165",
         "approvals": [
           {
             "cardId": "OBS-04-02",
@@ -585,8 +585,8 @@
       "goal": "观测事实契约和游戏内显示",
       "gateStatus": "GATE2_APPROVED",
       "gate2": {
-        "decisionRef": "def1fbee1166aaf12d92a06844b6f7a9b360525b:docs/plans/l2-industrial-observation-gate2.md#obs-05",
-        "approvedPlanBlob": "6a4845ada3188d8cd9f65df50da968162f739a6b",
+        "decisionRef": "f8b61b7f20ff1dfd89539743b28aa01bcf962e90:docs/audits/doc-header-remediation-gate2.md#obs-05",
+        "approvedPlanBlob": "9e632c2a04bd19cba30a15631e345b65e21f19b3",
         "approvals": [
           {
             "cardId": "OBS-05-01",
