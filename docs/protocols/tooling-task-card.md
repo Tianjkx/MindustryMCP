@@ -1,13 +1,13 @@
-# 任务卡与派发协议
+# 任务卡与派发协议（项目补充）
 
 > 类别：协议
 > 阶段：现行
-> 最后更新：2026-12-31
-> 维护说明：TaskSet 分片规则、状态机、门 2 锚点、隔离 worktree 流水线或主动回传模板变化时同步更新。
+> 最后更新：2027-01-02
+> 维护说明：通用任务层级、状态机、门 2 锚点校验、排他锁与并发规则由 DevKit 单一维护（`devkit protocols --show task-card`）；本文保留 MindustryMCP 专属 11 域分片、环境变量、门 3 结算顺序与标准化派发提示词模板。
 
 ## 一、任务层级与 11 个领域分片
 
-层级固定为：`TaskSet → Subset（可选）→ TaskPkg → TaskCard`。真源位于 `docs/plans/dispatch/`，看板视图位于 `docs/plans/README.md` 的受管区块 `task-dispatch`。
+任务层级（`TaskSet → Subset（可选）→ TaskPkg → TaskCard`）、落盘/派生状态机、包级 `DRAFT` 拒领语义与门 2 Git 锚点格式（`<!-- Gate2: <cardId> <approvedPlanBlob> <writeSetDigest> -->`）以 `devkit protocols --show task-card` 为准。真源位于 `docs/plans/dispatch/`，受管看板位于 `docs/plans/README.md` 的 `task-dispatch` 区块，配置声明于 [.devkit.json](../../.devkit.json)。
 
 | `setId` | 领域说明 |
 |---|---|
@@ -25,24 +25,9 @@
 
 命名建议：`pkgId` 使用 `<TaskSet>-<NN>`，`cardId` 使用 `<TaskSet>-<NN>-<NN>`（例如 `KNW-01` / `KNW-01-01`）。
 
-## 二、状态机与门 2 校验
+## 二、派发工具命令与旧工作树兼容
 
-- **落盘状态**：`OPEN`（待领取）、`ACTIVE`（已领取）、`DONE`（已完成）。
-- **派生状态**（`OPEN` 卡按严格顺序判定）：
-  1. 有 `blocker` → `BLOCKED_BY_WRI`
-  2. 未通过有效门 2 校验 → `WAITING_GATE2`
-  3. 任意前置 `dependsOn` 非 `DONE` → `BLOCKED_DEP`
-  4. 与任意 `ACTIVE` 卡存在路径冲突（Unicode NFC + 大小写不敏感整文件互斥） → `BLOCKED_BY_WRI`
-  5. 全部通过 → `READY`
-- **包级 `DRAFT` 语义**：`gateStatus == "DRAFT"` 时，`gate2` 必须为 `null`，下属卡片必须为 `OPEN`，派生状态固定为 `WAITING_GATE2`；`--packet` / `--claim` 必须非零拒绝。
-- **门 2 机器记录**：审批引用的 `decisionRef` 格式为 `<完整40位提交SHA>:<仓库相对路径>#<锚点>`，对应提交文件内必须存在：
-  ```markdown
-  <!-- Gate2: <cardId> <approvedPlanBlob> <writeSetDigest> -->
-  ```
-  其中 `writeSetDigest` 为规范化 `exactWriteSet`（按 `ref`/`mode`/`result` 排序，UTF-8 紧凑 JSON）的 SHA-256；`approvedPlanBlob` 须等于当前基线 `planDoc` 的 Git blob SHA。
-- **引导期说明**：仓库首次基线提交（Phase 0 Batch 0）完成前无 `HEAD`，`task_dispatch.py` 仅允许 `--selftest`；自 Phase 1 起全部任务卡恢复标准 Git 锚点校验。
-
-## 三、派发工具常用命令
+`tools/data/task_dispatch.py` 调用 `devkit.dispatch.engine`，保留本项目的参数校验、时区格式和写账锁。主控在集成工作树根目录执行以下命令。
 
 ```powershell
 python -B tools/data/task_dispatch.py --selftest
@@ -54,16 +39,18 @@ python -B tools/data/task_dispatch.py --done-proposal <cardId>
 python -B tools/data/task_dispatch.py --done <cardId> --authority <mainWorktree> --proposal <done.json>
 ```
 
-工具默认使用环境变量 `MINDUSTRYMCP_DISPATCH_BASE`（可选指定集成基线 SHA）与 `MINDUSTRYMCP_DISPATCH_STATE_HOME`（排他锁文件目录）；第一版仅采用整文件互斥，后续确有高并发热点需求时再扩展精细并发原语。
+项目专属环境变量保持 `MINDUSTRYMCP_DISPATCH_BASE`（可选指定集成基线 SHA）与 `MINDUSTRYMCP_DISPATCH_STATE_HOME`（排他锁文件目录）；继续采用整文件大小写不敏感互斥。
 
-## 四、隔离 worktree 流水线与主动回传
+旧工作树与 DevKit 的默认锁目录不同。过渡期主控统一通过集成工作树的兼容入口执行 `--claim` 和 `--done`。默认先取旧锁，再取 DevKit 锁。显式指定锁目录时，各进程必须使用同一目录。禁止让旧脚本与直接调用的 `devkit dispatch` 在不同锁目录下并行写账。合入后重新生成提案，避免沿用过期的基线或分片指纹。
+
+## 三、隔离 worktree 流水线、门 3 结算与主动回传
 
 - **主控是集成工作树与派发总账的唯一写者**；工作者只修改自己获准的 worktree，禁止改分片/看板或直接 `git push`。
 - **发包顺序**：创建独立 Git worktree → 启动空闲 T3 实施线程取得 `threadId`（标题统一用 `任务-<cardId>` 前缀，严禁把模型名/档位写进标题）→ 主控在集成工作树串行执行 `--claim` 并提交 → 将子 worktree 快进至最新基线 → 通过 `t3_thread_send` 下发完整任务包。
-- **结算顺序**：新功能及重大修复先按[开发流程](tooling-agent-workflow.md)提交实测清单并获项目所有者本人实测放行 → 主控独立复核并合入分支 → 跑适用构建/测试与暂存区隐私检查 → 执行 `--done` 核销并提交 → 清理临时 worktree/分支 → 将已结束线程标记 `settled` / `archived`。
+- **结算顺序**：新功能及重大修复先按[开发流程](tooling-agent-workflow.md)提交实测清单并获项目所有者本人实测放行（门 3） → 主控独立复核并合入分支 → 跑适用构建/测试与暂存区隐私检查 → 执行 `--done` 核销并提交 → 清理临时 worktree/分支 → 将已结束线程标记 `settled` / `archived`。
 - **唯一权威回传地址**：读取本机忽略文件 `.local/dispatch-controller.json` 中的 `environmentId` 与 `threadId` 写入任务提示词。**严禁将私人会话 UUID 写入公开仓库文档或任务卡。**
 
-## 五、原子任务标准化派发提示词模板
+## 四、原子任务标准化派发提示词模板
 
 ```text
 请实施 `<CardID>`（<阶段与卡标题>）。

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "projectId": "MindustryMCP",
+  "dispatch": {
+    "dir": "docs/plans/dispatch",
+    "schemaName": "dispatch.schema.json",
+    "boardFile": "docs/plans/README.md",
+    "boardBlockId": "task-dispatch",
+    "sets": [
+      "GOV",
+      "LIC",
+      "BRG",
+      "KNW",
+      "OBS",
+      "LOG",
+      "PWR",
+      "CMP",
+      "ACT",
+      "CAM",
+      "BEN"
+    ],
+    "requireGate3HumanVerify": true,
+    "baseEnv": "MINDUSTRYMCP_DISPATCH_BASE",
+    "stateHomeEnv": "MINDUSTRYMCP_DISPATCH_STATE_HOME"
+  },
+  "modelPolicy": {
+    "examplePath": "schemas/docs/agent-model-policy.example.json",
+    "localPath": ".local/agent-model-policy.json",
+    "localOutputPath": ".local/agent-model-policy.md",
+    "publicOutputPath": "docs/indexes/agent-model-policy.md",
+    "useGlobalFallback": true
+  },
+  "docFormat": {
+    "includeDirs": [
+      "docs/protocols",
+      "docs/standards",
+      "docs/indexes"
+    ],
+    "includeFiles": [
+      "AGENTS.md",
+      "docs/plans/README.md"
+    ],
+    "excludePrefixes": [
+      "docs/archive/",
+      "docs/plans/dispatch/",
+      "MindustryAgent/"
+    ],
+    "processLogCheckPrefixes": [
+      "docs/protocols/",
+      "docs/standards/"
+    ],
+    "processLogCheckFiles": [
+      "AGENTS.md"
+    ]
+  },
+  "configCheck": {
+    "templatePath": "agent-runner/.env.example",
+    "localPath": "agent-runner/.env"
+  },
+  "privacy": {
+    "forbiddenPathPrefixes": [
+      ".local/",
+      "runtime/",
+      "schematics-library/",
+      ".worktrees/"
+    ],
+    "forbiddenFileNames": [
+      ".env",
+      "bridge-info.json",
+      "dispatch-controller.json"
+    ],
+    "allowedFileNames": [
+      ".env.example",
+      "agent-model-policy.example.json"
+    ],
+    "excludePathPrefixes": [
+      "mcp-server/node_modules/",
+      "agent-runner/node_modules/",
+      "bridge-mod/.gradle/",
+      "bridge-mod/build/"
+    ],
+    "allowEmailDomains": [
+      "example.com",
+      "example.org",
+      "users.noreply.github.com"
+    ]
+  }
+}
