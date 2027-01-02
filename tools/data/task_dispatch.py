@@ -9,29 +9,18 @@
     `--conflicts`/`--packet`/`--done-proposal`/`--claim`/`--done`/`--selftest`）与全部公开符号；
   * 严格遵循 `docs/plans/dispatch/dispatch.schema.json` 时区格式契约（仅允许 `Z` 或带冒号的
     `±HH:MM`，拒绝无冒号的 `±HHMM`），同步覆写本进程内 `devkit.dispatch.engine.ISO_TZ_RE`；
-  * 为兼容过渡期并存的旧工作树（旧脚本默认锁目录为 `%LOCALAPPDATA%\\MindustryMCP\\dispatch`，而
-    DevKit 默认锁目录为 `%LOCALAPPDATA%\\DevKit\\dispatch\\MindustryMCP`），当未显式设置
-    `MINDUSTRYMCP_DISPATCH_STATE_HOME` 时，本入口的 `authority_lock()` 与 CLI `--claim`/`--done`
-    基于**同一次 `allow_abbrev=False` 参数解析**得到的最终 `action`/`authority`（并拒绝重复关键选项），
-    按固定顺序同时持有旧路径排他锁与 DevKit 排他锁；
-  * **过渡期并行禁令**：旧工作树原版脚本与裸 `devkit dispatch` 默认锁路径不同、互不排斥，
-    严禁二者在未统一 `MINDUSTRYMCP_DISPATCH_STATE_HOME` 时并行写账；必须统一走本兼容薄入口，
-    或确保所有进程均显式设置同一 `MINDUSTRYMCP_DISPATCH_STATE_HOME`。
+  * 三种写操作仅允许在本脚本所属权威工作树执行。DevKit 负责兼容旧锁，旧版无锁写者须停用。
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
-import hashlib
 import os
 import re
 import sys
 from pathlib import Path
 from typing import Iterator, List, Optional
-
-if os.name == "nt":
-    import msvcrt  # type: ignore[import]
 
 try:
     import devkit.dispatch.engine as _devkit_engine
@@ -49,17 +38,17 @@ try:
         DispatchError,
         GitRepo,
         Snapshot,
-        authority_lock as _devkit_authority_lock,
+        adapter_state_lock,
         build_parser as _devkit_build_parser,
         normalize_writeset,
-        run_args as _devkit_run_args,
+        run_adapter_args,
         run_selftest,
         shard_fingerprint,
         writeset_digest,
     )
 except ImportError as exc:
     raise ImportError(
-        "未检测到 DevKit（>= 0.4.0）。请先安装 DevKit（例如在 DevKit 仓库目录执行 `python -m pip install -e .`）。"
+        "缺少支持受控适配器的 DevKit，请按 AGENTS.md 安装指定提交。请先安装 DevKit（例如在 DevKit 仓库目录执行 `python -m pip install -e .`）。"
     ) from exc
 
 # 严格遵循 docs/plans/dispatch/dispatch.schema.json 的 startedAt 正则（仅接受 Z 或带冒号的 ±HH:MM）
@@ -127,46 +116,6 @@ def _legacy_state_dir() -> Path:
 
 
 @contextlib.contextmanager
-def _legacy_authority_lock(authority_root: Path) -> Iterator[None]:
-    """获取旧路径排他文件锁，与尚未切换的旧工作树脚本保持同文件互斥。"""
-    state_dir = _legacy_state_dir()
-    state_dir.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha256(str(authority_root.resolve()).casefold().encode("utf-8")).hexdigest()[:16]
-    lock_path = state_dir / f"lock-{key}.lock"
-
-    fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR)
-    locked = False
-    try:
-        if os.name == "nt":
-            os.lseek(fd, 0, os.SEEK_SET)
-            try:
-                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)  # type: ignore[attr-defined]
-                locked = True
-            except OSError as exc:
-                raise DispatchError(f"派发旧路径锁正被其他进程占用：{lock_path}") from exc
-        else:
-            import fcntl  # type: ignore[import]
-
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                locked = True
-            except OSError as exc:
-                raise DispatchError(f"派发旧路径锁正被其他进程占用：{lock_path}") from exc
-        os.lseek(fd, 0, os.SEEK_SET)
-        os.write(fd, LOCK_MARKER)
-        os.ftruncate(fd, len(LOCK_MARKER))
-        yield
-    finally:
-        if locked and os.name == "nt":
-            try:
-                os.lseek(fd, 0, os.SEEK_SET)
-                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)  # type: ignore[attr-defined]
-            except OSError:
-                pass
-        os.close(fd)
-
-
-@contextlib.contextmanager
 def authority_lock(
     authority_root: Path,
     project_id: str = "MindustryMCP",
@@ -177,14 +126,9 @@ def authority_lock(
     当 `state_home_env` 已显式指定时，新旧路径指向同一锁文件，仅加锁一次避免重入；
     当未显式指定时，按固定顺序先持旧路径锁再持 DevKit 锁，确保过渡期并存旧工作树时零穿透。
     """
-    env_home = os.environ.get(state_home_env, "").strip()
-    if env_home:
-        with _devkit_authority_lock(authority_root, project_id, state_home_env):
-            yield
-        return
-    with _legacy_authority_lock(authority_root):
-        with _devkit_authority_lock(authority_root, project_id, state_home_env):
-            yield
+    # 项目只声明旧路径和标记，互斥、魔数兼容及异常释放全部由 DevKit 负责。
+    with adapter_state_lock(authority_root, project_id, state_home_env, _legacy_state_dir(), LOCK_MARKER):
+        yield
 
 
 _UNIQUE_VALUE_OPTIONS = (
@@ -250,24 +194,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("ERROR: 参数 --claim 与 --done 不能同时指定", file=sys.stderr)
         return 2
 
-    # CLI 执行 --claim / --done 且未显式指定 STATE_HOME_ENV 时，外层先持旧路径排他锁，
-    # 内部再由 DevKit 持新路径排他锁，保障与旧工作树旧脚本的进程级互斥。
-    needs_legacy_bridge = (
-        not args.selftest
-        and bool(args.claim or args.done)
-        and not os.environ.get(STATE_HOME_ENV, "").strip()
+    # 锁与执行绑定同一次解析结果，禁止通过 CLI 动态指定项目身份或旧锁协议。
+    return run_adapter_args(
+        args, root=REPO_ROOT, project_id="MindustryMCP", state_env=STATE_HOME_ENV,
+        legacy_dir=_legacy_state_dir(), legacy_marker=LOCK_MARKER,
     )
-    authority_arg = args.authority.strip() if needs_legacy_bridge else ""
-
-    if authority_arg:
-        try:
-            with _legacy_authority_lock(Path(authority_arg)):
-                return _devkit_run_args(args)
-        except Exception as exc:
-            print(f"ERROR: {exc}", file=sys.stderr)
-            return 1
-
-    return _devkit_run_args(args)
 
 
 if __name__ == "__main__":

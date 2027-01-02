@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "projectId": "MindustryMCP",
   "dispatch": {
+    "writePolicy": "adapter_only",
+    "adapterEntry": "tools/data/task_dispatch.py",
+    "adapterEngine": "builtin",
     "dir": "docs/plans/dispatch",
     "schemaName": "dispatch.schema.json",
     "boardFile": "docs/plans/README.md",
