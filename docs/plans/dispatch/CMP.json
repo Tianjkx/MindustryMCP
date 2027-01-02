@@ -5228,6 +5228,53 @@
           "blocker": null
         }
       ]
+    },
+    {
+      "pkgId": "CMP-33",
+      "subsetId": "CMP-CALC",
+      "planDoc": "docs/plans/draft/l2-silicon-cross-cluster-plan.md",
+      "reviewDoc": null,
+      "goal": "在原 3200 预算内从空白自动生成硅炉跨片成组供料并保证逐边可施工兼容",
+      "gateStatus": "DRAFT",
+      "gate2": null,
+      "cards": [
+        {
+          "cardId": "CMP-33-01",
+          "title": "硅炉跨片成组供料生成、可证回退与逐边可施工兼容校验",
+          "state": "OPEN",
+          "from": "docs/plans/draft/l2-silicon-cross-cluster-plan.md",
+          "dependsOn": [
+            "CMP-06-02",
+            "CMP-32-01"
+          ],
+          "exactWriteSet": [
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialRoutes.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/industrialRoutes.test.mjs",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/src/planning/industrialSolver.ts",
+              "result": "update"
+            },
+            {
+              "mode": "Existing",
+              "ref": "mcp-server/test/industrialSolver.test.mjs",
+              "result": "update"
+            }
+          ],
+          "owner": null,
+          "startedAt": null,
+          "evidence": null,
+          "blocker": null
+        }
+      ]
     }
   ]
 }

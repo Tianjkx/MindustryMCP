@@ -21,7 +21,7 @@
 <!-- BEGIN GENERATED: task-dispatch -->
 > 由 `devkit dispatch` 从 `docs/plans/dispatch/` 自动生成（项目 `MindustryMCP`），严禁手改。
 
-ACTIVE: 10 · WAITING_GATE2: 330 · BLOCKED_DEP: 10 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 80
+ACTIVE: 10 · WAITING_GATE2: 331 · BLOCKED_DEP: 10 · BLOCKED_BY_WRI: 0 · READY: 0 · DONE: 80
 
 | TaskSet | 卡号 | 标题 | 派发状态 | 占用或阻塞 |
 |---|---|---|---|---|
@@ -350,6 +350,7 @@ ACTIVE: 10 · WAITING_GATE2: 330 · BLOCKED_DEP: 10 · BLOCKED_BY_WRI: 0 · READ
 | CMP | CMP-31-03 | 按重建许可和真实到货核算复产时间 | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-31-04 | 按被修改的事实选择性失效缓存和旧计划 | WAITING_GATE2 | 未过门 2 |
 | CMP | CMP-32-01 | 保留硅炉供料替代路线并核对同案煤沙缺口 | ACTIVE | t3/cmp-32-01-silicon-supply |
+| CMP | CMP-33-01 | 硅炉跨片成组供料生成、可证回退与逐边可施工兼容校验 | WAITING_GATE2 | 未过门 2 |
 | GOV | GOV-01-01 | 编写中英文快速开始、安装教程与 MCP 客户端配置说明 | DONE |  |
 | GOV | GOV-01-02 | 补齐工具文档、游戏版本兼容矩阵与已知问题清单 | DONE |  |
 | GOV | GOV-01-03 | 可复现构建说明与开源前最终隐私/提交树全量审计 | DONE |  |
