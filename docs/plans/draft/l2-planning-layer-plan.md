@@ -1,12 +1,13 @@
 # MindustryMCP L2 规划层开发计划（V2）
 
-> 类别：架构与开发计划\
-> 版本：V2（三层架构分工定稿，开发实施草案）\
-> 状态：DRAFT（Act 1 草案，待门 1 审议；非实施授权）\
-> 日期：2026-12-29\
-> 调研基线：[`542cae51186868bcc47e845f32a6e2f168884cfa`](https://github.com/Tianjkx/MindustryMCP/tree/542cae51186868bcc47e845f32a6e2f168884cfa)\
-> 基线复核：生成 V2 时重新查询公开仓库默认分支最新提交，仍为上述 SHA。\
-> 建议归档路径：`docs/plans/draft/l2-planning-layer-plan.md`\
+> 类别：计划
+> 说明：架构与开发计划
+> 版本：V2（三层架构分工定稿，开发实施草案）
+> 状态：DRAFT（Act 1 草案，待门 1 审议；非实施授权）
+> 日期：2026-12-29
+> 调研基线：[`542cae51186868bcc47e845f32a6e2f168884cfa`](https://github.com/Tianjkx/MindustryMCP/tree/542cae51186868bcc47e845f32a6e2f168884cfa)
+> 基线复核：生成 V2 时重新查询公开仓库默认分支最新提交，仍为上述 SHA。
+> 建议归档路径：`docs/plans/draft/l2-planning-layer-plan.md`
 > 适用基线：Mindustry v8 build 160.9；其他版本与 Mod 兼容另行验证。
 
 ## 1. 三层架构与项目目标

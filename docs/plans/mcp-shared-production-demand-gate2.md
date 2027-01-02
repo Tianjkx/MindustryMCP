@@ -1,6 +1,9 @@
 # MCP 多目标生产需求联算门 2 实施签核
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：AQ-65 A、BQ-101 A，门 1 已签核，独立只读评审第一轮 REVISE，已修订待复核
+> 主文档：draft/mcp-shared-production-demand.md
+> 说明：实施决议
 > 日期：2027-01-01
 > 依据：[多目标生产需求联算计划](draft/mcp-shared-production-demand.md)，计划 Git blob `53a315f9447479c0027ce56c117688d6e34d0a42`，核对基线 `432d2f9cd171c206669d1edc840892b67bfaee06`。
 

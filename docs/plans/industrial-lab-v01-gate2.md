@@ -1,6 +1,9 @@
 # Industrial Lab v0.1 离线 CLI 门 2 实施签核
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：草案
+> 主文档：draft/industrial-lab-roadmap.md
+> 说明：实施决议
 >
 > 日期：2026-12-31
 >

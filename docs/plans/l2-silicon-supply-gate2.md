@@ -1,6 +1,9 @@
 # Islands 硅冶炼厂供料与搜索补正门 2 实施签核
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：草案
+> 主文档：draft/l2-silicon-supply-plan.md
+> 说明：实施决议
 > 日期：2027-01-01
 > 依据：[评审通过稿](draft/l2-silicon-supply-plan.md)，登记提交 `e60f42b85a7c54b801d978302b91594d13068cef`，计划 blob `8dd6395861f5fa01e47ab78761f37928d358b1e1`。
 

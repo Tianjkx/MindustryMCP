@@ -1,6 +1,9 @@
 # 工业规划实验室 v0.2 浏览器只读双图门 2 实施签核
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：Act 1 · 门 1 待审，尚未授权独立评审或实施
+> 主文档：draft/industrial-lab-v02-web.md
+> 说明：实施决议
 > 日期：2027-01-01
 > 依据：[v0.2 总纲](draft/industrial-lab-v02.md)与[首批浏览器方案](draft/industrial-lab-v02-web.md)，首批方案 Git blob `529f0cf85a1a4978d07129f9606d31da1ee0b253`。核对基线 `2d8a7e1a5ea3881658a7e8f87e7efbd3ac03fe15`。
 

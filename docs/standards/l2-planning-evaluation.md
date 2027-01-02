@@ -1,9 +1,10 @@
 # MindustryMCP L2 规划评价标准 v1
 
-> 类别：标准
+> 类别：规范
 > 阶段：现行
 > 最后更新：2026-12-29
 > 维护说明：指标合同、计量口径、结果结构或择优配置的版本变化时更新。
+> 说明：标准
 > 评审：Gemini Helium High，Round 1 REVISE，Round 2 REVISE，Round 3 APPROVED
 > 核对基线：`6349cc465dcdeca14623587bfc5d35f711979929`
 

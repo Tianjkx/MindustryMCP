@@ -1,7 +1,9 @@
 # Wave 6 门 2 签核记录（`BEN-01-05` / `CMP-01-03` / `CMP-02-01` / `CMP-02-02`）
 
 > 类别：附件
-> 阶段：施行
+> 阶段：草案（v2，已闭环 Act 2 Round 1 全部 2 High + 8 Medium 意见）
+> 主文档：draft/wave6-cmp-ben-plan.md
+> 签核说明：施行
 > 最后更新：2026-12-28
 > 裁决来源：项目所有者于 Act 2 Round 2（`VERDICT: APPROVED`）后正式签核 4 路并行放行 Wave 6 独立新模块。
 

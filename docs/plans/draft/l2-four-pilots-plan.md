@@ -1,6 +1,7 @@
 # L2 工业样板｜铜、铅、石墨和硅
 
-> 类别：实施计划
+> 类别：计划
+> 说明：实施计划
 > 阶段：DRAFT，门 1 设计评审第二轮通过，待门 2 实施签核
 > 核对基线：`a0fc7e08bec55b5ec629b12f57abe7303cdc4335`（2026-12-31）
 > 约束来源：[工程契约](../../../AGENTS.md) · [派发协议](../../protocols/tooling-task-card.md) · [评价标准](../../standards/l2-planning-evaluation.md) · [采矿 Best-of](l2-mining-best-of-plan.md)

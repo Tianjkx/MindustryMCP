@@ -1,6 +1,9 @@
 # MCP 满载配平门 2 实施签核
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：AQ-66 A、BQ-102 A 已获门 1 签核，首轮独立只读评审 REVISE，修订后待增量复核。按所有者后续决定，日常以满载配平为主，资源紧张才考虑按目标供料。
+> 主文档：draft/mcp-production-balance.md
+> 说明：实施决议
 > 日期：2027-01-01
 > 依据：[满载配平计划](draft/mcp-production-balance.md)，计划 Git blob `3bac8bd2ad8ecba68525485247853ca5a49b1818`，核对基线 `142dd015fb6f27fe3821a3aa2a62249d55f5a86d`。
 

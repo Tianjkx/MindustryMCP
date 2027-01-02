@@ -1,6 +1,7 @@
 # L2 M2 首批实施计划（`BRG-03-01` / `ACT-02-01` / `ACT-02-02` / `BEN-03-01`）
 
-> 类别：实施计划
+> 类别：计划
+> 说明：实施计划
 > 阶段：门 2 放行
 > 核对基线：`41fe2d0`（L2 M1 全 7 卡 `DONE`，账本 `54/54 DONE`）
 > 规范依据：`docs/standards/l2-planning-evaluation.md`、`docs/plans/draft/l2-mining-best-of-plan.md`、`AGENTS.md`

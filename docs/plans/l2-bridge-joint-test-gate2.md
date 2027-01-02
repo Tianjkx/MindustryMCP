@@ -1,6 +1,9 @@
 # 铜铅桥采样器与校验器联合提测门 2 实施签核
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：草案
+> 主文档：draft/l2-bridge-joint-test-plan.md
+> 说明：实施决议
 > 日期：2027-01-01
 > 依据：[联合提测计划](draft/l2-bridge-joint-test-plan.md)，登记提交 `82669716559988e808228184a4f9c8d56e29a6e1`，计划 blob `1f93fed8a7765ac77005f58978c58cf1e340bd43`。
 

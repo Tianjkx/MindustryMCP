@@ -1,9 +1,11 @@
 # 工业观测事实与离线包 v1
 
-> 类别：跨端数据规范
-> 阶段：任务分支提测
+> 类别：规范
+> 阶段：草案
 > 最后更新：2027-01-01
 > 维护说明：事实字段、证据强度、失效规则或包格式变更时同步 Schema、向量与校验器。
+> 说明：跨端数据规范
+> 备注：任务分支提测
 
 本规范落实[观测计划](../plans/draft/l2-industrial-observation-plan.md)第 2–4 节。
 [Schema](../../schemas/industrial-observation-v1.schema.json)定义一个包的结构，

@@ -1,6 +1,9 @@
 # Industrial Lab 四线联合评价与算法对照 · 门 2 实施决议
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：BQ-106 门 1，独立只读评审稿
+> 主文档：draft/industrial-lab-joint.md
+> 说明：实施决议
 > 日期：2027-01-01
 > 依据：[BQ-106 通过稿](draft/industrial-lab-joint.md)，计划 blob `781dc01274ae499a2125400f27d412fe299b8cc4`。核对基线 `f26a074`。
 

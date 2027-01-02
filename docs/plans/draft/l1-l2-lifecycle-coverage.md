@@ -1,8 +1,9 @@
 # L1 与 L2 全生命周期工作项对照表
 
-> 类别　任务创建草案 · 全量分组
-> 阶段　Act 1 / DRAFT · 2027-01-01 · 派发快照 `59fd790`
-> 维护　两层计划变更时重核来源行号与验收。准备登记前重查分片、候选号和整文件重叠。
+> 类别：计划
+> 说明：任务创建草案 · 全量分组
+> 阶段：Act 1 / DRAFT · 2027-01-01 · 派发快照 `59fd790`
+> 维护说明：两层计划变更时重核来源行号与验收。准备登记前重查分片、候选号和整文件重叠。
 
 [首批五张审议稿](l1-l2-lifecycle-cards.md#first) · [全部候选和前置关系](l1-l2-lifecycle-cards.md#order) · [机器可读提案](l1-l2-lifecycle-proposals.json) · [L1 原计划](l1-native-layer-plan.md) · [L2 路线图](../l2-lifecycle-roadmap.md) · [L2 清单](../l2-lifecycle-checklist.md)
 

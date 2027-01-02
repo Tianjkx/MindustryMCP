@@ -1,7 +1,9 @@
 # L2 M2 首批四卡门 2 签核记录（`BRG-03-01` / `ACT-02-01` / `ACT-02-02` / `BEN-03-01`）
 
 > 类别：附件
-> 阶段：施行
+> 阶段：门 2 放行
+> 主文档：draft/l2-m2-wave1-plan.md
+> 签核说明：施行
 > 最后更新：2026-12-30
 > 裁决来源：依据项目所有者 2026-12-30 在主控会话明确批复“下一波全按推荐启动”，正式签核 L2 M2 首批四卡门 2，锁定计划文档 `docs/plans/draft/l2-m2-wave1-plan.md`、三项边界口径（首发内部 Bridge RPC + 本地 CLI 不新增公开 MCP 工具；桥容量标定 `600` 预热 + `5×600` × `3` 次、`5%/10%` 稳定性、保守 `K` 取最低合格值；`CAPACITY_UNKNOWN` 硬阻断 `solver-driven` 入队）与四卡零重叠 `ExactWriteSet`。严禁越出各自 `ExactWriteSet`、将 `QUEUED` 伪报为 `COMPLETED`、填入未实测的桥容量值，以及未获实测放行前合入 `main`。
 

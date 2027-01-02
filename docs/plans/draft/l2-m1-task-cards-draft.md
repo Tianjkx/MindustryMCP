@@ -1,9 +1,10 @@
 # L2 M1 与 OBS 前置卡拆解提案
 
-> 类别：开发计划 / TaskCard 草案提案\
-> 状态：DRAFT（Act 1/BQ 草案，尚未过门 1、Act 2 或门 2；不授权实现、派发、账本写入或提交）\
-> 日期：2026-12-29\
-> 关联计划：[`l2-planning-layer-plan.md`](l2-planning-layer-plan.md)\
+> 类别：计划
+> 说明：开发计划 / TaskCard 草案提案
+> 状态：DRAFT（Act 1/BQ 草案，尚未过门 1、Act 2 或门 2；不授权实现、派发、账本写入或提交）
+> 日期：2026-12-29
+> 关联计划：[`l2-planning-layer-plan.md`](l2-planning-layer-plan.md)
 > 派发基线观察值：`46472ca2bfeb0eb89b2ea474931feaaa7f0d171f`；`LOG-02-01` 合入前不得据此生成正式 Gate2 锚点。
 
 ## 1. 范围与已确认边界

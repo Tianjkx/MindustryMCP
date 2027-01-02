@@ -1,6 +1,7 @@
 # CMP-04-01 · L2 内部规划合同实施方案
 
-> 类别：实施计划候选
+> 类别：计划
+> 说明：实施计划候选
 > 阶段：门 2 审议
 > 核对基线：`6349cc465dcdeca14623587bfc5d35f711979929`
 > 规范：`docs/standards/l2-planning-evaluation.md`

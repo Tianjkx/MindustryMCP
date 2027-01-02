@@ -1,6 +1,9 @@
 # 工业规划实验室铜线编辑器门 2 实施签核
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：BQ-103 门 1 已授权归档和独立只读评审。实施、提交、实机与合入均未授权。
+> 主文档：draft/industrial-lab-copper-editor.md
+> 说明：实施决议
 > 日期：2027-01-01
 > 依据：[铜线编辑器方案](draft/industrial-lab-copper-editor.md)，Git blob `867ae0cda1f90071715a9330ecfc0ba74b85c2f1`，SHA-256 `03d91174b65d0596734b3198f457353874a67cfa301c84387ed591b1f7907a89`，核对基线 `6cc0f6251eb2e74fcccb0d9f91ef50964fc4c56c`。
 

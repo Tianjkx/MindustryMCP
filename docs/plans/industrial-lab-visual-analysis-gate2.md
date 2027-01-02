@@ -1,6 +1,9 @@
 # Industrial Lab 四线候选分析与物流诊断 A 段门 2 实施签核
 
-> 类别：实施决议
+> 类别：附件
+> 阶段：门 1 独立只读评审稿
+> 主文档：draft/industrial-lab-visual-analysis.md
+> 说明：实施决议
 > 日期：2027-01-01
 > 依据：[BQ-108 第二轮通过稿](draft/industrial-lab-visual-analysis.md)，计划 blob `56ffc13c3692399b88fa8667f96cd9acb3102660`。
 
